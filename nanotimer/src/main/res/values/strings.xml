@@ -402,6 +402,7 @@
   <string name="smartcube_step_oll_alg">OLL %s</string>
   <string name="smartcube_step_restart">Restart</string>
   <string name="smartcube_step_unfinished">Unfinished</string>
+  <string name="smartcube_step_unfinished_in">Unfinished %s</string>
   <string name="smartcube_step_partial">%s (partial)</string>
   <string name="smartcube_step_case">(case %s)</string>
   <string name="smartcube_case_skip">(skip)</string>

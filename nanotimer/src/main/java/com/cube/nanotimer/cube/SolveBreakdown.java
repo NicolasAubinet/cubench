@@ -2,9 +2,11 @@ package com.cube.nanotimer.cube;
 
 import com.cube.nanotimer.cube.SolveMovesFormat.Move;
 import com.cube.nanotimer.vo.CubeMethod;
+import com.cube.nanotimer.vo.PieceMark;
 import com.cube.nanotimer.vo.SolveStep;
 import com.cube.nanotimer.vo.SolveTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -53,6 +55,15 @@ public final class SolveBreakdown {
    */
   public static List<SolveStep> withTail(List<SolveStep> steps, Integer stoppedStep,
       long solveDurationMs, String moves, CubeMethod method) {
+    return withTail(steps, stoppedStep, null, solveDurationMs, moves, method);
+  }
+
+  /**
+   * As above, with the code of the step the solve stopped in carried on the unfinished tail, for a
+   * display that names the case the tail was spent on.
+   */
+  public static List<SolveStep> withTail(List<SolveStep> steps, Integer stoppedStep,
+      String stoppedStepName, long solveDurationMs, String moves, CubeMethod method) {
     if (steps == null) {
       return null;
     }
@@ -75,7 +86,8 @@ public final class SolveBreakdown {
     long recognitionMs = finished ? 0 : recognitionOf(moves, accountedMs, tailMs);
     List<SolveStep> result = new ArrayList<SolveStep>(steps);
     result.add(new SolveStep(index, finished ? GAP_STEP : UNFINISHED_STEP, recognitionMs,
-        tailMs - recognitionMs, new ArrayList<SolveStep>()));
+        tailMs - recognitionMs, new ArrayList<SolveStep>(), true,
+        Collections.<PieceMark>emptyList(), null, 0, finished ? null : stoppedStepName));
     return result;
   }
 

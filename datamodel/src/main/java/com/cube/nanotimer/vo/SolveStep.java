@@ -24,6 +24,8 @@ public class SolveStep implements Serializable {
   // And the cycle the cube wanted of it, where what it shot went wrong. Read, never stored.
   private final String wantedName;
   private final long finalAufMs;
+  // On a derived unfinished tail, the code of the step the solve stopped in. Read, never stored.
+  private final String stoppedIn;
 
   public SolveStep(int stepIndex, String name, long recognitionMs, long executionMs,
       List<SolveStep> subSteps) {
@@ -50,6 +52,14 @@ public class SolveStep implements Serializable {
   public SolveStep(int stepIndex, String name, long recognitionMs, long executionMs,
       List<SolveStep> subSteps, boolean complete, List<PieceMark> pieceMarks, String wantedName,
       long finalAufMs) {
+    this(stepIndex, name, recognitionMs, executionMs, subSteps, complete, pieceMarks, wantedName,
+        finalAufMs, null);
+  }
+
+  public SolveStep(int stepIndex, String name, long recognitionMs, long executionMs,
+      List<SolveStep> subSteps, boolean complete, List<PieceMark> pieceMarks, String wantedName,
+      long finalAufMs, String stoppedIn) {
+    this.stoppedIn = stoppedIn;
     this.finalAufMs = finalAufMs;
     this.stepIndex = stepIndex;
     this.name = name;
@@ -119,5 +129,13 @@ public class SolveStep implements Serializable {
    */
   public String getWantedName() {
     return wantedName;
+  }
+
+  /**
+   * On the unfinished tail of a stopped solve, the code of the step it stopped in ("pll_ub" once the
+   * case it was handed is known), so the tail can say which case it was spent on. Null otherwise.
+   */
+  public String getStoppedIn() {
+    return stoppedIn;
   }
 }
