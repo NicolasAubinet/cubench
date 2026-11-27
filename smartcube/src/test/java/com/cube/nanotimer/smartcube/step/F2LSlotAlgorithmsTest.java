@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import org.junit.Test;
@@ -41,25 +42,18 @@ public class F2LSlotAlgorithmsTest {
   /** The sheet lists spellings; a drill's slot table holds each algorithm once, rotation free. */
   @Test
   public void aFrontSlotHoldsEachAlgorithmOnce() {
-    int respelled = 0;
     for (String slot : new String[] {"fr", "fl"}) {
       for (int i = 1; i <= F2LCases.BASIC; i++) {
         List<List<String>> forms = new ArrayList<List<String>>();
-        List<String> sheet = new ArrayList<String>();
-        for (F2LCaseAlgorithms.Algorithm shown : F2LCaseAlgorithms.listed(String.valueOf(i))) {
-          sheet.add(shown.getMoves());
-        }
         for (String moves : F2LSlotAlgorithms.forCase(String.valueOf(i), slot)) {
           List<String> form = AlgorithmForm.comparable(moves);
           assertFalse(slot + " " + i + ": " + moves, forms.contains(form));
           forms.add(form);
-          if (slot.equals("fr") && !sheet.contains(moves)) {
-            respelled++;
-          }
         }
       }
     }
-    assertTrue("no sheet spelling swapped for a rotation-free one", respelled > 0);
+    assertEquals(Arrays.asList("U R U R' U2 R U R'", "U' R U2 R' U R U R'", "U R' D' R U' R' D R"),
+        F2LSlotAlgorithms.forCase("34", "fr"));
   }
 
   @Test
