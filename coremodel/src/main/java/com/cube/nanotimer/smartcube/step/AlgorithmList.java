@@ -27,8 +27,9 @@ import java.util.List;
  * <p><b>Listed means holding most of the votes.</b> Spellings are taken most voted first until they
  * hold {@link #COVERED_VOTES} percent of the case's votes, each of them at least
  * {@link #SHOWN_SHARE}%. A case one spelling holds 85% of lists that one alone, and a case the world
- * is split many ways on lists every way it is split; what is left off never outvotes what is on. A
- * case nobody voted on lists every row, having nothing to rank them by.
+ * is split many ways on lists every way it is split; what is left off never outvotes what is on,
+ * and a spelling tied with the last one listed is listed too. A case nobody voted on lists every
+ * row, having nothing to rank them by.
  *
  * <p><b>Standard is stricter than listed, and only judges executions.</b> Filling up to 80% pulls
  * in whatever is next, a 9% algorithm behind a 75% one, and an algorithm one solver in ten turns is
@@ -143,10 +144,13 @@ final class AlgorithmList {
     List<Row> front = new ArrayList<Row>();
     int covered = 0;
     for (Row row : spelled) {
-      // On the votes, not the rounded share: 4.7% is under the cut
-      if (!front.isEmpty() && total > 0 && (covered * 100 >= COVERED_VOTES * total
-          || row.votes * 100 < SHOWN_SHARE * total)) {
-        break;
+      // On the votes, not the rounded share: 4.7% is under the cut. A tie with the last one comes.
+      if (!front.isEmpty() && total > 0) {
+        boolean full = covered * 100 >= COVERED_VOTES * total
+            && row.votes < front.get(front.size() - 1).votes;
+        if (full || row.votes * 100 < SHOWN_SHARE * total) {
+          break;
+        }
       }
       front.add(row);
       covered += row.votes;

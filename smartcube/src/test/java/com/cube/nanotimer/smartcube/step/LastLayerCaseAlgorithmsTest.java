@@ -117,7 +117,7 @@ public class LastLayerCaseAlgorithmsTest {
     }
   }
 
-  /** Listed until most of the votes are held, and not one algorithm further. */
+  /** Listed until most of the votes are held, and not one spelling further but those tied. */
   @Test
   public void listsTheFewestAlgorithmsHoldingMostOfTheVotes() {
     for (String code : LastLayerScrambles.cases()) {
@@ -127,7 +127,11 @@ public class LastLayerCaseAlgorithmsTest {
       for (LastLayerCaseAlgorithms.Algorithm algorithm : listed) {
         held += algorithm.getShare();
       }
-      int beforeLast = held - listed.get(listed.size() - 1).getShare();
+      int last = listed.get(listed.size() - 1).getShare();
+      int beforeLast = held;
+      for (int i = listed.size() - 1; i >= 0 && listed.get(i).getShare() == last; i--) {
+        beforeLast -= last; // a tie at the line comes in whole
+      }
       boolean cut = !rest.isEmpty() && rest.get(0).getShare() <= AlgorithmList.SHOWN_SHARE;
       assertTrue(code + " holds " + held, cut || held >= AlgorithmList.COVERED_VOTES - 2);
       for (LastLayerCaseAlgorithms.Algorithm left : rest) {
