@@ -28,6 +28,14 @@ public class CaseAlgorithmsTest {
     assertTrue(CaseAlgorithms.more("pair_4_fl").isEmpty());
   }
 
+  /** A rare short spelling on the sheet does not set the usual length (pair 21's R B U2 B' R'). */
+  @Test
+  public void measuresLengthAgainstTheAlgorithmsHoldingTheVotes() {
+    assertEquals(7, CaseAlgorithms.read("pair_21", "U2 R U R' U R U' R'").getUsualMoves());
+    assertEquals(7, CaseAlgorithms.read("pair_19", "U R U2 R' U R U' R'").getUsualMoves());
+    assertEquals(12, CaseAlgorithms.read("oll_19", "S' R U R' S U' R' F R F'").getUsualMoves());
+  }
+
   @Test
   public void pointsOutALastLayerAlgorithmHardlyAnybodyUses() {
     assertTrue(CaseAlgorithms.isWorthPointingOut("pll_jb", "R U2 R' U' R U2 L' U R' U' L"));

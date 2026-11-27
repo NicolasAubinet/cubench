@@ -60,8 +60,9 @@ final class AlgorithmList {
   static final int COVERED_VOTES = 80;
 
   /**
-   * The share of a case's votes a spelling needs to be listed, in percent. A full vote list has a long tail of spellings a few people voted for, which would otherwise come
-   * onto the case's sheet; they still read as the algorithm they spell.
+   * The share of a case's votes a spelling needs to be listed, in percent. A full vote list has a
+   * long tail of spellings a few people voted for, which would otherwise come onto the case's
+   * sheet; they still read as the algorithm they spell.
    */
   static final int SHOWN_SHARE = 5;
 
@@ -356,17 +357,25 @@ final class AlgorithmList {
   }
 
   /**
-   * The shortest algorithm shown, which is what a long execution is measured against: not one only
-   * another slot lists, which a few voters can bring in.
+   * The shortest of the algorithms holding {@link #COVERED_VOTES}% of the front-right votes, all
+   * their spellings together, which is what a long execution is measured against: not a rare
+   * spelling the sheet brings in, nor one only another slot lists. An algorithm no spelling of
+   * which holds {@link #SHOWN_SHARE}% does not count.
    */
   private int shortest() {
     int shortest = 0;
-    for (int i = 0; i < rows.size(); i++) {
-      List<String> form = forms.get(i);
-      if (shown.contains(rows.get(i)) && !form.isEmpty()
-          && (shortest == 0 || form.size() < shortest)) {
+    int covered = 0;
+    for (Row row : folded()) {
+      if (covered > 0 && covered * 100 >= COVERED_VOTES * votes) {
+        break;
+      }
+      List<String> form = forms.get(rows.indexOf(row));
+      // folded() writes an algorithm as its most voted spelling
+      boolean voted = covered == 0 || row.votes * 100 >= SHOWN_SHARE * votes;
+      if (voted && !form.isEmpty() && (shortest == 0 || form.size() < shortest)) {
         shortest = form.size();
       }
+      covered += row.algorithmVotes();
     }
     return shortest;
   }

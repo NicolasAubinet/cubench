@@ -24,7 +24,7 @@ import java.util.Map;
  * its votes, and votes cast for another slot never rank a front-right spelling. Another slot's
  * algorithm is kept behind the rotation bringing that slot to front right, its votes in that slot's
  * column, on the front-right spelling of the same algorithm where there is one; it still counts for
- * whether an execution is listed ({@link AlgorithmList#bySpelling}). The stuck-piece cases hold one
+ * whether an execution is listed ({@link AlgorithmList}). The stuck-piece cases hold one
  * vote count per algorithm, gathered earlier. A row no sheet counted votes for holds none and sits
  * at the back.
  *
