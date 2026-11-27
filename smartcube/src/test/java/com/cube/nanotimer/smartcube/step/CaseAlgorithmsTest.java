@@ -96,4 +96,15 @@ public class CaseAlgorithmsTest {
     assertEquals("U F' U' F d' F U F'",
         CaseAlgorithms.asAlgorithm("pair_36", "U2 R' U' R d' l F R'"));
   }
+
+  /** Only a wide at a turn where a spelling has one says which spelling was turned. */
+  @Test
+  public void keepsAWideOnlyWhereASpellingHasOne() {
+    assertTrue(CaseAlgorithms.keptWide("oll_51", "F y2 z R U R' U' R U R' U' f'"));
+    assertFalse(CaseAlgorithms.keptWide("oll_51", "F U R U' R' U R U' R' F'"));
+    // A perm, 2026-08-12: the l sits where no spelling has a wide
+    assertFalse(CaseAlgorithms.keptWide("pll_aa", "U y' z' B' U y R' D2 R U' R' D2 l R"));
+    assertTrue(CaseAlgorithms.keptWide("pair_6", "d R' U' R U2 R' U R"));
+    assertFalse(CaseAlgorithms.keptWide("pair_19", "U' L U2 L' U L U' r'"));
+  }
 }

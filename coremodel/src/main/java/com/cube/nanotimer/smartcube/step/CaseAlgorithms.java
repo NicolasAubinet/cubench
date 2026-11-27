@@ -326,9 +326,13 @@ public final class CaseAlgorithms {
     return !form.isEmpty() && form.equals(AlgorithmForm.comparable(other));
   }
 
-  /** Whether the moves turn a wide or a slice, which only a gyro cube's reading writes. */
-  public static boolean namesWideOrSlice(String moves) {
-    return moves != null && AlgorithmList.namesWideOrSlice(moves);
+  /** Whether a gyro cube's reading kept a wide or slice that says which spelling was turned. */
+  public static boolean keptWide(String caseCode, String moves) {
+    if (caseCode == null || moves == null || slotOf(caseCode) != null) {
+      return false;
+    }
+    return isPair(caseCode) ? F2LCaseAlgorithms.listOf(pairCase(caseCode)).keptWide(moves)
+        : LastLayerCaseAlgorithms.keptWide(caseCode, moves);
   }
 
   /** @see LastLayerCaseAlgorithms#keyAsDrawn */

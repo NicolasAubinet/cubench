@@ -348,11 +348,7 @@ final class AlgorithmList {
     }
     List<String> turned = AlgorithmForm.comparable(moves);
     String key = AlgorithmForm.keyAsDrawn(moves, drawn);
-    // Only a gyro's wide or slice tells spellings apart; faces alone say nothing
-    String shape = shape(moves, sideWidesAreFaces);
-    if (!wideOrSlice(shape)) {
-      shape = null;
-    }
+    String shape = evidence(row, moves);
     Row sameFaces = null;
     Row sameTurning = null;
     for (Row sibling : row.siblings) {
@@ -413,9 +409,28 @@ final class AlgorithmList {
     return agreement;
   }
 
-  /** Whether the moves turn a wide or a slice. */
-  static boolean namesWideOrSlice(String moves) {
-    return wideOrSlice(shape(moves, false));
+  /**
+   * Whether the moves kept a wide or slice that says which spelling they were turned in: one at a
+   * turn where a spelling of their algorithm has one too. Faces alone say nothing, and a wide at
+   * any other turn is the gyro's frame flickering, so neither is evidence.
+   */
+  boolean keptWide(String moves) {
+    int at = AlgorithmForm.indexOfTurning(forms, moves, drawn);
+    return at >= 0 && evidence(rows.get(at), moves) != null;
+  }
+
+  /** The execution's shape where it is evidence for one of the row's spellings, or null. */
+  private String evidence(Row row, String moves) {
+    String shape = shape(moves, sideWidesAreFaces);
+    if (!wideOrSlice(shape)) {
+      return null;
+    }
+    for (Row spelling : row.siblings.isEmpty() ? Collections.singletonList(row) : row.siblings) {
+      if (agreement(shape, spelling.moves)[1] > 0) {
+        return shape;
+      }
+    }
+    return null;
   }
 
   private static boolean wideOrSlice(String shape) {

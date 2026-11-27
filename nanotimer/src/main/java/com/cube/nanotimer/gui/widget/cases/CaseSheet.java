@@ -236,8 +236,8 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
         .setTypeface(AlgorithmRow.face(getActivity()));
 
     if (used != null) {
-      turned.add(new Turned(CaseAlgorithms.asAlgorithm(caseCode, used), used,
-          CaseAlgorithms.read(caseCode, used), 1, 1));
+      turned.add(new Turned(CaseAlgorithms.asAlgorithm(caseCode, used),
+          CaseAlgorithms.keptWide(caseCode, used), CaseAlgorithms.read(caseCode, used), 1, 1));
       usual = turned.get(0);
     } else {
       readExecution();
@@ -437,7 +437,8 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
             List<Turned> read = new ArrayList<Turned>();
             Turned found = null;
             for (CaseExecutions.Shown one : recent.getShown()) {
-              Turned each = new Turned(one.getMoves(), one.getExecuted(),
+              Turned each = new Turned(one.getMoves(),
+                  CaseAlgorithms.keptWide(caseCode, one.getExecuted()),
                   CaseAlgorithms.read(caseCode, one.getExecuted()), one.getTimes(), one.getOf());
               read.add(each);
               if (one == recent.getUsual()) {
@@ -904,15 +905,15 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
   private static final class Turned {
 
     private final String moves;
-    /** Turned with a wide or a slice, so read as its own spelling. */
+    /** Kept a wide or slice that says which spelling it was, so read as that spelling. */
     private final boolean wide;
     private final AlgorithmExecution execution;
     private final int times;
     private final int of;
 
-    Turned(String moves, String executed, AlgorithmExecution execution, int times, int of) {
+    Turned(String moves, boolean wide, AlgorithmExecution execution, int times, int of) {
       this.moves = moves;
-      this.wide = CaseAlgorithms.namesWideOrSlice(executed);
+      this.wide = wide;
       this.execution = execution;
       this.times = times;
       this.of = of;

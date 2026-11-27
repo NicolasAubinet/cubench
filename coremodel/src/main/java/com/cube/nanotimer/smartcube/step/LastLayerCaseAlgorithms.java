@@ -435,6 +435,11 @@ public final class LastLayerCaseAlgorithms {
     return row == null ? null : new Algorithm(row.getMoves(), row.getShare(), false);
   }
 
+  /** @see AlgorithmList#keptWide */
+  static boolean keptWide(String caseCode, String moves) {
+    return listOf(caseCode).keptWide(moves);
+  }
+
   /** Whether an execution is off the case's list, and how long it is: see {@link AlgorithmList}. */
   public static AlgorithmExecution read(String caseCode, String executedMoves) {
     if (caseCode == null) {
