@@ -1163,58 +1163,54 @@ public final class SolveSolution {
     // Rotations never count; turns of one layer with only rotations between count once (the frame
     // split one turn: R x' R, l R), unless the second undoes the first.
     static int countGroup(List<Token> group) {
-      List<String> pieces = new ArrayList<String>();
-      List<Integer> owners = new ArrayList<Integer>();
-      for (int i = 0; i < group.size(); i++) {
-        for (String piece : group.get(i).getNotation().trim().split("\\s+")) {
-          pieces.add(piece);
-          owners.add(i);
-        }
-      }
-      List<List<String>> perPiece;
-      try {
-        perPiece = AlgorithmForm.perToken(pieces.toArray(new String[0]));
-      } catch (RuntimeException e) { // notation the frame reader does not know: count tokens
-        perPiece = null;
-      }
+      int[][] quarters = quartersPerToken(group);
       int count = 0;
-      int[] last = null; // quarters per face of the turn counted last, in the first token's frame
-      String lastNotation = null;
-      boolean rotated = false;
+      int previous = -1; // the last token that turned something
+      int[] turn = null; // what the turn counted last has turned so far
       for (int i = 0; i < group.size(); i++) {
         String notation = group.get(i).getNotation();
         if (SolveMovesFormat.isRotation(notation)) {
-          rotated = true;
           continue;
         }
-        int[] turned = perPiece == null ? null : quartersOf(perPiece, owners, i);
         // One letter twice with nothing between is two moves the recording chose to keep apart
-        boolean split = lastNotation != null
-            && (rotated || lastNotation.charAt(0) != notation.charAt(0));
-        int[] merged = last == null || turned == null || !split ? null : sameLayer(last, turned);
+        boolean split = previous >= 0 && (i > previous + 1
+            || group.get(previous).getNotation().charAt(0) != notation.charAt(0));
+        int[] merged = split && quarters != null ? sameLayer(turn, quarters[i]) : null;
         if (merged == null) {
           count++;
-          last = turned;
+          turn = quarters == null ? null : quarters[i];
         } else {
-          last = merged;
+          turn = merged;
         }
-        lastNotation = notation;
-        rotated = false;
+        previous = i;
       }
       return count;
     }
 
     private static final String FACES = "URFDLB";
 
-    private static int[] quartersOf(List<List<String>> perPiece, List<Integer> owners, int token) {
-      int[] quarters = new int[FACES.length()];
-      for (int p = 0; p < perPiece.size(); p++) {
-        if (owners.get(p) != token) {
-          continue;
+    /** Each token's quarter turns per face, all named in the first token's frame; null if unreadable. */
+    private static int[][] quartersPerToken(List<Token> group) {
+      List<String> pieces = new ArrayList<String>();
+      List<Integer> owners = new ArrayList<Integer>();
+      for (int i = 0; i < group.size(); i++) {
+        for (String piece : group.get(i).getNotation().trim().split("\\s+")) { // "x y" is one token
+          pieces.add(piece);
+          owners.add(i);
         }
-        for (String turn : perPiece.get(p)) {
+      }
+      List<List<String>> turns;
+      try {
+        turns = AlgorithmForm.perToken(pieces.toArray(new String[0]));
+      } catch (IllegalArgumentException e) {
+        return null;
+      }
+      int[][] quarters = new int[group.size()][FACES.length()];
+      for (int p = 0; p < turns.size(); p++) {
+        for (String turn : turns.get(p)) {
           int amount = turn.indexOf('2') >= 0 ? 2 : 1;
-          quarters[FACES.indexOf(turn.charAt(0))] += turn.indexOf('\'') >= 0 ? -amount : amount;
+          quarters[owners.get(p)][FACES.indexOf(turn.charAt(0))] +=
+              turn.indexOf('\'') >= 0 ? -amount : amount;
         }
       }
       return quarters;
@@ -1223,20 +1219,13 @@ public final class SolveSolution {
     /** The two turns as one, where they turn the same faces and neither undoes the other; else null. */
     private static int[] sameLayer(int[] before, int[] after) {
       int[] sum = new int[before.length];
-      boolean any = false;
       for (int f = 0; f < before.length; f++) {
-        boolean a = before[f] % 4 != 0;
-        boolean b = after[f] % 4 != 0;
-        if (a != b) {
-          return null;
-        }
         sum[f] = before[f] + after[f];
-        if (a && sum[f] % 4 == 0) {
+        if ((before[f] % 4 == 0) != (after[f] % 4 == 0) || before[f] % 4 != 0 && sum[f] % 4 == 0) {
           return null;
         }
-        any |= a;
       }
-      return any ? sum : null;
+      return sum;
     }
 
     private static String join(List<Token> group) {

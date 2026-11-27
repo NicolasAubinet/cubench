@@ -2,12 +2,16 @@ package com.cube.nanotimer.cube;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import com.cube.nanotimer.smartcube.step.LastLayerCaseAlgorithms;
 import com.cube.nanotimer.vo.CubeMethod;
 import com.cube.nanotimer.vo.SolveStep;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import org.junit.Test;
 
@@ -806,7 +810,7 @@ public class SolveSolutionTest {
     String recorded = "L U y2 R' U' R' x U R x' R U' R' x B' x' R U x R' U' x' U'";
     assertEquals(15, count(recorded));
     List<SolveSolution.Token> spelled = SolveSolution.asListed(tokens(recorded), "pll_t",
-        new java.util.HashSet<SolveSolution.Token>(), null);
+        new HashSet<SolveSolution.Token>(), null);
     assertEquals("y2 R U R' U' R' F R2 U' R' U' R U R' F' U'", joinTokens(spelled));
   }
 
@@ -816,10 +820,10 @@ public class SolveSolutionTest {
     String recorded = "L U y2 R' U' R' x U R x' R U' R' x B' B B' x' R U x R' U' x' U'";
     List<SolveSolution.Token> group = tokens(recorded);
     assertEquals(17, count(recorded));
-    assertTrue(com.cube.nanotimer.smartcube.step.LastLayerCaseAlgorithms
-        .asListedExecution("pll_t", recorded) != null); // what the net holds back
-    assertTrue(SolveSolution.asListed(group, "pll_t",
-        new java.util.HashSet<SolveSolution.Token>(), null) == group);
+    assertNotNull(LastLayerCaseAlgorithms
+        .asListedExecution("pll_t", recorded)); // what the net holds back
+    assertSame(group, SolveSolution.asListed(group, "pll_t",
+        new HashSet<SolveSolution.Token>(), null));
   }
 
   private static String joinTokens(List<SolveSolution.Token> tokens) {
