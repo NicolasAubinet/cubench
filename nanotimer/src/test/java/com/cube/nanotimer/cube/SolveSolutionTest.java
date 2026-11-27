@@ -766,4 +766,67 @@ public class SolveSolutionTest {
   private static String join(List<String> moves) {
     return moves(moves.toArray(new String[0]));
   }
+  private static List<SolveSolution.Token> tokens(String moves) {
+    List<SolveSolution.Token> tokens = new ArrayList<SolveSolution.Token>();
+    for (String notation : moves.split(" ")) {
+      tokens.add(new SolveSolution.Token(notation));
+    }
+    return tokens;
+  }
+
+  private static int count(String moves) {
+    return SolveSolution.Step.countGroup(tokens(moves));
+  }
+
+  @Test
+  public void aTurnTheFrameSplitCountsOnce() {
+    assertEquals(1, count("R x' R"));
+    assertEquals(2, count("D2 l R")); // the D2, then l R as one R2 x'
+    assertEquals(1, count("M x M"));
+  }
+
+  @Test
+  public void turnsOfOtherLayersStillCountApart() {
+    assertEquals(2, count("R y R")); // after the y, R is another face
+    assertEquals(2, count("R r"));
+    assertEquals(2, count("R x' L"));
+    assertEquals(2, count("U U2")); // kept apart by the recording, so turned apart
+  }
+
+  @Test
+  public void aTurnUndoneStillCountsTwice() {
+    assertEquals(2, count("B' B"));
+    assertEquals(2, count("R x' R'"));
+    assertEquals(4, count("x B' B x' R U"));
+  }
+
+  /** The 2026-11-20 T perm the frame flickered through: 14 moves and its U', its R2 split by an x'. */
+  @Test
+  public void aFlickeredTPermCountsAsTheTPerm() {
+    String recorded = "L U y2 R' U' R' x U R x' R U' R' x B' x' R U x R' U' x' U'";
+    assertEquals(15, count(recorded));
+    List<SolveSolution.Token> spelled = SolveSolution.asListed(tokens(recorded), "pll_t",
+        new java.util.HashSet<SolveSolution.Token>(), null);
+    assertEquals("y2 R U R' U' R' F R2 U' R' U' R U R' F' U'", joinTokens(spelled));
+  }
+
+  /** A respelling would hide the fumble, and the row would show fewer turns than it counts. */
+  @Test
+  public void aFumbledGroupKeepsItsRecording() {
+    String recorded = "L U y2 R' U' R' x U R x' R U' R' x B' B B' x' R U x R' U' x' U'";
+    List<SolveSolution.Token> group = tokens(recorded);
+    assertEquals(17, count(recorded));
+    assertTrue(com.cube.nanotimer.smartcube.step.LastLayerCaseAlgorithms
+        .asListedExecution("pll_t", recorded) != null); // what the net holds back
+    assertTrue(SolveSolution.asListed(group, "pll_t",
+        new java.util.HashSet<SolveSolution.Token>(), null) == group);
+  }
+
+  private static String joinTokens(List<SolveSolution.Token> tokens) {
+    StringBuilder sb = new StringBuilder();
+    for (SolveSolution.Token token : tokens) {
+      sb.append(sb.length() == 0 ? "" : " ").append(token.getNotation());
+    }
+    return sb.toString();
+  }
 }

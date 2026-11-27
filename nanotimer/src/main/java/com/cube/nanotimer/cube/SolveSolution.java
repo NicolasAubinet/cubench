@@ -2,6 +2,7 @@ package com.cube.nanotimer.cube;
 
 import com.cube.nanotimer.cube.SolveMovesFormat.Move;
 import com.cube.nanotimer.smartcube.model.CubeRotation;
+import com.cube.nanotimer.smartcube.step.AlgorithmForm;
 import com.cube.nanotimer.smartcube.step.AlgorithmSlots;
 import com.cube.nanotimer.smartcube.step.CaseAlgorithms;
 import com.cube.nanotimer.smartcube.step.LastLayerCaseAlgorithms;
@@ -977,7 +978,7 @@ public final class SolveSolution {
     private final String notation;
     private Token partner;
 
-    private Token(String notation) {
+    Token(String notation) {
       this.notation = notation;
     }
 
@@ -1013,10 +1014,14 @@ public final class SolveSolution {
       return group;
     }
     List<Token> tokens = new ArrayList<Token>();
+    int turns = 0;
     for (String notation : spelled.split(" ")) {
       tokens.add(new Token(notation));
+      turns += SolveMovesFormat.isRotation(notation) ? 0 : 1;
     }
-    return tokens;
+    // The row's count is the recording's: a spelling that shows another number of turns (a fumble
+    // it hides) would disagree with it.
+    return turns == Step.countGroup(group) ? tokens : group;
   }
 
   /**
@@ -1155,15 +1160,83 @@ public final class SolveSolution {
       return count;
     }
 
-    /** Rotations are shown but never counted: turning the whole cube solves nothing. */
-    private static int countGroup(List<Token> group) {
-      int count = 0;
-      for (Token token : group) {
-        if (!SolveMovesFormat.isRotation(token.getNotation())) {
-          count++;
+    // Rotations never count; turns of one layer with only rotations between count once (the frame
+    // split one turn: R x' R, l R), unless the second undoes the first.
+    static int countGroup(List<Token> group) {
+      List<String> pieces = new ArrayList<String>();
+      List<Integer> owners = new ArrayList<Integer>();
+      for (int i = 0; i < group.size(); i++) {
+        for (String piece : group.get(i).getNotation().trim().split("\\s+")) {
+          pieces.add(piece);
+          owners.add(i);
         }
       }
+      List<List<String>> perPiece;
+      try {
+        perPiece = AlgorithmForm.perToken(pieces.toArray(new String[0]));
+      } catch (RuntimeException e) { // notation the frame reader does not know: count tokens
+        perPiece = null;
+      }
+      int count = 0;
+      int[] last = null; // quarters per face of the turn counted last, in the first token's frame
+      String lastNotation = null;
+      boolean rotated = false;
+      for (int i = 0; i < group.size(); i++) {
+        String notation = group.get(i).getNotation();
+        if (SolveMovesFormat.isRotation(notation)) {
+          rotated = true;
+          continue;
+        }
+        int[] turned = perPiece == null ? null : quartersOf(perPiece, owners, i);
+        // One letter twice with nothing between is two moves the recording chose to keep apart
+        boolean split = lastNotation != null
+            && (rotated || lastNotation.charAt(0) != notation.charAt(0));
+        int[] merged = last == null || turned == null || !split ? null : sameLayer(last, turned);
+        if (merged == null) {
+          count++;
+          last = turned;
+        } else {
+          last = merged;
+        }
+        lastNotation = notation;
+        rotated = false;
+      }
       return count;
+    }
+
+    private static final String FACES = "URFDLB";
+
+    private static int[] quartersOf(List<List<String>> perPiece, List<Integer> owners, int token) {
+      int[] quarters = new int[FACES.length()];
+      for (int p = 0; p < perPiece.size(); p++) {
+        if (owners.get(p) != token) {
+          continue;
+        }
+        for (String turn : perPiece.get(p)) {
+          int amount = turn.indexOf('2') >= 0 ? 2 : 1;
+          quarters[FACES.indexOf(turn.charAt(0))] += turn.indexOf('\'') >= 0 ? -amount : amount;
+        }
+      }
+      return quarters;
+    }
+
+    /** The two turns as one, where they turn the same faces and neither undoes the other; else null. */
+    private static int[] sameLayer(int[] before, int[] after) {
+      int[] sum = new int[before.length];
+      boolean any = false;
+      for (int f = 0; f < before.length; f++) {
+        boolean a = before[f] % 4 != 0;
+        boolean b = after[f] % 4 != 0;
+        if (a != b) {
+          return null;
+        }
+        sum[f] = before[f] + after[f];
+        if (a && sum[f] % 4 == 0) {
+          return null;
+        }
+        any |= a;
+      }
+      return any ? sum : null;
     }
 
     private static String join(List<Token> group) {
