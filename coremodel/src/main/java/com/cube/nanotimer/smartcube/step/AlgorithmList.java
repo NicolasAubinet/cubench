@@ -349,15 +349,16 @@ final class AlgorithmList {
     List<String> turned = AlgorithmForm.comparable(moves);
     String key = AlgorithmForm.keyAsDrawn(moves, drawn);
     String shape = evidence(row, moves);
+    boolean bothEnds = shape != null && split(row, shape);
     Row sameFaces = null;
     Row sameTurning = null;
     for (Row sibling : row.siblings) {
       if (!turned.isEmpty() && turned.equals(AlgorithmForm.comparable(sibling.moves))
-          && (sameFaces == null || closer(sibling, sameFaces, shape, true))) {
+          && (sameFaces == null || closer(sibling, sameFaces, shape, bothEnds, true))) {
         sameFaces = sibling;
       }
       if (key != null && key.equals(AlgorithmForm.keyAsDrawn(sibling.moves, drawn))
-          && (sameTurning == null || closer(sibling, sameTurning, shape, false))) {
+          && (sameTurning == null || closer(sibling, sameTurning, shape, bothEnds, false))) {
         sameTurning = sibling;
       }
     }
@@ -369,9 +370,10 @@ final class AlgorithmList {
    * of its wides and slices at the same turns, then fewer of them turned as something else, then
    * (where asked) fewer cube rotations. A wide the execution lacks says nothing: gyros miss some.
    */
-  private boolean closer(Row one, Row other, String shape, boolean byRotations) {
-    int[] mine = agreement(shape, one.moves);
-    int[] theirs = agreement(shape, other.moves);
+  private boolean closer(Row one, Row other, String shape, boolean bothEnds,
+      boolean byRotations) {
+    int[] mine = agreement(shape, one.moves, bothEnds);
+    int[] theirs = agreement(shape, other.moves, bothEnds);
     for (int i = 0; i < mine.length; i++) {
       if (mine[i] != theirs[i]) {
         return mine[i] > theirs[i];
@@ -383,10 +385,12 @@ final class AlgorithmList {
   /**
    * How near a spelling is the execution, larger nearer: shaped exactly alike, how many of the
    * execution's wides and slices it turns alike at the same turn, and minus how many it turns as
-   * something else, which is all of them for a spelling of another length. All 0 for an execution
-   * with neither.
+   * something else. All 0 for an execution with neither.
+   *
+   * @param bothEnds false to line the turns up only against a spelling of the execution's length,
+   *     true to line them up from either end, for an execution no spelling has the length of
    */
-  private int[] agreement(String shape, String spelling) {
+  private int[] agreement(String shape, String spelling, boolean bothEnds) {
     int[] agreement = new int[3];
     if (shape == null) {
       return agreement;
@@ -396,11 +400,16 @@ final class AlgorithmList {
     String[] spelledTurns = spelled.trim().split(" ");
     agreement[0] = !sideWidesAreFaces && shape.equals(spelled) ? 1 : 0;
     boolean aligned = turns.length == spelledTurns.length;
+    int shift = turns.length - spelledTurns.length;
     for (int i = 0; i < turns.length; i++) {
       if (turns[i].isEmpty() || turns[i].charAt(0) == 'f') {
         continue;
       }
-      if (aligned && turns[i].equals(spelledTurns[i])) {
+      boolean fromStart = (aligned || bothEnds) && i < spelledTurns.length
+          && turns[i].equals(spelledTurns[i]);
+      boolean fromEnd = bothEnds && i - shift >= 0 && i - shift < spelledTurns.length
+          && turns[i].equals(spelledTurns[i - shift]);
+      if (fromStart || fromEnd) {
         agreement[1]++;
       } else {
         agreement[2]--;
@@ -425,12 +434,33 @@ final class AlgorithmList {
     if (!wideOrSlice(shape)) {
       return null;
     }
-    for (Row spelling : row.siblings.isEmpty() ? Collections.singletonList(row) : row.siblings) {
-      if (agreement(shape, spelling.moves)[1] > 0) {
+    boolean bothEnds = split(row, shape);
+    for (Row spelling : spellingsOf(row)) {
+      if (agreement(shape, spelling.moves, bothEnds)[1] > 0) {
         return shape;
       }
     }
     return null;
+  }
+
+  /**
+   * Whether no spelling of the row has as many turns as the execution: the gyro's frame split or
+   * merged one somewhere, so its turns line up with a spelling from one end or the other. Where a
+   * spelling has its length, only that one lines up, or a frame-made wide would credit a spelling
+   * of another length.
+   */
+  private boolean split(Row row, String shape) {
+    int length = shape.trim().split(" ").length;
+    for (Row spelling : spellingsOf(row)) {
+      if (shape(spelling.moves, sideWidesAreFaces).trim().split(" ").length == length) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private static List<Row> spellingsOf(Row row) {
+    return row.siblings.isEmpty() ? Collections.singletonList(row) : row.siblings;
   }
 
   private static boolean wideOrSlice(String shape) {

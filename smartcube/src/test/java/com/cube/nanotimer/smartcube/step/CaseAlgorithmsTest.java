@@ -107,4 +107,13 @@ public class CaseAlgorithmsTest {
     assertTrue(CaseAlgorithms.keptWide("pair_6", "d R' U' R U2 R' U R"));
     assertFalse(CaseAlgorithms.keptWide("pair_19", "U' L U2 L' U L U' r'"));
   }
+
+  /** A flicker that splits a turn changes the length; the wide still lines up from one end. */
+  @Test
+  public void linesAWideUpFromEitherEndPastASplitTurn() {
+    // The l R at the end is the frame splitting R2 x'; the l' at the start is real
+    assertTrue(CaseAlgorithms.keptWide("pll_aa", "U l' U R' D2 R U' R' D2 l R"));
+    assertEquals("d R' U' R U2 R' U R",
+        CaseAlgorithms.asAlgorithm("pair_6", "d U L' U' L U2 L' U L"));
+  }
 }
