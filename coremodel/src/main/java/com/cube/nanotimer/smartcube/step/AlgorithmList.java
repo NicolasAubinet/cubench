@@ -323,25 +323,58 @@ final class AlgorithmList {
     Row sameTurning = null;
     for (Row sibling : row.siblings) {
       if (!turned.isEmpty() && turned.equals(AlgorithmForm.comparable(sibling.moves))
-          && (sameFaces == null || closer(sibling, sameFaces, shape))) {
+          && (sameFaces == null || closer(sibling, sameFaces, shape, true))) {
         sameFaces = sibling;
       }
       if (key != null && key.equals(AlgorithmForm.keyAsDrawn(sibling.moves, drawn))
-          && (sameTurning == null || shape != null && !shape.equals(shape(sameTurning.moves))
-              && shape.equals(shape(sibling.moves)))) {
+          && (sameTurning == null || closer(sibling, sameTurning, shape, false))) {
         sameTurning = sibling;
       }
     }
     return sameFaces != null ? sameFaces : sameTurning != null ? sameTurning : row;
   }
 
-  /** Whether one spelling is shaped like the execution and the other not, else turns less. */
-  private static boolean closer(Row one, Row other, String shape) {
-    boolean shaped = shape != null && shape.equals(shape(one.moves));
-    if (shape != null && shaped != shape.equals(shape(other.moves))) {
-      return shaped;
+  /**
+   * Whether one spelling is nearer the execution than the other: shaped exactly like it, then more
+   * of its wides and slices at the same turns, then fewer of them turned as something else, then
+   * (where asked) fewer cube rotations. A wide the execution lacks says nothing: gyros miss some.
+   */
+  private static boolean closer(Row one, Row other, String shape, boolean byRotations) {
+    int[] mine = agreement(shape, one.moves);
+    int[] theirs = agreement(shape, other.moves);
+    for (int i = 0; i < mine.length; i++) {
+      if (mine[i] != theirs[i]) {
+        return mine[i] > theirs[i];
+      }
     }
-    return rotations(one.moves) < rotations(other.moves);
+    return byRotations && rotations(one.moves) < rotations(other.moves);
+  }
+
+  /**
+   * How near a spelling is the execution, larger nearer: shaped exactly alike, how many of the
+   * execution's wides and slices it turns alike at the same turn, and minus how many it turns as
+   * something else. All 0 for an execution with neither.
+   */
+  private static int[] agreement(String shape, String spelling) {
+    int[] agreement = new int[3];
+    if (shape == null) {
+      return agreement;
+    }
+    String spelled = shape(spelling);
+    String[] turns = shape.trim().split(" ");
+    String[] spelledTurns = spelled.trim().split(" ");
+    agreement[0] = shape.equals(spelled) ? 1 : 0;
+    for (int i = 0; turns.length == spelledTurns.length && i < turns.length; i++) {
+      if (turns[i].isEmpty() || turns[i].charAt(0) == 'f') {
+        continue;
+      }
+      if (turns[i].equals(spelledTurns[i])) {
+        agreement[1]++;
+      } else {
+        agreement[2]--;
+      }
+    }
+    return agreement;
   }
 
   /** Whether the moves turn a wide or a slice. */

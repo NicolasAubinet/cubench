@@ -522,6 +522,13 @@ public class LastLayerCaseAlgorithmsTest {
         "y2 B U L U' L' U L U' L' B'").getMoves());
     assertEquals("F U R U' R' U R U' R' F'", LastLayerCaseAlgorithms.matching("oll_51",
         "F U R U' R' U R U' R' F'").getMoves());
+    // Recorded with one of its two wides and the frame flickering: still the wide spelling
+    assertEquals(wide, LastLayerCaseAlgorithms.matching("oll_51",
+        "F y2 z R U R' U' R U R' U' f'").getMoves());
+    assertEquals(wide, LastLayerCaseAlgorithms.matching("oll_51",
+        "l F U y' R' U' R U R' U' y x R'").getMoves());
+    assertEquals("F U R U' R' U R U' R' F'", LastLayerCaseAlgorithms.matching("oll_51",
+        "y B y x' F y' U R' U' y F y' U R' U' y R'").getMoves());
     // Faces never pick a rarer face spelling over the most used one with a wide
     assertEquals("r' U2 R U R' U r", LastLayerCaseAlgorithms.matching("oll_5",
         "L' B2 R B R' B L").getMoves());

@@ -507,7 +507,8 @@ public final class CaseExecutions {
   /**
    * A case's answers grouped by what they turn, most turned first, ties going to the more recent.
    * Each group is spelled as the most recent of its own answers, since a real execution written the
-   * way it was turned is more use than an average nobody performed.
+   * way it was turned is more use than an average nobody performed: the most recent with a wide or
+   * a slice in it, where one has, since only those say which spelling was turned.
    */
   static Spread spreadOf(String caseCode, List<String> answers) {
     Map<String, Integer> counts = new LinkedHashMap<String, Integer>();
@@ -521,8 +522,10 @@ public final class CaseExecutions {
       }
       Integer count = counts.get(key);
       counts.put(key, Integer.valueOf(count == null ? 1 : count.intValue() + 1));
-      if (!firstSeen.containsKey(key)) {
-        firstSeen.put(key, moves); // the list is newest first, so this is the latest of its group
+      String seen = firstSeen.get(key); // the list is newest first: this is the latest of its group
+      if (seen == null || !CaseAlgorithms.namesWideOrSlice(seen)
+          && CaseAlgorithms.namesWideOrSlice(moves)) {
+        firstSeen.put(key, moves);
       }
     }
     if (counts.isEmpty()) {
