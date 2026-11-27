@@ -1251,7 +1251,7 @@ public final class F2LCaseAlgorithms {
                 : new String[] {row[1], row[3], row[2]});
           }
         }
-        list = new AlgorithmList(rows, drawn(pairCase));
+        list = new AlgorithmList(rows, drawn(pairCase), true);
         LISTS.put(pairCase, list);
       }
       return list;

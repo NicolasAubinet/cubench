@@ -51,6 +51,12 @@ import java.util.List;
  * right's, but an algorithm standard in any slot well enough voted to say is standard, so a back
  * slot's usual insertion is not flagged. A table counting one slot only leaves the others at 0.
  *
+ * <p><b>An F2L pair's side wides are no evidence.</b> The gyro frame flickers while the cube is
+ * tilted, so a pair's plain {@code R} comes out as {@code l}: on the owner's solves every right
+ * reading of a pair's spelling came from a {@code d} or a slice, every wrong one from an
+ * {@code r}, {@code l}, {@code f} or {@code b}. A pair list reads those as faces and lets a tie go
+ * to the most voted spelling rather than the one shaped exactly like the execution.
+ *
  * <p><b>It cannot say an execution is bad, and must not be made to.</b> The tables hold the
  * algorithms a case is usually taught with, not every algorithm there is, so an execution off the
  * list is one few people turn, not one nobody should.
@@ -93,6 +99,8 @@ final class AlgorithmList {
   private final List<Row> shown;
   /** The forms an execution is not unusual for. */
   private final List<List<String>> standardForms;
+  /** Whether r, l, f and b wides read as faces when matching a spelling: a pair list's rule. */
+  private final boolean sideWidesAreFaces;
 
   /**
    * @param tableRows each {moves, front-right votes, the slot it needs empty or "", then optionally
@@ -100,7 +108,13 @@ final class AlgorithmList {
    *     drawn
    */
   AlgorithmList(List<String[]> tableRows, AlgorithmForm.Drawn drawn) {
+    this(tableRows, drawn, false);
+  }
+
+  /** @param sideWidesAreFaces true for an F2L pair's list: see the class comment */
+  AlgorithmList(List<String[]> tableRows, AlgorithmForm.Drawn drawn, boolean sideWidesAreFaces) {
     this.drawn = drawn;
+    this.sideWidesAreFaces = sideWidesAreFaces;
     List<Row> spelled = new ArrayList<Row>();
     int total = 0;
     for (String[] tableRow : tableRows) {
@@ -318,7 +332,10 @@ final class AlgorithmList {
     List<String> turned = AlgorithmForm.comparable(moves);
     String key = AlgorithmForm.keyAsDrawn(moves, drawn);
     // Only a gyro's wide or slice tells spellings apart; faces alone say nothing
-    String shape = namesWideOrSlice(moves) ? shape(moves) : null;
+    String shape = shape(moves, sideWidesAreFaces);
+    if (!wideOrSlice(shape)) {
+      shape = null;
+    }
     Row sameFaces = null;
     Row sameTurning = null;
     for (Row sibling : row.siblings) {
@@ -339,7 +356,7 @@ final class AlgorithmList {
    * of its wides and slices at the same turns, then fewer of them turned as something else, then
    * (where asked) fewer cube rotations. A wide the execution lacks says nothing: gyros miss some.
    */
-  private static boolean closer(Row one, Row other, String shape, boolean byRotations) {
+  private boolean closer(Row one, Row other, String shape, boolean byRotations) {
     int[] mine = agreement(shape, one.moves);
     int[] theirs = agreement(shape, other.moves);
     for (int i = 0; i < mine.length; i++) {
@@ -356,15 +373,15 @@ final class AlgorithmList {
    * something else, which is all of them for a spelling of another length. All 0 for an execution
    * with neither.
    */
-  private static int[] agreement(String shape, String spelling) {
+  private int[] agreement(String shape, String spelling) {
     int[] agreement = new int[3];
     if (shape == null) {
       return agreement;
     }
-    String spelled = shape(spelling);
+    String spelled = shape(spelling, sideWidesAreFaces);
     String[] turns = shape.trim().split(" ");
     String[] spelledTurns = spelled.trim().split(" ");
-    agreement[0] = shape.equals(spelled) ? 1 : 0;
+    agreement[0] = !sideWidesAreFaces && shape.equals(spelled) ? 1 : 0;
     boolean aligned = turns.length == spelledTurns.length;
     for (int i = 0; i < turns.length; i++) {
       if (turns[i].isEmpty() || turns[i].charAt(0) == 'f') {
@@ -381,7 +398,10 @@ final class AlgorithmList {
 
   /** Whether the moves turn a wide or a slice. */
   static boolean namesWideOrSlice(String moves) {
-    String shape = shape(moves);
+    return wideOrSlice(shape(moves, false));
+  }
+
+  private static boolean wideOrSlice(String shape) {
     return shape.indexOf('w') >= 0 || shape.indexOf('s') >= 0;
   }
 
@@ -389,7 +409,7 @@ final class AlgorithmList {
    * Which turns are wides, slices or faces, in order, with their amounts: the rotations left out
    * and the last layer's turns taken off both ends, where an execution's alignment sits.
    */
-  static String shape(String moves) {
+  static String shape(String moves, boolean sideWidesAreFaces) {
     List<String> turns = new ArrayList<String>();
     for (String token : moves.trim().split("\\s+")) {
       if (!token.isEmpty() && "xyz".indexOf(token.charAt(0)) < 0) {
@@ -407,7 +427,8 @@ final class AlgorithmList {
     StringBuilder shape = new StringBuilder();
     for (String turn : turns.subList(from, to)) {
       char layer = turn.charAt(0);
-      boolean wide = Character.isLowerCase(layer) || turn.indexOf('w') > 0;
+      boolean wide = (Character.isLowerCase(layer) || turn.indexOf('w') > 0)
+          && !(sideWidesAreFaces && "RLFB".indexOf(Character.toUpperCase(layer)) >= 0);
       shape.append(wide ? 'w' : "MES".indexOf(layer) >= 0 ? 's' : 'f')
           .append(turn.replaceAll("^[A-Za-z]w?", "")).append(' ');
     }

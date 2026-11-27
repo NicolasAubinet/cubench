@@ -87,4 +87,13 @@ public class CaseAlgorithmsTest {
         CaseAlgorithms.asAlgorithm("pair_20", "d' L' U2 L U' r' F L"));
     assertEquals("y' U' R' U R", CaseAlgorithms.asAlgorithm("pair_2", "U2 r' F L"));
   }
+
+  /** A pair's r, l, f or b is the gyro frame flickering; a d or a slice is turned. */
+  @Test
+  public void aPairsSideWideIsNoEvidence() {
+    assertEquals("U R U2 R' U R U' R'",
+        CaseAlgorithms.asAlgorithm("pair_19", "U' L U2 L' U L U' r'"));
+    assertEquals("U F' U' F d' F U F'",
+        CaseAlgorithms.asAlgorithm("pair_36", "U2 R' U' R d' l F R'"));
+  }
 }
