@@ -582,7 +582,7 @@ public final class LastLayerCaseAlgorithms {
       return null;
     }
     String spelling = read.getMoves();
-    if (usual != null && !listOf(caseCode).keptWideIn(moves, spelling)
+    if (usual != null && !keptWide(caseCode, moves)
         && sameTurning(caseCode, usual, spelling)) {
       spelling = usual;
     }

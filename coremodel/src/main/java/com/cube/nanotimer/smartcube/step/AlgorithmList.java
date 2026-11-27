@@ -365,12 +365,6 @@ final class AlgorithmList {
     return sameFaces != null ? sameFaces : sameTurning != null ? sameTurning : row;
   }
 
-  /** Whether a wide or slice the moves kept sits at the same turn in the spelling. */
-  boolean keptWideIn(String moves, String spelling) {
-    String shape = shape(moves, sideWidesAreFaces);
-    return wideOrSlice(shape) && agreement(shape, spelling)[1] > 0;
-  }
-
   /**
    * Whether one spelling is nearer the execution than the other: shaped exactly like it, then more
    * of its wides and slices at the same turns, then fewer of them turned as something else, then
