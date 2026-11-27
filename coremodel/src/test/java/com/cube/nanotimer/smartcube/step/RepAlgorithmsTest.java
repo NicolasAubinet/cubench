@@ -49,7 +49,8 @@ public class RepAlgorithmsTest {
     // Low-voted spellings that are a plain two-look: not on the list a solver is shown.
     assertFalse(AlgorithmTrack.isListed(false, "35", Arrays.asList("44", "27")));
     assertFalse(AlgorithmTrack.isListed(false, "46", Arrays.asList("45", "27")));
-    assertFalse(AlgorithmTrack.isListed(false, "50", Arrays.asList("26", "45")));
+    // OLL 50's two-look ties its other spellings at 11 votes and is on the sheet.
+    assertTrue(AlgorithmTrack.isListed(false, "50", Arrays.asList("26", "45")));
     // Halves of a listed algorithm, but turned on another case.
     assertFalse(AlgorithmTrack.isListed(false, "40", Arrays.asList("44", "45")));
   }

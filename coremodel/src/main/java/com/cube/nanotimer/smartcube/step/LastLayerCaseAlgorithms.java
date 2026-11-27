@@ -360,7 +360,7 @@ public final class LastLayerCaseAlgorithms {
     return Collections.unmodifiableList(rows);
   }
 
-  /** What to show a solver for a case: the algorithms it is listed with, most used first. */
+  /** What to show a solver for a case: the spellings it is listed with, most voted first. */
   public static List<Algorithm> listed(String caseCode) {
     AlgorithmList list = listOf(caseCode);
     List<Algorithm> listed = new ArrayList<Algorithm>();
@@ -371,13 +371,25 @@ public final class LastLayerCaseAlgorithms {
     return Collections.unmodifiableList(listed);
   }
 
-  /** Every algorithm of a case, one row per algorithm however many ways the table spells it. */
-  public static List<Algorithm> folded(String caseCode) {
-    List<Algorithm> all = new ArrayList<Algorithm>();
-    for (AlgorithmList.Row row : listOf(caseCode).all()) {
-      all.add(new Algorithm(row.getMoves(), row.getShare(), false));
+  /** A case's spellings left off its sheet, most voted first. */
+  public static List<Algorithm> unshown(String caseCode) {
+    List<Algorithm> unshown = new ArrayList<Algorithm>();
+    for (AlgorithmList.Row row : listOf(caseCode).unshown()) {
+      unshown.add(new Algorithm(row.getMoves(), row.getShare(), false));
     }
-    return Collections.unmodifiableList(all);
+    return Collections.unmodifiableList(unshown);
+  }
+
+  /**
+   * Every algorithm of a case, one row per algorithm however many ways the table spells it, as its
+   * most voted spelling writes it and with the share all its spellings hold, most held first.
+   */
+  public static List<Algorithm> folded(String caseCode) {
+    List<Algorithm> folded = new ArrayList<Algorithm>();
+    for (AlgorithmList.Row row : listOf(caseCode).folded()) {
+      folded.add(new Algorithm(row.getMoves(), row.getAlgorithmShare(), false));
+    }
+    return Collections.unmodifiableList(folded);
   }
 
   /** Every case of the family the case is in ({@code oll_}, {@code pll_}, {@code cmll_}), itself included. */
@@ -501,11 +513,10 @@ public final class LastLayerCaseAlgorithms {
   }
 
   /**
-   * Whether two spellings are the same algorithm turned, which is the only way to ask once a list
-   * can fold two of them into one row.
+   * Whether two spellings are the same algorithm turned, which comparing their text cannot say.
    *
-   * <p>A solver's pick and an algorithm of their own are kept as the text they were, so a spelling
-   * that is later folded away would lose its star against any test that compares strings.
+   * <p>A solver's pick and an algorithm of their own are kept as the text they were, so a pick
+   * spelled unlike its row would lose its star against a test that compares strings.
    */
   public static boolean sameTurning(String caseCode, String moves, String other) {
     if (moves == null || other == null) {
@@ -578,7 +589,10 @@ public final class LastLayerCaseAlgorithms {
       return moves;
     }
 
-    /** How many of the case's votes this algorithm holds, in percent. */
+    /**
+     * How many of the case's votes this spelling holds, in percent; from {@link #folded}, the
+     * algorithm's, all its spellings together.
+     */
     public int getShare() {
       return share;
     }

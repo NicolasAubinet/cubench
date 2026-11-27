@@ -122,12 +122,18 @@ public class LastLayerCaseAlgorithmsTest {
   public void listsTheFewestAlgorithmsHoldingMostOfTheVotes() {
     for (String code : LastLayerScrambles.cases()) {
       List<LastLayerCaseAlgorithms.Algorithm> listed = LastLayerCaseAlgorithms.listed(code);
+      List<LastLayerCaseAlgorithms.Algorithm> rest = LastLayerCaseAlgorithms.unshown(code);
       int held = 0;
       for (LastLayerCaseAlgorithms.Algorithm algorithm : listed) {
         held += algorithm.getShare();
       }
       int beforeLast = held - listed.get(listed.size() - 1).getShare();
-      assertTrue(code + " holds " + held, held >= AlgorithmList.COVERED_VOTES - 2); // rounding
+      boolean cut = !rest.isEmpty() && rest.get(0).getShare() <= AlgorithmList.SHOWN_SHARE;
+      assertTrue(code + " holds " + held, cut || held >= AlgorithmList.COVERED_VOTES - 2);
+      for (LastLayerCaseAlgorithms.Algorithm left : rest) {
+        assertTrue(code + " left off " + left.getMoves(),
+            left.getShare() <= listed.get(listed.size() - 1).getShare());
+      }
       assertTrue(code + " already held " + beforeLast, beforeLast < AlgorithmList.COVERED_VOTES + 2);
     }
   }
@@ -175,7 +181,7 @@ public class LastLayerCaseAlgorithmsTest {
   @Test
   public void listsOneAlgorithmForACaseWithOneAnswer() {
     assertEquals(1, LastLayerCaseAlgorithms.listed("pll_jb").size());
-    assertEquals(1, LastLayerCaseAlgorithms.listed("oll_27").size());
+    assertEquals(1, LastLayerCaseAlgorithms.listed("oll_46").size());
     assertTrue(LastLayerCaseAlgorithms.listed("pll_ua").size() > 1);
   }
 
@@ -483,20 +489,26 @@ public class LastLayerCaseAlgorithmsTest {
     return joined.toString();
   }
 
-  /**
-   * The whole point of folding a list: a case may not offer a choice between an algorithm and
-   * itself. The unfolded list does, which is what says this test is testing something.
-   */
+  /** OLL 51's f and F spellings turn the cube alike, and each is shown on its own votes. */
   @Test
-  public void aFoldedListNeverShowsTheSameAlgorithmTwice() {
-    int twiceUnfolded = 0;
-    for (String code : LastLayerScrambles.cases()) {
-      assertFalse(code, saysOneAlgorithmTwice(code, LastLayerCaseAlgorithms.listed(code)));
-      if (saysOneAlgorithmTwice(code, LastLayerCaseAlgorithms.forCase(code))) {
-        twiceUnfolded++;
-      }
-    }
-    assertTrue("nothing to fold, so this proves nothing", twiceUnfolded > 0);
+  public void showsEachSpellingOnItsOwnVotes() {
+    List<LastLayerCaseAlgorithms.Algorithm> listed = LastLayerCaseAlgorithms.listed("oll_51");
+
+    assertEquals(2, listed.size());
+    assertEquals("F U R U' R' U R U' R' F'", listed.get(0).getMoves());
+    assertEquals(51, listed.get(0).getShare()); // 64 of 125
+    assertEquals("y2 f R U R' U' R U R' U' f'", listed.get(1).getMoves());
+    assertEquals(42, listed.get(1).getShare()); // 53 of 125
+    assertTrue(LastLayerCaseAlgorithms.sameTurning("oll_51", listed.get(0).getMoves(),
+        listed.get(1).getMoves()));
+    assertFalse(listed.get(0).isRecommended()); // 64 is not half again 53
+  }
+
+  /** But the spellings are one algorithm to whether an execution is standard. */
+  @Test
+  public void aSpellingOfAStandardAlgorithmIsStandard() {
+    assertFalse(LastLayerCaseAlgorithms.read("oll_51", "y2 f R U R' U' R U R' U' f'").isUnusual());
+    assertFalse(LastLayerCaseAlgorithms.read("oll_51", "F U R U' R' U R U' R' F'").isUnusual());
   }
 
   /** And folding is what puts the algorithm most people turn in front, not just what tidies up. */
@@ -513,19 +525,6 @@ public class LastLayerCaseAlgorithmsTest {
       }
     }
     assertTrue("folding moved no case's first row", moved > 0);
-  }
-
-  private static boolean saysOneAlgorithmTwice(String code,
-      List<LastLayerCaseAlgorithms.Algorithm> shown) {
-    for (int i = 0; i < shown.size(); i++) {
-      for (int j = i + 1; j < shown.size(); j++) {
-        if (LastLayerCaseAlgorithms.sameTurning(code, shown.get(i).getMoves(),
-            shown.get(j).getMoves())) {
-          return true;
-        }
-      }
-    }
-    return false;
   }
 
   /** A pick is kept as text, so the row it belongs to has to be found by what it turns. */

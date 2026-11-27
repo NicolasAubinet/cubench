@@ -10,18 +10,21 @@ public class CaseAlgorithmsTest {
 
   @Test
   public void listsTheRestOfTheVotesPastTheShownOnes() {
-    for (String code : new String[] {"oll_1", "pll_jb", "pll_ra", "pair_4", "pair_a12"}) {
-      // A basic pair lists each spelling: only the very same one is never offered twice
-      boolean bySpelling = CaseAlgorithms.isBasicPair(code);
+    for (String code : new String[] {"oll_1", "oll_27", "pll_jb", "pll_ra", "pair_4", "pair_a12"}) {
+      // Every case lists each spelling: only the very same one is never offered twice
       for (CaseAlgorithms.Listed extra : CaseAlgorithms.more(code)) {
         for (CaseAlgorithms.Listed shown : CaseAlgorithms.shown(code)) {
-          assertFalse(bySpelling ? shown.getMoves().equals(extra.getMoves())
-              : CaseAlgorithms.sameTurning(code, shown.getMoves(), extra.getMoves()));
+          assertFalse(shown.getMoves().equals(extra.getMoves()));
         }
         assertTrue(CaseAlgorithms.solves(code, extra.getMoves()));
       }
     }
     assertFalse(CaseAlgorithms.more("pair_4").isEmpty());
+    boolean spelling = false;
+    for (CaseAlgorithms.Listed extra : CaseAlgorithms.more("oll_27")) {
+      spelling |= CaseAlgorithms.sameTurning("oll_27", "R U R' U R U2 R'", extra.getMoves());
+    }
+    assertTrue("another spelling of the shown one is offered", spelling);
     assertTrue(CaseAlgorithms.more("pair_4_fl").isEmpty());
   }
 

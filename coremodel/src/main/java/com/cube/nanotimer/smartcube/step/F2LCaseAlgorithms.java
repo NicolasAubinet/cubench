@@ -1178,10 +1178,7 @@ public final class F2LCaseAlgorithms {
   private F2LCaseAlgorithms() {
   }
 
-  /**
-   * The algorithms for a case, as {@link F2LCases} names it, most voted first: one row per spelling
-   * for a basic case, one per algorithm for a stuck-piece one.
-   */
+  /** The algorithms for a case, as {@link F2LCases} names it: one per spelling, most voted first. */
   public static List<Algorithm> forCase(String pairCase) {
     List<Algorithm> all = new ArrayList<>();
     for (AlgorithmList.Row row : listOf(pairCase).all()) {
@@ -1190,18 +1187,10 @@ public final class F2LCaseAlgorithms {
     return Collections.unmodifiableList(all);
   }
 
-  /**
-   * A basic case's spellings left off its sheet, by their votes in all four slots: the sheet's own
-   * order is front right's, but past it a spelling voted for only in another slot still ranks.
-   */
+  /** A case's spellings left off its sheet: see {@link AlgorithmList#unshown}. */
   public static List<Algorithm> unshown(String pairCase) {
-    AlgorithmList list = listOf(pairCase);
-    List<AlgorithmList.Row> rest = new ArrayList<>(list.all());
-    rest.removeAll(list.listed());
-    rest.sort((a, b) -> Integer.compare(b.getVotes() + b.otherVotes(),
-        a.getVotes() + a.otherVotes())); // stable: ties keep front right's order
     List<Algorithm> unshown = new ArrayList<>();
-    for (AlgorithmList.Row row : rest) {
+    for (AlgorithmList.Row row : listOf(pairCase).unshown()) {
       unshown.add(new Algorithm(row.getMoves(), row.getEmptySlot(), row.getShare(), false));
     }
     return Collections.unmodifiableList(unshown);
@@ -1262,9 +1251,7 @@ public final class F2LCaseAlgorithms {
                 : new String[] {row[1], row[3], row[2]});
           }
         }
-        list = rows.isEmpty() || rows.get(0).length > 3
-            ? AlgorithmList.bySpelling(rows, drawn(pairCase))
-            : new AlgorithmList(rows, drawn(pairCase));
+        list = new AlgorithmList(rows, drawn(pairCase));
         LISTS.put(pairCase, list);
       }
       return list;
@@ -1548,7 +1535,7 @@ public final class F2LCaseAlgorithms {
       return emptySlot;
     }
 
-    /** The share of its case's votes this algorithm holds, in percent. */
+    /** The share of its case's votes this spelling holds, in percent. */
     public int getShare() {
       return share;
     }
