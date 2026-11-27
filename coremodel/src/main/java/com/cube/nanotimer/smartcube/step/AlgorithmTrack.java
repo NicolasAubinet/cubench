@@ -185,9 +185,10 @@ final class AlgorithmTrack {
 
   /**
    * The parts each listed algorithm reads as, where that is more than one, by case: every algorithm
-   * a solver is shown for the case, turned from the case it solves. A low-voted spelling is left
-   * out, since several are a plain two-look (OLL 35 as {@code f R U R' U' f'} then a Sune). Read
-   * once, on first use.
+   * holding the case's votes, all its spellings together, turned from the case it solves. A
+   * low-voted one is left out, since several are a plain two-look (OLL 35 as {@code f R U R' U' f'}
+   * then a Sune), and so is a spelling the sheet lists on its own votes alone (OLL 50's two-look).
+   * Read once, on first use.
    */
   private static final class Composites {
 
@@ -204,7 +205,7 @@ final class AlgorithmTrack {
         if (!permutes && !code.startsWith("oll_")) {
           continue;
         }
-        for (LastLayerCaseAlgorithms.Algorithm listed : LastLayerCaseAlgorithms.listed(code)) {
+        for (LastLayerCaseAlgorithms.Algorithm listed : LastLayerCaseAlgorithms.byAlgorithm(code)) {
           read(byCase, permutes, listed.getMoves());
         }
       }

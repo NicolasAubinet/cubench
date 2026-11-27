@@ -49,10 +49,23 @@ public class RepAlgorithmsTest {
     // Low-voted spellings that are a plain two-look: not on the list a solver is shown.
     assertFalse(AlgorithmTrack.isListed(false, "35", Arrays.asList("44", "27")));
     assertFalse(AlgorithmTrack.isListed(false, "46", Arrays.asList("45", "27")));
-    // Except OLL 50's, tied at 11 votes with spellings of its top algorithm, so on the sheet.
-    assertTrue(AlgorithmTrack.isListed(false, "50", Arrays.asList("26", "45")));
+    assertFalse(AlgorithmTrack.isListed(false, "50", Arrays.asList("26", "45")));
     // Halves of a listed algorithm, but turned on another case.
     assertFalse(AlgorithmTrack.isListed(false, "40", Arrays.asList("44", "45")));
+  }
+
+  /** OLL 50's sheet lists its two-look spelling on its own votes; turned, it is still two looks. */
+  @Test
+  public void countsOll50AsAntisuneThenOll45AsTwo() {
+    boolean onSheet = false;
+    for (LastLayerCaseAlgorithms.Algorithm listed : LastLayerCaseAlgorithms.listed("oll_50")) {
+      onSheet |= listed.getMoves().equals("y' R U2 R' U' R U' R' F R U R' U' F'");
+    }
+    assertTrue(onSheet);
+    String moves = "F@1000 U2@1200 F'@1400 U'@1600 F@1800 U'@2000 F'@2200 L@4800 F@5000 U@5200 "
+        + "F'@5400 U'@5600 L'@5800";
+    assertEquals(Integer.valueOf(2),
+        RepAlgorithms.count("oll_50", "L U F U' F' L' F U F' U F U2 F'", moves));
   }
 
   @Test

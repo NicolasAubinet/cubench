@@ -371,6 +371,15 @@ public final class LastLayerCaseAlgorithms {
     return Collections.unmodifiableList(listed);
   }
 
+  /** A case's algorithms listed one per algorithm: see {@link AlgorithmList#byAlgorithm}. */
+  static List<Algorithm> byAlgorithm(String caseCode) {
+    List<Algorithm> listed = new ArrayList<Algorithm>();
+    for (AlgorithmList.Row row : listOf(caseCode).byAlgorithm()) {
+      listed.add(new Algorithm(row.getMoves(), row.getAlgorithmShare(), false));
+    }
+    return Collections.unmodifiableList(listed);
+  }
+
   /** A case's spellings left off its sheet, most voted first. */
   public static List<Algorithm> unshown(String caseCode) {
     List<Algorithm> unshown = new ArrayList<Algorithm>();

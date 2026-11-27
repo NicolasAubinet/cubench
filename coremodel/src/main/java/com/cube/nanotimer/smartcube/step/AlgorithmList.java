@@ -281,6 +281,23 @@ final class AlgorithmList {
     return Collections.unmodifiableList(folded);
   }
 
+  /**
+   * The algorithms most voted first, all their spellings' votes together, until they hold
+   * {@link #COVERED_VOTES}% of the case's votes: the per-algorithm listing, which an algorithm's
+   * halves are read against. Every algorithm for a case nobody voted on.
+   */
+  List<Row> byAlgorithm() {
+    List<Row> folded = folded();
+    int covered = 0;
+    for (int i = 0; i < folded.size(); i++) {
+      covered += folded.get(i).algorithmVotes();
+      if (votes > 0 && covered * 100 >= COVERED_VOTES * votes) {
+        return folded.subList(0, i + 1);
+      }
+    }
+    return folded;
+  }
+
   /** The spellings the case is shown with, most voted first. */
   List<Row> listed() {
     return shown;
