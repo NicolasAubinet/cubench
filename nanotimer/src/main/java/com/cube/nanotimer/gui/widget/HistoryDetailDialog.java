@@ -247,7 +247,8 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
       String moves = fresh ? reread.getMoves() : solveTime.getSmartcubeMoves();
       breakdownMoves = moves;
       blindHold = fresh && method == CubeMethod.BLIND ? reread.getGrip() : null;
-      List<SolveStep> steps = SolveBreakdown.withTail(read, stoppedStep, durationMs, moves, method);
+      List<SolveStep> steps = SolveBreakdown.withTail(read, stoppedStep,
+          fresh ? reread.getStoppedStepName() : null, durationMs, moves, method);
       buildBreakdown(v, steps, SolveSolution.from(moves, steps, method),
           getString(R.string.breakdown), null, method);
       showResidual(v, fresh ? reread.getResidual() : null);
@@ -1061,6 +1062,11 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
   /** A user step goes by the name it was given, or by its position when the steps changed since. */
   private CharSequence stepName(SolveStep step, int index, SolveTypeStep[] userSteps) {
     if (userSteps == null) {
+      String stoppedIn = Utils.toSmartCubeStoppedInCode(step);
+      if (stoppedIn != null) { // the case itself goes in the chip beside it
+        return getString(R.string.smartcube_step_unfinished_in,
+            Utils.toSmartCubeStepLocalizedName(getActivity(), stoppedIn, 0));
+      }
       String name = Utils.toSmartCubeStepLocalizedName(getActivity(), step.getName(), index);
       return step.isComplete() ? name : getString(R.string.smartcube_step_partial, name);
     }
@@ -1088,12 +1094,15 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
         LinearLayout.LayoutParams.WRAP_CONTENT, 1));
 
     boolean hasParts = !step.getSubSteps().isEmpty();
+    String stoppedIn = Utils.toSmartCubeStoppedInCode(step);
+    String caseStep = stoppedIn != null ? stoppedIn : step.getName();
     String caseName = userSteps == null
-        ? Utils.toSmartCubeCaseName(getActivity(), step.getName()) : null;
+        ? Utils.toSmartCubeCaseName(getActivity(), caseStep) : null;
     if (caseName != null) {
-      String caseCode = CaseExecutions.caseOfStep(step.getName());
+      String caseCode = CaseExecutions.caseOfStep(caseStep);
       // A split step's case was answered by several algorithms, so no one execution stands for it.
-      String turned = hasParts ? null : partMovesOf(solution, index, 0);
+      // A botched tail is no execution of its case, so nothing is held against it.
+      String turned = hasParts || stoppedIn != null ? null : partMovesOf(solution, index, 0);
       line.addView(caseChip(caseName, caseCode, turned, index), pillParams());
     }
     if (hasParts) {

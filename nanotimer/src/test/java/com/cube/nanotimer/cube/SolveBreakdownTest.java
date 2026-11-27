@@ -185,4 +185,25 @@ public class SolveBreakdownTest {
 
     assertEquals(2, steps.size());
   }
+
+  @Test
+  public void theUnfinishedTailCarriesTheStepItStoppedIn() {
+    List<SolveStep> steps = SolveBreakdown.withTail(twoSteps(), 2, "pll_ub", 5000,
+        "R@1000 U@3400", CubeMethod.CFOP);
+
+    assertEquals(SolveBreakdown.UNFINISHED_STEP, steps.get(2).getName());
+    assertEquals("pll_ub", steps.get(2).getStoppedIn());
+  }
+
+  /** A DNF stopped in PLL, from a reconstruction report: the tail names the PLL case it was on. */
+  @Test
+  public void aReportedPllStopIsReadWithItsCase() {
+    String scramble = "R2 D' L2 D B2 L2 D' U F2 B' U L2 D B' D2 L' B' R U2 B L'";
+    String moves = "[y' x'] y@0 z2@0 D@0 z@211 B@212 F@672 R@784 F@1088 F'@1393 y'@1992 z'@1992 L'@1992 L'@2133 U@2597 U@2777 D@3274 D'@4832 L@5088 D'@5283 L'@5459 D'@5694 D'@5889 y@6469 F@6469 D@6666 F'@6781 y@7451 D'@7451 y'@7845 B'@7845 D@7955 D@8105 B@8246 D@8487 B'@8692 D'@8809 z'@9080 B@9080 B@9608 D@9855 B'@10056 y'@10708 z@10708 D'@10708 L@10928 D@11078 D@11180 L'@11413 D@11483 L@11636 D@11882 L'@12075 y'@13020 D'@13020 B@13748 D'@13897 D'@13974 B'@14070 D@14218 D@14319 B@14407 D'@14454 B'@14536 y'@16824 L'@16824 F'@17092 L@17405 R'@17405 D'@17645 R@17828 D@17966 L'@18148 F@18264 x@18471 L@18472 L'@22520 B'@23166 x'@23355 D@23355 L@24175 D'@24344 L'@24483 D@24690 B@24904 x@25298 L@25299 L@25423 B@25599 L'@25813 D'@25920 x'@26026 L'@26026 D@26132 L@26414 B'@26551";
+    StoredSolveReplay.Result reread = StoredSolveReplay.reinterpret(scramble, moves,
+        CubeMethod.CFOP, null);
+
+    assertEquals(Integer.valueOf(3), reread.getStoppedStep());
+    assertTrue(reread.getStoppedStepName(), reread.getStoppedStepName().startsWith("pll_"));
+  }
 }

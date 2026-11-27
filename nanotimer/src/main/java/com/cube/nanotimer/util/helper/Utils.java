@@ -297,6 +297,12 @@ public class Utils {
    * otherwise read as a step that was seen through.
    */
   public static String toSmartCubeStepDisplayName(Context context, SolveStep step, int position) {
+    String stoppedIn = toSmartCubeStoppedInCode(step);
+    if (stoppedIn != null) { // "Unfinished PLL (case Ub)": the case the botched attempt was on
+      return context.getString(R.string.smartcube_step_unfinished_in,
+          toSmartCubeStepLocalizedName(context, stoppedIn, 0) + " "
+              + toSmartCubeCaseLabel(context, stoppedIn));
+    }
     String name = toSmartCubeStepLocalizedName(context, step.getName(), position);
     String caseLabel = toSmartCubeCaseLabel(context, step.getName());
     if (caseLabel != null) {
@@ -410,6 +416,16 @@ public class Utils {
     return context.getString(R.string.smartcube_case_headline,
         toSmartCubeStepLocalizedName(context, code, 0),
         name.substring(0, 1).toUpperCase(Locale.US) + name.substring(1));
+  }
+
+  /**
+   * The last layer step an unfinished tail was spent in, when its case is known ("pll_ub"), or null:
+   * any other step, and a stop whose case was never read, leave the tail a plain "Unfinished".
+   */
+  public static String toSmartCubeStoppedInCode(SolveStep step) {
+    String code = step.getStoppedIn();
+    return SolveBreakdown.UNFINISHED_STEP.equals(step.getName()) && caseNameOf(code) != null
+        ? code : null;
   }
 
   /** A tail segment: the time after the last milestone, on a solve the cube never saw finish or on a

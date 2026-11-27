@@ -56,8 +56,8 @@ public final class SolveShareFormat {
     String moves = fresh ? reread.getMoves() : solveTime.getSmartcubeMoves();
     List<SolveStep> steps = SolveBreakdown.withTail(
         fresh ? reread.getSteps() : solveTime.getSmartcubeSteps(),
-        fresh ? reread.getStoppedStep() : solveTime.getSmartcubeStoppedStep(), durationMs, moves,
-        method);
+        fresh ? reread.getStoppedStep() : solveTime.getSmartcubeStoppedStep(),
+        fresh ? reread.getStoppedStepName() : null, durationMs, moves, method);
     StringBuilder sb = new StringBuilder();
     // Solves recorded before the method breakdown stopped being kept for a solve type with its own
     // steps still carry one. It is not shown anywhere, so it is not shared either.
