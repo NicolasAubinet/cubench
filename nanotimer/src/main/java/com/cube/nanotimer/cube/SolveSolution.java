@@ -990,9 +990,9 @@ public final class SolveSolution {
   /**
    * A group as its row shows it: one that turned one of a last layer case's listed algorithms is
    * written as that algorithm (see {@link LastLayerCaseAlgorithms#asListedExecution}), any other
-   * with its split turns joined ({@link #joinSplitTurns}). A group with a struck move keeps the
-   * recording, which a clean spelling would hide, and so does one whose spelling turns another
-   * number of times than the row counts (a fumble it hides).
+   * with its split turns joined ({@link #joinSplitTurns}). A group with a struck move is never
+   * respelled, since a clean spelling would hide the strike, and nor is one whose spelling turns
+   * another number of times than the row counts (a fumble it hides).
    *
    * @param caseCode the case the group was read as, or null for none
    * @param struck the moves its row strikes out, as {@link #cancelledIn} reads them
@@ -1000,26 +1000,27 @@ public final class SolveSolution {
    */
   public static List<Token> asShown(List<Token> group, String caseCode, Set<Token> struck,
       String usual) {
+    List<Token> joined = joinSplitTurns(group);
     if (caseCode == null || CaseAlgorithms.isPair(caseCode) || group.isEmpty()) {
-      return joinSplitTurns(group);
+      return joined;
     }
     StringBuilder moves = new StringBuilder();
     for (Token token : group) {
       if (struck.contains(token)) {
-        return joinSplitTurns(group);
+        return joined;
       }
       moves.append(moves.length() == 0 ? "" : " ").append(token.getNotation());
     }
     String spelled = LastLayerCaseAlgorithms.asListedExecution(caseCode, moves.toString(),
         usual);
     if (spelled == null) {
-      return joinSplitTurns(group);
+      return joined;
     }
     List<Token> tokens = new ArrayList<Token>();
     for (String notation : spelled.split(" ")) {
       tokens.add(new Token(notation));
     }
-    return turnsIn(tokens) == Step.countGroup(group) ? tokens : joinSplitTurns(group);
+    return turnsIn(tokens) == turnsIn(joined) ? tokens : joined;
   }
 
   /**
@@ -1090,16 +1091,13 @@ public final class SolveSolution {
 
   private static final String FACES = "URFDLB";
 
-  /**
-   * Each move's one outer face (index in {@link #FACES}) and its quarters in that face's direction,
-   * all read in the first move's frame; null for a rotation or a slice, and null for all of them
-   * where a move is not notation the frame reader knows.
-   */
+  // Each move's one outer face (index in FACES) and quarters, read in the first move's frame: null
+  // for a rotation or a slice, and null for the whole group where a move cannot be read.
   private static int[][] outerTurns(List<Token> group) {
     List<String> pieces = new ArrayList<String>();
     List<Integer> owners = new ArrayList<Integer>();
     for (int i = 0; i < group.size(); i++) {
-      for (String piece : group.get(i).getNotation().trim().split("\s+")) { // "x y" is one token
+      for (String piece : group.get(i).getNotation().split(" ")) { // "x y" is one token
         pieces.add(piece);
         owners.add(i);
       }
