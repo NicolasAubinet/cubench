@@ -508,6 +508,22 @@ public class LastLayerCaseAlgorithmsTest {
     assertFalse(listed.get(0).isRecommended()); // 64 is not half again 53
   }
 
+  /** A gyro cube's reconstruction writes the wide it saw, which only one spelling has. */
+  @Test
+  public void readsAWideExecutionAsTheWideSpelling() {
+    String wide = "y2 f R U R' U' R U R' U' f'";
+    assertEquals(wide, LastLayerCaseAlgorithms.matching("oll_51",
+        "f R U R' U' R U R' U' f'").getMoves());
+    assertEquals(wide, LastLayerCaseAlgorithms.matching("oll_51",
+        "U2 f R U R' U' R U R' U' f' U").getMoves());
+    assertEquals(wide, CaseAlgorithms.asAlgorithm("oll_51", "f R U R' U' R U R' U' f'"));
+    // Faces only, as a cube with no gyro reports it: nothing says wide, so the most voted
+    assertEquals("F U R U' R' U R U' R' F'", LastLayerCaseAlgorithms.matching("oll_51",
+        "y2 B U L U' L' U L U' L' B'").getMoves());
+    assertEquals("F U R U' R' U R U' R' F'", LastLayerCaseAlgorithms.matching("oll_51",
+        "F U R U' R' U R U' R' F'").getMoves());
+  }
+
   /** But the spellings are one algorithm to whether an execution is standard. */
   @Test
   public void aSpellingOfAStandardAlgorithmIsStandard() {

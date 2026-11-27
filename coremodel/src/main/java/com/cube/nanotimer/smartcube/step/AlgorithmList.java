@@ -26,10 +26,10 @@ import java.util.List;
  *
  * <p><b>Listed means holding most of the votes.</b> Spellings are taken most voted first until they
  * hold {@link #COVERED_VOTES} percent of the case's votes, each of them at least
- * {@link #SHOWN_SHARE}%. A case one spelling holds 85% of lists that one alone, and a case the world
- * is split many ways on lists every way it is split; what is left off never outvotes what is on,
- * and a spelling tied with the last one listed is listed too. A case nobody voted on lists every
- * row, having nothing to rank them by.
+ * {@link #SHOWN_SHARE}%. A case one spelling holds 85% of lists that one alone, and a case the
+ * world is split many ways on lists every way it is split; what is left off never outvotes what is
+ * on, and a spelling tied with the last one listed is listed too. A case nobody voted on lists
+ * every row, having nothing to rank them by.
  *
  * <p><b>Standard is stricter than listed, and only judges executions.</b> Filling up to 80% pulls
  * in whatever is next, a 9% algorithm behind a 75% one, and an algorithm one solver in ten turns is
@@ -310,6 +310,10 @@ final class AlgorithmList {
    * hand and another from another grip, and handing back the most voted one for either writes a
    * solver's R moves on L. Nothing about the execution makes that reading wrong, and everything
    * about the solver's hands does.
+   *
+   * <p><b>A wide is told from a face by its {@link #shape}.</b> {@code f R U R' U' f'} and
+   * {@code y2 F U R U' R' F'} name the same faces, but a gyro cube's reconstruction writes the
+   * {@code f} it saw, so of the spellings naming the faces, the one shaped like the execution wins.
    */
   private Row asTurned(Row row, String moves) {
     if (row.siblings.size() < 2) {
@@ -317,19 +321,59 @@ final class AlgorithmList {
     }
     List<String> turned = AlgorithmForm.comparable(moves);
     String key = AlgorithmForm.keyAsDrawn(moves, drawn);
+    String shape = shape(moves);
     Row sameFaces = null;
     Row sameTurning = null;
     for (Row sibling : row.siblings) {
       if (!turned.isEmpty() && turned.equals(AlgorithmForm.comparable(sibling.moves))
-          && (sameFaces == null || rotations(sibling.moves) < rotations(sameFaces.moves))) {
+          && (sameFaces == null || closer(sibling, sameFaces, shape))) {
         sameFaces = sibling;
       }
-      if (sameTurning == null && key != null
-          && key.equals(AlgorithmForm.keyAsDrawn(sibling.moves, drawn))) {
+      if (key != null && key.equals(AlgorithmForm.keyAsDrawn(sibling.moves, drawn))
+          && (sameTurning == null || !shape.equals(shape(sameTurning.moves))
+              && shape.equals(shape(sibling.moves)))) {
         sameTurning = sibling;
       }
     }
     return sameFaces != null ? sameFaces : sameTurning != null ? sameTurning : row;
+  }
+
+  /** Whether one spelling is shaped like the execution and the other not, else turns less. */
+  private static boolean closer(Row one, Row other, String shape) {
+    boolean shaped = shape.equals(shape(one.moves));
+    if (shaped != shape.equals(shape(other.moves))) {
+      return shaped;
+    }
+    return rotations(one.moves) < rotations(other.moves);
+  }
+
+  /**
+   * Which turns are wides, slices or faces, in order, with their amounts: the rotations left out
+   * and the last layer's turns taken off both ends, where an execution's alignment sits.
+   */
+  static String shape(String moves) {
+    List<String> turns = new ArrayList<String>();
+    for (String token : moves.trim().split("\\s+")) {
+      if (!token.isEmpty() && "xyz".indexOf(token.charAt(0)) < 0) {
+        turns.add(token);
+      }
+    }
+    int from = 0;
+    int to = turns.size();
+    while (from < to && turns.get(from).charAt(0) == 'U') {
+      from++;
+    }
+    while (to > from && turns.get(to - 1).charAt(0) == 'U') {
+      to--;
+    }
+    StringBuilder shape = new StringBuilder();
+    for (String turn : turns.subList(from, to)) {
+      char layer = turn.charAt(0);
+      boolean wide = Character.isLowerCase(layer) || turn.indexOf('w') > 0;
+      shape.append(wide ? 'w' : "MES".indexOf(layer) >= 0 ? 's' : 'f')
+          .append(turn.replaceAll("^[A-Za-z]w?", "")).append(' ');
+    }
+    return shape.toString();
   }
 
   /**
