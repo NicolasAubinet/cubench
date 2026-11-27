@@ -125,12 +125,12 @@ public final class SolveShareFormat {
 
   private static String stepMoves(SolveSolution solution, int stepIndex) {
     return stepIndex < solution.getSteps().size()
-        ? solution.getSteps().get(stepIndex).getMoves() : "";
+        ? solution.getSteps().get(stepIndex).getShownMoves() : "";
   }
 
   private static String partMoves(SolveSolution solution, int stepIndex, int part) {
     return stepIndex < solution.getSteps().size()
-        ? solution.getSteps().get(stepIndex).getPartMoves(part) : "";
+        ? solution.getSteps().get(stepIndex).getShownPartMoves(part) : "";
   }
 
   /**

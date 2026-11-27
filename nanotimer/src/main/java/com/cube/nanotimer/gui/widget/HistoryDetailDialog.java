@@ -853,7 +853,7 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
       TableRow row = stepRow(step, nameCell(v, step, i, userSteps, solution, dot, stepRows), split);
       table.addView(row);
       stepRows.row = row;
-      List<List<SolveSolution.Token>> groups = asListed(step, groupsOf(solution, i));
+      List<List<SolveSolution.Token>> groups = asShown(step, groupsOf(solution, i));
       stepRows.moves = tape(table, dim(groups), moveCountOf(solution, i));
       if (parts.isEmpty() && isShownCase(CaseExecutions.caseOfStep(step.getName()))) {
         shownStep = i;
@@ -1470,11 +1470,10 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
   }
 
   /**
-   * A step's groups with each one-look last layer algorithm written as its listed spelling, where
-   * the gyro's frame would otherwise scatter rotations through it. Struck moves are read off the
-   * whole step, so the step's row and a part's row spell a group the same way.
+   * A step's groups as their rows show them ({@link SolveSolution#asShown}). Struck moves are read
+   * off the whole step, so the step's row and a part's row spell a group the same way.
    */
-  private List<List<SolveSolution.Token>> asListed(SolveStep step,
+  private List<List<SolveSolution.Token>> asShown(SolveStep step,
       List<List<SolveSolution.Token>> groups) {
     Set<SolveSolution.Token> struck = SolveSolution.cancelledIn(groups);
     List<SolveStep> parts = step.getSubSteps();
@@ -1484,7 +1483,7 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
           ? (k == 0 ? CaseExecutions.caseOfStep(step.getName()) : null)
           : k < parts.size() ? CaseExecutions.caseOfPart(parts.get(k).getName()) : null;
       String usual = caseCode == null ? null : usualSpellings.get(caseCode);
-      shown.add(SolveSolution.asListed(groups.get(k), caseCode, struck,
+      shown.add(SolveSolution.asShown(groups.get(k), caseCode, struck,
           usual == null || usual.isEmpty() ? null : usual));
     }
     return shown;
@@ -1535,7 +1534,7 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
     for (int i = 0; i < breakdownRows.size() && i < breakdownSteps.size(); i++) {
       StepRows rows = breakdownRows.get(i);
       List<List<SolveSolution.Token>> groups =
-          asListed(breakdownSteps.get(i), groupsOf(breakdownSolution, i));
+          asShown(breakdownSteps.get(i), groupsOf(breakdownSolution, i));
       setTapeText(rows.moves, dim(groups));
       for (int j = 0; j < rows.partMoves.size(); j++) {
         setTapeText(rows.partMoves.get(j), dim(j < groups.size()
