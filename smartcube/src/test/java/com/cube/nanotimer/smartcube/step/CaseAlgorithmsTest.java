@@ -77,4 +77,14 @@ public class CaseAlgorithmsTest {
     assertFalse(CaseAlgorithms.isWorthPointingOut(null, "R U R'"));
     assertFalse(CaseAlgorithms.isWorthPointingOut("oll_27", " "));
   }
+
+  /** A wide the frame made at a pair's last turn is no reason to read a spelling of another length. */
+  @Test
+  public void aSpellingOfAnotherLengthDoesNotWinOnAWide() {
+    assertEquals("y' U' R' U2 R U' R' U R",
+        CaseAlgorithms.asAlgorithm("pair_20", "U' L' U2 L U' r' F L"));
+    assertEquals("d' L' U2 L U' L' U L",
+        CaseAlgorithms.asAlgorithm("pair_20", "d' L' U2 L U' r' F L"));
+    assertEquals("y' U' R' U R", CaseAlgorithms.asAlgorithm("pair_2", "U2 r' F L"));
+  }
 }

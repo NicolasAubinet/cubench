@@ -353,7 +353,8 @@ final class AlgorithmList {
   /**
    * How near a spelling is the execution, larger nearer: shaped exactly alike, how many of the
    * execution's wides and slices it turns alike at the same turn, and minus how many it turns as
-   * something else. All 0 for an execution with neither.
+   * something else, which is all of them for a spelling of another length. All 0 for an execution
+   * with neither.
    */
   private static int[] agreement(String shape, String spelling) {
     int[] agreement = new int[3];
@@ -364,11 +365,12 @@ final class AlgorithmList {
     String[] turns = shape.trim().split(" ");
     String[] spelledTurns = spelled.trim().split(" ");
     agreement[0] = shape.equals(spelled) ? 1 : 0;
-    for (int i = 0; turns.length == spelledTurns.length && i < turns.length; i++) {
+    boolean aligned = turns.length == spelledTurns.length;
+    for (int i = 0; i < turns.length; i++) {
       if (turns[i].isEmpty() || turns[i].charAt(0) == 'f') {
         continue;
       }
-      if (turns[i].equals(spelledTurns[i])) {
+      if (aligned && turns[i].equals(spelledTurns[i])) {
         agreement[1]++;
       } else {
         agreement[2]--;
