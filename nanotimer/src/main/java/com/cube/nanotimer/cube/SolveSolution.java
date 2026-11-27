@@ -3,6 +3,8 @@ package com.cube.nanotimer.cube;
 import com.cube.nanotimer.cube.SolveMovesFormat.Move;
 import com.cube.nanotimer.smartcube.model.CubeRotation;
 import com.cube.nanotimer.smartcube.step.AlgorithmSlots;
+import com.cube.nanotimer.smartcube.step.CaseAlgorithms;
+import com.cube.nanotimer.smartcube.step.LastLayerCaseAlgorithms;
 import com.cube.nanotimer.smartcube.step.RouxStepDetector;
 import com.cube.nanotimer.vo.CubeMethod;
 import com.cube.nanotimer.vo.SolveStep;
@@ -982,6 +984,36 @@ public final class SolveSolution {
     public String getNotation() {
       return notation;
     }
+  }
+
+  /**
+   * A group that turned one of a last layer case's listed algorithms, written as that algorithm (see
+   * {@link LastLayerCaseAlgorithms#asListedExecution}), or the group itself: for an F2L pair, for
+   * any other turning, and where a move in it is struck, which a clean spelling would hide.
+   *
+   * @param caseCode the case the group was read as, or null for none
+   * @param struck the moves its row strikes out, as {@link #cancelledIn} reads them
+   */
+  public static List<Token> asListed(List<Token> group, String caseCode, Set<Token> struck) {
+    if (caseCode == null || CaseAlgorithms.isPair(caseCode) || group.isEmpty()) {
+      return group;
+    }
+    StringBuilder moves = new StringBuilder();
+    for (Token token : group) {
+      if (struck.contains(token)) {
+        return group;
+      }
+      moves.append(moves.length() == 0 ? "" : " ").append(token.getNotation());
+    }
+    String spelled = LastLayerCaseAlgorithms.asListedExecution(caseCode, moves.toString());
+    if (spelled == null) {
+      return group;
+    }
+    List<Token> tokens = new ArrayList<Token>();
+    for (String notation : spelled.split(" ")) {
+      tokens.add(new Token(notation));
+    }
+    return tokens;
   }
 
   /**

@@ -1,5 +1,6 @@
 package com.cube.nanotimer.smartcube.step;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -653,5 +654,51 @@ public class LastLayerCaseAlgorithmsTest {
       }
     }
     return false;
+  }
+
+  private static final String T_PERM = "R U R' U' R' F R2 U' R' U' R U R' F'";
+  /** The 2026-11-20 T perm as the gyro wrote it: the frame flickered between x2 and x' six times. */
+  private static final String NOV_20 =
+      "L U y2 R' U' R' x U R x' R U' R' x B' x' R U x R' U' x' U'";
+
+  @Test
+  public void aFlickeringFrameIsSpelledAsTheAlgorithmTurned() {
+    String spelled = LastLayerCaseAlgorithms.asListedExecution("pll_t", NOV_20);
+    assertEquals("y2 " + T_PERM + " U'", spelled);
+    assertEquals(AlgorithmForm.of(NOV_20), AlgorithmForm.of(spelled));
+  }
+
+  @Test
+  public void anExecutionWithNoFlickerKeepsItsLetters() {
+    assertNull(LastLayerCaseAlgorithms.asListedExecution("pll_t", "U " + T_PERM + " U2"));
+    // The solver's own way of turning OLL 44's f R U R' U' f', from 2026-11-19.
+    assertNull(LastLayerCaseAlgorithms.asListedExecution("oll_44", "F U R U' R' F'"));
+    assertNull(LastLayerCaseAlgorithms.asListedExecution("oll_44", "y F U R U' R' F'"));
+  }
+
+  @Test
+  public void endsInTheFrameTheRecordedMovesEndedIn() {
+    String recorded = NOV_20 + " y";
+    String spelled = LastLayerCaseAlgorithms.asListedExecution("pll_t", recorded);
+    assertEquals("y2 " + T_PERM + " U' y", spelled);
+    assertArrayEquals(AlgorithmForm.frameAfter(recorded), AlgorithmForm.frameAfter(spelled));
+  }
+
+  /** A y2 in front of the recording and the y2 the algorithm needs come to nothing. */
+  @Test
+  public void rotationsAreWrittenTheShortestWay() {
+    assertEquals(T_PERM + " U'",
+        LastLayerCaseAlgorithms.asListedExecution("pll_t", "y y " + NOV_20));
+  }
+
+  @Test
+  public void anythingButAListedAlgorithmIsLeftAlone() {
+    // The 2026-11-21 T perm with its F skipped, then fixed by hand.
+    assertNull(LastLayerCaseAlgorithms.asListedExecution("pll_t",
+        "R U R' U' R' R2 U' R' U' R U R' F' x U x' U' x B' x' R U R' U' R U R' U' R U R'"));
+    assertNull(LastLayerCaseAlgorithms.asListedExecution("pll_t",
+        AlgorithmForm.mirroredNotation(T_PERM)));
+    assertNull(LastLayerCaseAlgorithms.asListedExecution("pll_t", "R U R'"));
+    assertNull(LastLayerCaseAlgorithms.asListedExecution("pll_t", "not moves"));
   }
 }

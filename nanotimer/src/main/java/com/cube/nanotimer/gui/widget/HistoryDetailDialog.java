@@ -848,7 +848,8 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
       TableRow row = stepRow(step, nameCell(v, step, i, userSteps, solution, dot, stepRows), split);
       table.addView(row);
       stepRows.row = row;
-      stepRows.moves = tape(table, dim(groupsOf(solution, i)), moveCountOf(solution, i));
+      List<List<SolveSolution.Token>> groups = asListed(step, groupsOf(solution, i));
+      stepRows.moves = tape(table, dim(groups), moveCountOf(solution, i));
       if (parts.isEmpty() && isShownCase(CaseExecutions.caseOfStep(step.getName()))) {
         shownStep = i;
         markShownTape(stepRows.moves, stepRows.color);
@@ -861,7 +862,9 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
         TableRow partRow = subStepRow(parts.get(j), partPositions[i][j], bulb);
         table.addView(partRow);
         stepRows.partRows.add(partRow);
-        View partMoves = tape(table, dim(partGroupOf(solution, i, j)),
+        View partMoves = tape(table, dim(j < groups.size()
+            ? Collections.singletonList(groups.get(j))
+            : Collections.<List<SolveSolution.Token>>emptyList()),
             partMoveCountOf(solution, i, j));
         stepRows.partMoves.add(partMoves);
         String partCase = CaseExecutions.caseOfPart(parts.get(j).getName());
@@ -1457,13 +1460,23 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
         : Collections.<List<SolveSolution.Token>>emptyList();
   }
 
-  /** One part on its own, in the shape {@link #dim} takes, so both rows are built the one way. */
-  private List<List<SolveSolution.Token>> partGroupOf(SolveSolution solution, int stepIndex,
-      int part) {
-    List<List<SolveSolution.Token>> groups = groupsOf(solution, stepIndex);
-    return part < groups.size()
-        ? Collections.singletonList(groups.get(part))
-        : Collections.<List<SolveSolution.Token>>emptyList();
+  /**
+   * A step's groups with each one-look last layer algorithm written as its listed spelling, where
+   * the gyro's frame would otherwise scatter rotations through it. Struck moves are read off the
+   * whole step, so the step's row and a part's row spell a group the same way.
+   */
+  private List<List<SolveSolution.Token>> asListed(SolveStep step,
+      List<List<SolveSolution.Token>> groups) {
+    Set<SolveSolution.Token> struck = SolveSolution.cancelledIn(groups);
+    List<SolveStep> parts = step.getSubSteps();
+    List<List<SolveSolution.Token>> shown = new ArrayList<List<SolveSolution.Token>>();
+    for (int k = 0; k < groups.size(); k++) {
+      String caseCode = parts.isEmpty()
+          ? (k == 0 ? CaseExecutions.caseOfStep(step.getName()) : null)
+          : k < parts.size() ? CaseExecutions.caseOfPart(parts.get(k).getName()) : null;
+      shown.add(SolveSolution.asListed(groups.get(k), caseCode, struck));
+    }
+    return shown;
   }
 
   private int moveCountOf(SolveSolution solution, int stepIndex) {

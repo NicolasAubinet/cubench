@@ -1,8 +1,10 @@
 package com.cube.nanotimer.smartcube.step;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -524,6 +526,163 @@ public final class LastLayerCaseAlgorithms {
       return held;
     }
     return solves(caseCode, tidy) ? tidy : moves;
+  }
+
+  /** The 24 ways to stand the cube, each spelled the shortest way, standing still first. */
+  private static final List<String> STANDINGS = standings();
+  private static final String[] ALIGNMENTS = {"", "U", "U'", "U2"};
+
+  /**
+   * An execution written as the listed algorithm it turned, where that spelling needs fewer
+   * rotations than the recording: the turn of the cube before it and the alignment on either side
+   * kept. Null where the recording already reads as well, and for a mirror, a fumble or anything
+   * else that is not exactly a listed algorithm.
+   *
+   * <p>For the solve breakdown. A recorded execution names each move in the frame the gyro read for
+   * it, and that frame can flicker between two grips inside a fast algorithm, so a clean T perm comes
+   * out as {@code R' x U R x'}. Its turns are the algorithm's all the same, so it is spelled as the
+   * algorithm, stood the way the turns say. An execution with no flicker in it is never respelled,
+   * so a solver's own way of turning a listed algorithm ({@code F U R U' R' F'} for
+   * {@code f R U R' U' f'}) keeps its letters. It ends in the frame the recording ended in, a
+   * rotation added where they differ, so the letters after it keep their meaning.
+   *
+   * @param moves one algorithm's moves as recorded, rotations included
+   */
+  public static String asListedExecution(String caseCode, String moves) {
+    if (caseCode == null || moves == null || moves.trim().isEmpty()) {
+      return null;
+    }
+    // Each standing's view of the moves; the one equal to a spelling is that spelling stood there.
+    Map<List<String>, String> stood = new LinkedHashMap<List<String>, String>();
+    char[] ends;
+    try {
+      for (String standing : STANDINGS) {
+        List<String> seen = AlgorithmForm.of(join(standing, moves));
+        if (!stood.containsKey(seen)) {
+          stood.put(seen, standing);
+        }
+      }
+      ends = AlgorithmForm.frameAfter(moves);
+    } catch (RuntimeException e) {
+      return null; // notation nothing can read is left the way it was recorded
+    }
+    String best = null;
+    int fewest = rotationsIn(moves);
+    for (Algorithm listed : listed(caseCode)) {
+      for (String before : ALIGNMENTS) {
+        for (String after : ALIGNMENTS) {
+          String spelled = join(before, join(listed.getMoves(), after));
+          String standing = stood.get(AlgorithmForm.of(spelled));
+          if (standing == null) {
+            continue;
+          }
+          String written = shortRotations(closed(join(inverse(standing), spelled), ends));
+          if (rotationsIn(written) < fewest) {
+            best = written;
+            fewest = rotationsIn(written);
+          }
+        }
+      }
+    }
+    return best;
+  }
+
+  private static int rotationsIn(String moves) {
+    int rotations = 0;
+    for (String token : moves.trim().split("\s+")) {
+      rotations += isRotation(token) ? 1 : 0;
+    }
+    return rotations;
+  }
+
+  private static boolean isRotation(String token) {
+    return !token.isEmpty() && "xyz".indexOf(token.charAt(0)) >= 0;
+  }
+
+  /** Every run of rotations written the shortest way it can be, or dropped where it turns nothing. */
+  private static String shortRotations(String moves) {
+    StringBuilder written = new StringBuilder();
+    StringBuilder run = new StringBuilder();
+    for (String token : (moves.trim() + " .").split("\s+")) {
+      if (isRotation(token)) {
+        run.append(run.length() == 0 ? "" : " ").append(token);
+        continue;
+      }
+      if (run.length() > 0) {
+        String shortest = shortest(AlgorithmForm.frameAfter(run.toString()));
+        written.append(written.length() == 0 || shortest.isEmpty() ? "" : " ").append(shortest);
+        run.setLength(0);
+      }
+      if (!".".equals(token)) {
+        written.append(written.length() == 0 ? "" : " ").append(token);
+      }
+    }
+    return written.toString();
+  }
+
+  private static String shortest(char[] frame) {
+    for (String standing : STANDINGS) {
+      if (Arrays.equals(AlgorithmForm.frameAfter(standing), frame)) {
+        return standing;
+      }
+    }
+    throw new IllegalStateException("one of the 24 is every frame");
+  }
+
+  private static List<String> standings() {
+    List<String> standings = new ArrayList<String>();
+    List<char[]> frames = new ArrayList<char[]>();
+    for (int tokens = 0; tokens <= 2; tokens++) {
+      for (String tilt : new String[] {"", "x", "x'", "x2", "z", "z'"}) {
+        for (String spin : new String[] {"", "y", "y'", "y2"}) {
+          String standing = join(tilt, spin);
+          int count = standing.isEmpty() ? 0 : standing.split(" ").length;
+          char[] frame = AlgorithmForm.frameAfter(standing);
+          if (count == tokens && !holds(frames, frame)) {
+            standings.add(standing);
+            frames.add(frame);
+          }
+        }
+      }
+    }
+    return Collections.unmodifiableList(standings);
+  }
+
+  /** The spelling with the rotation that leaves it in {@code ends}, where it does not already. */
+  private static String closed(String spelled, char[] ends) {
+    for (String standing : STANDINGS) {
+      if (Arrays.equals(AlgorithmForm.frameAfter(join(spelled, standing)), ends)) {
+        return join(spelled, standing);
+      }
+    }
+    return spelled; // unreachable: one of the 24 is every frame
+  }
+
+  private static boolean holds(List<char[]> frames, char[] frame) {
+    for (char[] one : frames) {
+      if (Arrays.equals(one, frame)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** The rotations that take a standing back. */
+  private static String inverse(String standing) {
+    StringBuilder back = new StringBuilder();
+    String[] tokens = standing.isEmpty() ? new String[0] : standing.split(" ");
+    for (int i = tokens.length - 1; i >= 0; i--) {
+      String token = tokens[i];
+      String undone = token.endsWith("'") ? token.substring(0, token.length() - 1)
+          : token.endsWith("2") ? token : token + "'";
+      back.append(back.length() == 0 ? "" : " ").append(undone);
+    }
+    return back.toString();
+  }
+
+  private static String join(String first, String second) {
+    String rest = second.trim();
+    return first.isEmpty() ? rest : rest.isEmpty() ? first : first + " " + rest;
   }
 
   /**
