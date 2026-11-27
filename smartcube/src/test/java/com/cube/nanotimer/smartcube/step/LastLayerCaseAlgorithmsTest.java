@@ -701,4 +701,35 @@ public class LastLayerCaseAlgorithmsTest {
     assertNull(LastLayerCaseAlgorithms.asListedExecution("pll_t", "R U R'"));
     assertNull(LastLayerCaseAlgorithms.asListedExecution("pll_t", "not moves"));
   }
+
+  /** The 2026-11-27 OLL 51, 16.91 s: the gyro kept no wide, so faces and a flickering frame. */
+  private static final String OLL_51_FACES = "y B y x' F y' U R' U' y F y' U R' U' y R'";
+
+  @Test
+  public void faceOnlyRecordingIsSpelledTheWayTheSolverUsuallyTurnsIt() {
+    String wide = "y2 f R U R' U' R U R' U' f'";
+    String spelled = LastLayerCaseAlgorithms.asListedExecution("oll_51", OLL_51_FACES, wide);
+    assertEquals("y f R U R' U' R U R' U' f' z y", spelled);
+    assertEquals(AlgorithmForm.of(OLL_51_FACES), AlgorithmForm.of(spelled));
+    // No usual known: the most voted spelling
+    assertEquals("y' F U R U' R' U R U' R' F' z' y'",
+        LastLayerCaseAlgorithms.asListedExecution("oll_51", OLL_51_FACES, null));
+    // A usual of another algorithm is no spelling of this one
+    assertEquals("y' F U R U' R' U R U' R' F' z' y'",
+        LastLayerCaseAlgorithms.asListedExecution("oll_51", OLL_51_FACES, "R U R' U R U2 R'"));
+  }
+
+  /** A kept wide says which spelling was turned, whatever the usual one is. */
+  @Test
+  public void aKeptWideOutranksTheUsualSpelling() {
+    assertEquals("y2 f R U R' U' R U R' U' f'", LastLayerCaseAlgorithms.asListedExecution(
+        "oll_51", "F y2 z R U R' U' R U R' U' f'", "F U R U' R' U R U' R' F'"));
+  }
+
+  /** A recorded wide where the spelling has none says nothing (A perm, 2026-08-12). */
+  @Test
+  public void aWideAtAnotherTurnLeavesTheUsualSpelling() {
+    assertEquals("U x R' U R' D2 R U' R' D2 R2 x'", LastLayerCaseAlgorithms.asListedExecution(
+        "pll_aa", "U y' z' B' U y R' D2 R U' R' D2 l R", "x R' U R' D2 R U' R' D2 R2 x'"));
+  }
 }

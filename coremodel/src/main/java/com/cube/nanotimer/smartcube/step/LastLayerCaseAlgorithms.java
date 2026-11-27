@@ -532,11 +532,16 @@ public final class LastLayerCaseAlgorithms {
   private static final List<String> STANDINGS = standings();
   private static final String[] ALIGNMENTS = {"", "U", "U'", "U2"};
 
+  /** {@link #asListedExecution(String, String, String)} with no usual spelling known. */
+  public static String asListedExecution(String caseCode, String moves) {
+    return asListedExecution(caseCode, moves, null);
+  }
+
   /**
-   * An execution written as the listed algorithm it turned, where that spelling needs fewer
-   * rotations than the recording: the turn of the cube before it and the alignment on either side
-   * kept. Null where the recording already reads as well, and for a mirror, a fumble or anything
-   * else that is not exactly a listed algorithm.
+   * An execution written as the spelling of the algorithm it turned, where that spelling needs
+   * fewer rotations than the recording: the turn of the cube before it and the alignment on either
+   * side kept. Null where the recording already reads as well, and for a mirror, a fumble or
+   * anything else that is not exactly one of the case's algorithms.
    *
    * <p>For the solve breakdown. A recorded execution names each move in the frame the gyro read for
    * it, and that frame can flicker between two grips inside a fast algorithm, so a clean T perm comes
@@ -546,9 +551,15 @@ public final class LastLayerCaseAlgorithms {
    * {@code f R U R' U' f'}) keeps its letters. It ends in the frame the recording ended in, a
    * rotation added where they differ, so the letters after it keep their meaning.
    *
+   * <p><b>Which spelling.</b> The one {@link #matching} reads where a kept wide or slice sits at
+   * the same turn in it. Otherwise the recording says nothing about the spelling, since the gyro's
+   * frame can swallow a wide or make one, so it is written as the solver's usual spelling of that
+   * algorithm, where one is known: the case sheet's "the one you use", so the two agree.
+   *
    * @param moves one algorithm's moves as recorded, rotations included
+   * @param usual the spelling the solver usually turns the case in, or null for none known
    */
-  public static String asListedExecution(String caseCode, String moves) {
+  public static String asListedExecution(String caseCode, String moves, String usual) {
     if (caseCode == null || moves == null || moves.trim().isEmpty()) {
       return null;
     }
@@ -566,21 +577,28 @@ public final class LastLayerCaseAlgorithms {
     } catch (RuntimeException e) {
       return null; // notation nothing can read is left the way it was recorded
     }
+    Algorithm read = matching(caseCode, moves);
+    if (read == null) {
+      return null;
+    }
+    String spelling = read.getMoves();
+    if (usual != null && !listOf(caseCode).keptWideIn(moves, spelling)
+        && sameTurning(caseCode, usual, spelling)) {
+      spelling = usual;
+    }
     String best = null;
     int fewest = rotationsIn(moves);
-    for (Algorithm listed : listed(caseCode)) {
-      for (String before : ALIGNMENTS) {
-        for (String after : ALIGNMENTS) {
-          String spelled = join(before, join(listed.getMoves(), after));
-          String standing = stood.get(AlgorithmForm.of(spelled));
-          if (standing == null) {
-            continue;
-          }
-          String written = shortRotations(closed(join(inverse(standing), spelled), ends));
-          if (rotationsIn(written) < fewest) {
-            best = written;
-            fewest = rotationsIn(written);
-          }
+    for (String before : ALIGNMENTS) {
+      for (String after : ALIGNMENTS) {
+        String spelled = join(before, join(spelling, after));
+        String standing = stood.get(AlgorithmForm.of(spelled));
+        if (standing == null) {
+          continue;
+        }
+        String written = shortRotations(closed(join(inverse(standing), spelled), ends));
+        if (rotationsIn(written) < fewest) {
+          best = written;
+          fewest = rotationsIn(written);
         }
       }
     }

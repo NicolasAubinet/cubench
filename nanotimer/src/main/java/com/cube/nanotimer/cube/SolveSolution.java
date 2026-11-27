@@ -993,8 +993,10 @@ public final class SolveSolution {
    *
    * @param caseCode the case the group was read as, or null for none
    * @param struck the moves its row strikes out, as {@link #cancelledIn} reads them
+   * @param usual the case's usual spelling, or null: see the spelling's own rule
    */
-  public static List<Token> asListed(List<Token> group, String caseCode, Set<Token> struck) {
+  public static List<Token> asListed(List<Token> group, String caseCode, Set<Token> struck,
+      String usual) {
     if (caseCode == null || CaseAlgorithms.isPair(caseCode) || group.isEmpty()) {
       return group;
     }
@@ -1005,7 +1007,8 @@ public final class SolveSolution {
       }
       moves.append(moves.length() == 0 ? "" : " ").append(token.getNotation());
     }
-    String spelled = LastLayerCaseAlgorithms.asListedExecution(caseCode, moves.toString());
+    String spelled = LastLayerCaseAlgorithms.asListedExecution(caseCode, moves.toString(),
+        usual);
     if (spelled == null) {
       return group;
     }

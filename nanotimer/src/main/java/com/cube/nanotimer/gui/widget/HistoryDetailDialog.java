@@ -24,6 +24,7 @@ import android.text.style.ImageSpan;
 import android.text.style.RelativeSizeSpan;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.View.OnClickListener;
 import android.widget.Button;
 import android.widget.CompoundButton;
@@ -85,7 +86,9 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
@@ -356,6 +359,7 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
     breakdownRows.clear();
     flaggedCases.clear();
     breakdownSteps = null;
+    breakdownSolution = null;
     breakdownPauses = null;
     breakdownMoves = null;
     blindHold = null; // or the solve swiped to keeps the last one's hold line
@@ -822,6 +826,7 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
     }
     boolean split = userSteps == null;
     breakdownSteps = new ArrayList<SolveStep>(steps);
+    breakdownSolution = solution;
     int[] colors = getStepColors();
     // The rows stand in the order the solve was executed, names repeating where it came back to a
     // step; the colour is what says two of them are the same work.
@@ -885,6 +890,7 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
       }
     }
     addTotalRow(table, steps, split);
+    loadUsualSpellings(steps);
     setUpBarPicking(v);
     buildMovesSwitch(v, solution, label, method);
     applyRowVisibility();
@@ -1231,6 +1237,9 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
 
   private final List<StepRows> breakdownRows = new ArrayList<StepRows>();
   private ArrayList<SolveStep> breakdownSteps; // what the bar in the sheet draws, and the replay scrubs
+  private SolveSolution breakdownSolution;
+  /** Each last layer case's usual spelling, "" for none, read once per sheet. */
+  private final Map<String, String> usualSpellings = new HashMap<String, String>();
   private ArrayList<long[]> breakdownPauses; // the stops the bar pales, for the replay's bar
   private String breakdownMoves; // the method breakdown's re-read stream, null under the user's steps
   private CubeRotation blindHold; // the hold this solve's names were read in, null unless blind
@@ -1474,9 +1483,72 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
       String caseCode = parts.isEmpty()
           ? (k == 0 ? CaseExecutions.caseOfStep(step.getName()) : null)
           : k < parts.size() ? CaseExecutions.caseOfPart(parts.get(k).getName()) : null;
-      shown.add(SolveSolution.asListed(groups.get(k), caseCode, struck));
+      String usual = caseCode == null ? null : usualSpellings.get(caseCode);
+      shown.add(SolveSolution.asListed(groups.get(k), caseCode, struck,
+          usual == null || usual.isEmpty() ? null : usual));
     }
     return shown;
+  }
+
+  /**
+   * Reads the usual spelling of each last layer case in the solve, as its case sheet does, and
+   * respells the moves rows once it is known: a recording of faces alone is written that way.
+   */
+  private void loadUsualSpellings(List<SolveStep> steps) {
+    List<String> codes = new ArrayList<String>();
+    for (SolveStep step : steps) {
+      List<SolveStep> parts = step.getSubSteps();
+      if (parts.isEmpty()) {
+        codes.add(CaseExecutions.caseOfStep(step.getName()));
+      }
+      for (SolveStep part : parts) {
+        codes.add(CaseExecutions.caseOfPart(part.getName()));
+      }
+    }
+    for (final String code : codes) {
+      if (code == null || CaseAlgorithms.isPair(code) || usualSpellings.containsKey(code)) {
+        continue;
+      }
+      usualSpellings.put(code, ""); // asked once, whatever comes back
+      App.INSTANCE.getService().getCaseSolves(Collections.singletonList(code),
+          CaseExecutions.RECENT + 2, new DataCallback<List<SolveTime>>() {
+            @Override
+            public void onData(List<SolveTime> solves) {
+              CaseExecutions.Shown usual = CaseExecutions.recentOf(solves, code).getUsual();
+              Activity activity = getActivity();
+              if (usual == null || activity == null) {
+                return;
+              }
+              activity.runOnUiThread(() -> {
+                usualSpellings.put(code, usual.getMoves());
+                if (breakdownSolution != null) {
+                  respellTapes(); // whichever solve is shown by now
+                }
+              });
+            }
+          });
+    }
+  }
+
+  /** Writes every moves row again, for a usual spelling that arrived after they were drawn. */
+  private void respellTapes() {
+    for (int i = 0; i < breakdownRows.size() && i < breakdownSteps.size(); i++) {
+      StepRows rows = breakdownRows.get(i);
+      List<List<SolveSolution.Token>> groups =
+          asListed(breakdownSteps.get(i), groupsOf(breakdownSolution, i));
+      setTapeText(rows.moves, dim(groups));
+      for (int j = 0; j < rows.partMoves.size(); j++) {
+        setTapeText(rows.partMoves.get(j), dim(j < groups.size()
+            ? Collections.singletonList(groups.get(j))
+            : Collections.<List<SolveSolution.Token>>emptyList()));
+      }
+    }
+  }
+
+  private static void setTapeText(View tape, CharSequence moves) {
+    if (tape != null) {
+      ((TextView) ((ViewGroup) tape).getChildAt(0)).setText(moves);
+    }
   }
 
   private int moveCountOf(SolveSolution solution, int stepIndex) {
