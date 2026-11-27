@@ -310,10 +310,6 @@ final class AlgorithmList {
    * hand and another from another grip, and handing back the most voted one for either writes a
    * solver's R moves on L. Nothing about the execution makes that reading wrong, and everything
    * about the solver's hands does.
-   *
-   * <p><b>A wide is told from a face by its {@link #shape}.</b> {@code f R U R' U' f'} and
-   * {@code y2 F U R U' R' F'} name the same faces, but a gyro cube's reconstruction writes the
-   * {@code f} it saw, so of the spellings naming the faces, the one shaped like the execution wins.
    */
   private Row asTurned(Row row, String moves) {
     if (row.siblings.size() < 2) {
@@ -321,7 +317,8 @@ final class AlgorithmList {
     }
     List<String> turned = AlgorithmForm.comparable(moves);
     String key = AlgorithmForm.keyAsDrawn(moves, drawn);
-    String shape = shape(moves);
+    // Only a gyro's wide or slice tells spellings apart; faces alone say nothing
+    String shape = namesWideOrSlice(moves) ? shape(moves) : null;
     Row sameFaces = null;
     Row sameTurning = null;
     for (Row sibling : row.siblings) {
@@ -330,7 +327,7 @@ final class AlgorithmList {
         sameFaces = sibling;
       }
       if (key != null && key.equals(AlgorithmForm.keyAsDrawn(sibling.moves, drawn))
-          && (sameTurning == null || !shape.equals(shape(sameTurning.moves))
+          && (sameTurning == null || shape != null && !shape.equals(shape(sameTurning.moves))
               && shape.equals(shape(sibling.moves)))) {
         sameTurning = sibling;
       }
@@ -340,11 +337,17 @@ final class AlgorithmList {
 
   /** Whether one spelling is shaped like the execution and the other not, else turns less. */
   private static boolean closer(Row one, Row other, String shape) {
-    boolean shaped = shape.equals(shape(one.moves));
-    if (shaped != shape.equals(shape(other.moves))) {
+    boolean shaped = shape != null && shape.equals(shape(one.moves));
+    if (shape != null && shaped != shape.equals(shape(other.moves))) {
       return shaped;
     }
     return rotations(one.moves) < rotations(other.moves);
+  }
+
+  /** Whether the moves turn a wide or a slice. */
+  static boolean namesWideOrSlice(String moves) {
+    String shape = shape(moves);
+    return shape.indexOf('w') >= 0 || shape.indexOf('s') >= 0;
   }
 
   /**

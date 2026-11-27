@@ -522,6 +522,11 @@ public class LastLayerCaseAlgorithmsTest {
         "y2 B U L U' L' U L U' L' B'").getMoves());
     assertEquals("F U R U' R' U R U' R' F'", LastLayerCaseAlgorithms.matching("oll_51",
         "F U R U' R' U R U' R' F'").getMoves());
+    // Faces never pick a rarer face spelling over the most used one with a wide
+    assertEquals("r' U2 R U R' U r", LastLayerCaseAlgorithms.matching("oll_5",
+        "L' B2 R B R' B L").getMoves());
+    assertEquals("f R U R' U' f'", LastLayerCaseAlgorithms.matching("oll_44",
+        "B U L U' L' B'").getMoves());
   }
 
   /** But the spellings are one algorithm to whether an execution is standard. */

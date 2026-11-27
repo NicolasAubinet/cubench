@@ -326,6 +326,11 @@ public final class CaseAlgorithms {
     return !form.isEmpty() && form.equals(AlgorithmForm.comparable(other));
   }
 
+  /** Whether the moves turn a wide or a slice, which only a gyro cube's reading writes. */
+  public static boolean namesWideOrSlice(String moves) {
+    return moves != null && AlgorithmList.namesWideOrSlice(moves);
+  }
+
   /** @see LastLayerCaseAlgorithms#keyAsDrawn */
   public static String keyAsDrawn(String caseCode, String moves) {
     if (slotOf(caseCode) != null) {

@@ -236,7 +236,7 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
         .setTypeface(AlgorithmRow.face(getActivity()));
 
     if (used != null) {
-      turned.add(new Turned(CaseAlgorithms.asAlgorithm(caseCode, used),
+      turned.add(new Turned(CaseAlgorithms.asAlgorithm(caseCode, used), used,
           CaseAlgorithms.read(caseCode, used), 1, 1));
       usual = turned.get(0);
     } else {
@@ -437,7 +437,7 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
             List<Turned> read = new ArrayList<Turned>();
             Turned found = null;
             for (CaseExecutions.Shown one : recent.getShown()) {
-              Turned each = new Turned(one.getMoves(),
+              Turned each = new Turned(one.getMoves(), one.getExecuted(),
                   CaseAlgorithms.read(caseCode, one.getExecuted()), one.getTimes(), one.getOf());
               read.add(each);
               if (one == recent.getUsual()) {
@@ -639,7 +639,7 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
       shown.add(algorithm.getMoves());
     }
     // Their own spelling stands in for one listed spelling of the same turning, not for all
-    String ownAt = rowFor(shown, own);
+    String ownAt = rowFor(shown, own, true);
     if (ownAt != null) {
       shown.set(shown.indexOf(ownAt), own);
     }
@@ -729,14 +729,14 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
   }
 
   /**
-   * The row text that carries a turning's marks: the very spelling where it is up, as the user wrote
-   * it or a solve was read as it, and otherwise the first in vote order.
+   * The row text that carries a turning's marks: the first in vote order, or for a spelling the
+   * user wrote ({@code exact}) that spelling where it is up.
    */
-  private String rowFor(List<String> texts, String moves) {
+  private String rowFor(List<String> texts, String moves, boolean exact) {
     if (moves == null) {
       return null;
     }
-    if (texts.contains(moves)) {
+    if (exact && texts.contains(moves)) {
       return moves;
     }
     for (String text : texts) { // the same moves in the grip held, before a far grip's match
@@ -753,21 +753,22 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
   }
 
   /**
-   * Whether this row carries the marks of a turning (other spellings of it stay plain): the
-   * spelling it was read or written as, or for one no row spells, the most voted.
+   * Whether this row carries the marks of a turning (other spellings of it stay plain). A solve
+   * turned in faces cannot tell spellings apart, so it goes to the most voted; what the user wrote,
+   * or a gyro saw turned as a wide or a slice ({@code exact}), to its own spelling.
    */
-  private boolean carries(String row, String moves) {
+  private boolean carries(String row, String moves, boolean exact) {
     if (moves == null || !CaseAlgorithms.sameTurning(caseCode, row, moves)) {
       return false;
     }
-    String at = rowFor(placed, moves);
+    String at = rowFor(placed, moves, exact);
     return at == null || at.equals(row);
   }
 
   /** What the solver turns for this row, by the turning, or null for none of their executions. */
   private Turned turnedFor(String moves) {
     for (Turned one : turned) {
-      if (carries(moves, one.moves)) {
+      if (carries(moves, one.moves, one.wide)) {
         return one;
       }
     }
@@ -783,7 +784,7 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
    */
   private View row(ViewGroup parent, final String moves, int place, boolean recommended,
       String emptySlot, float share) {
-    boolean declared = carries(moves, chosen);
+    boolean declared = carries(moves, chosen, true);
     Turned one = turnedFor(moves);
     // The outline follows the star; with none, the algorithm their solves turn
     boolean mine = chosen != null ? declared : one != null && one == usual;
@@ -846,7 +847,7 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
   /** Tapping the one already kept lets it go, so a wrong tap is undone the same way it was made. */
   private void choose(String moves) {
     // Another spelling of the starred turning takes the star rather than dropping it
-    chosen = carries(moves, chosen) ? null : moves;
+    chosen = carries(moves, chosen, true) ? null : moves;
     Options.INSTANCE.setCaseAlgorithm(caseCode, chosen);
     flagsChanged();
     refresh();
@@ -903,12 +904,15 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
   private static final class Turned {
 
     private final String moves;
+    /** Turned with a wide or a slice, so read as its own spelling. */
+    private final boolean wide;
     private final AlgorithmExecution execution;
     private final int times;
     private final int of;
 
-    Turned(String moves, AlgorithmExecution execution, int times, int of) {
+    Turned(String moves, String executed, AlgorithmExecution execution, int times, int of) {
       this.moves = moves;
+      this.wide = CaseAlgorithms.namesWideOrSlice(executed);
       this.execution = execution;
       this.times = times;
       this.of = of;
