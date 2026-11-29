@@ -57,6 +57,7 @@ public class ReplayMovesStrip extends ViewGroup {
     HorizontalScrollView scroller;
     ScrambleFollowAnimator animator;
     List<List<SolveSolution.Token>> groups;
+    MovesText counted; // what the done count is read off; the shown text is built afresh
   }
 
   public ReplayMovesStrip(Context context) {
@@ -89,6 +90,7 @@ public class ReplayMovesStrip extends ViewGroup {
     for (int i = 0; i < lines.size(); i++) {
       Row row = row(labels.get(i), dotColors[i], nameWidth);
       row.groups = Collections.singletonList(lines.get(i).getTokens());
+      row.counted = text(row);
       row.moves.setText(text(row).getText());
       row.root.setAlpha(0f);
       rows.add(row);
@@ -109,12 +111,12 @@ public class ReplayMovesStrip extends ViewGroup {
       moveTo(at, current >= 0);
     }
     Row row = rows.get(at);
-    MovesText text = text(row);
-    int done = text.unitsDone(lines.get(at).doneAt(ms));
+    int done = row.counted.unitsDone(lines.get(at).doneAt(ms));
     if (done == shownDone) {
       return;
     }
     shownDone = done;
+    MovesText text = text(row);
     row.animator.show(text.getText(), text.getUnits(), done);
     follow(row, text, done);
   }
@@ -151,6 +153,9 @@ public class ReplayMovesStrip extends ViewGroup {
     row.scroller.post(new Runnable() {
       @Override
       public void run() {
+        if (current < 0 || current >= rows.size() || rows.get(current) != row || done != shownDone) {
+          return; // the line moved on before this ran
+        }
         Layout layout = row.moves.getLayout();
         List<int[]> units = text.getUnits();
         if (layout == null || units.isEmpty()) {
