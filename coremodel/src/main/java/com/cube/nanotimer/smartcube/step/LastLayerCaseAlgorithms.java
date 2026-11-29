@@ -607,8 +607,8 @@ public final class LastLayerCaseAlgorithms {
 
   private static int rotationsIn(String moves) {
     int rotations = 0;
-    for (String token : moves.trim().split("\s+")) {
-      rotations += isRotation(token) ? 1 : 0;
+    for (String token : moves.trim().split("\\s+")) {
+      rotations +=isRotation(token) ? 1 : 0;
     }
     return rotations;
   }
@@ -621,7 +621,7 @@ public final class LastLayerCaseAlgorithms {
   private static String shortRotations(String moves) {
     StringBuilder written = new StringBuilder();
     StringBuilder run = new StringBuilder();
-    for (String token : (moves.trim() + " .").split("\s+")) {
+    for (String token : (moves.trim() + " .").split("\\s+")) {
       if (isRotation(token)) {
         run.append(run.length() == 0 ? "" : " ").append(token);
         continue;

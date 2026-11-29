@@ -133,7 +133,7 @@ public final class AlgorithmForm {
 
   /** The frame the moves leave behind, as {@link #framesOf} reads it. */
   static char[] frameAfter(String moves) {
-    List<char[]> frames = framesOf(moves.trim().split("\s+"));
+    List<char[]> frames = framesOf(moves.trim().split("\\s+"));
     return frames.get(frames.size() - 1);
   }
 

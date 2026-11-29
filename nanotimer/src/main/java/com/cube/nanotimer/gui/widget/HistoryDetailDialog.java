@@ -1520,7 +1520,7 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
               }
               activity.runOnUiThread(() -> {
                 usualSpellings.put(code, usual.getMoves());
-                if (breakdownSolution != null) {
+                if (isAdded() && breakdownSolution != null) { // the sheet may have closed meanwhile
                   respellTapes(); // whichever solve is shown by now
                 }
               });
