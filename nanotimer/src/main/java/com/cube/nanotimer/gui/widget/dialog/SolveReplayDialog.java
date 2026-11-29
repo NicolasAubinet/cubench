@@ -362,7 +362,8 @@ public class SolveReplayDialog extends NanoTimerDialogFragment {
 
   private void updateStrip(long positionMs) {
     if (strip != null && strip.getVisibility() == View.VISIBLE) {
-      strip.setPosition(startOffsetMs + positionMs); // the page's clock starts at the first turn
+      // The page's clock starts at the first turn, and reads 0 until that turn has landed.
+      strip.setPosition(positionMs > 0 ? startOffsetMs + positionMs : startOffsetMs - 1);
     }
   }
 
