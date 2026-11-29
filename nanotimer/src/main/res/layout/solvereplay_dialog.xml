@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Host for the 3D solve replay. Same shape as scrambleview_dialog: a transparent
      WebView blending onto the card, a spinner until the cube is drawn, and a text
-     fallback when rendering is unavailable. Under it, the transport row. -->
+     fallback when rendering is unavailable. Under it, the moves strip and the transport row. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -15,7 +15,7 @@
       android:orientation="vertical"
       android:gravity="center_horizontal"
       android:paddingTop="2dp"
-      android:paddingBottom="10dp">
+      android:paddingBottom="6dp">
 
     <TextView
         android:layout_width="wrap_content"
@@ -30,7 +30,7 @@
         android:layout_marginTop="1dp"
         android:textColor="@color/white"
         android:textStyle="bold"
-        android:textSize="32sp"
+        android:textSize="28sp"
         android:fontFeatureSettings="tnum"/>
   </LinearLayout>
 
@@ -47,7 +47,7 @@
     <WebView
         android:id="@+id/wvReplay"
         android:layout_width="match_parent"
-        android:layout_height="260dp"
+        android:layout_height="240dp"
         android:background="@android:color/transparent"/>
 
     <ProgressBar
@@ -67,7 +67,21 @@
         android:textSize="15sp"
         android:textColor="@color/secondary_text"
         android:visibility="gone"/>
+
+    <!-- The drills' own gyro chip: whether the cube is shown as it was held is a property of the
+         cube, so the toggle sits on its well. Shown only for a solve with a gyro track. -->
+    <include layout="@layout/drill_gyro_chip"/>
   </FrameLayout>
+
+  <!-- The reconstruction, followed move by move: the line being turned and the one after it. -->
+  <com.cube.nanotimer.util.view.ReplayMovesStrip
+      android:id="@+id/replayStrip"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginLeft="14dp"
+      android:layout_marginRight="12dp"
+      android:layout_marginTop="10dp"
+      android:visibility="gone"/>
 
   <!-- The solve as a bar, doubling as the scrubber: it already says which step is which, so it is
        also where you say which one to watch. -->
@@ -127,63 +141,6 @@
       <TextView android:id="@+id/buReplaySpeed1" style="@style/ViewSegmentCompact"/>
       <TextView android:id="@+id/buReplaySpeed2" style="@style/ViewSegmentCompact"/>
       <TextView android:id="@+id/buReplaySpeed3" style="@style/ViewSegmentCompact"/>
-    </LinearLayout>
-  </LinearLayout>
-
-  <!-- The gyro track is a property of the view, not a transport control, so it sits in a row of its
-       own in the switch idiom the solve type dialog uses. Shown only for a solve that has one. -->
-  <LinearLayout
-      android:id="@+id/rowReplayGyro"
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:orientation="vertical"
-      android:visibility="gone">
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginLeft="14dp"
-        android:layout_marginRight="14dp"
-        android:layout_marginTop="4dp"
-        android:background="@color/gray700"/>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:padding="14dp"
-        android:background="?android:attr/selectableItemBackground">
-
-      <LinearLayout
-          android:orientation="vertical"
-          android:layout_width="0dp"
-          android:layout_height="wrap_content"
-          android:layout_weight="1"
-          android:layout_marginRight="12dp">
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/gyro"
-            android:textColor="@color/white"
-            android:textSize="16sp"/>
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="1dp"
-            android:text="@string/replay_gyro_summary"
-            android:textColor="@color/secondary_text"
-            android:textSize="13sp"/>
-      </LinearLayout>
-
-      <androidx.appcompat.widget.SwitchCompat
-          android:id="@+id/swReplayGyro"
-          android:layout_width="wrap_content"
-          android:layout_height="wrap_content"
-          android:clickable="false"
-          android:focusable="false"
-          android:contentDescription="@string/gyro"/>
-
     </LinearLayout>
   </LinearLayout>
 

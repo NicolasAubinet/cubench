@@ -10,12 +10,12 @@ import androidx.annotation.NonNull;
  * A run of whole-cube rotations, drawn as one small grey mark on a faint plate: a change of grip
  * between the turns, which the turns around it should not have to compete with.
  */
-public class GripSpan extends ReplacementSpan {
+public class GripSpan extends ReplacementSpan implements TintableSpan {
 
   private static final float SIZE_RATIO = 0.85f;
   private static final int PLATE_COLOR = 0x12FFFFFF;
 
-  private final int color;
+  private int color;
   private final float padding;
   private final float radius;
   private final RectF plate = new RectF();
@@ -24,6 +24,11 @@ public class GripSpan extends ReplacementSpan {
     this.color = color;
     this.padding = 4 * density;
     this.radius = 4 * density;
+  }
+
+  @Override
+  public void setColor(int color) {
+    this.color = color;
   }
 
   @Override

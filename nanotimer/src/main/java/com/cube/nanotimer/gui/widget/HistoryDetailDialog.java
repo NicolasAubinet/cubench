@@ -4,10 +4,8 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.content.res.TypedArray;
 import android.graphics.Typeface;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.LayerDrawable;
 import android.os.Bundle;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.content.ContextCompat;
@@ -20,7 +18,6 @@ import android.util.TypedValue;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
-import android.text.style.ImageSpan;
 import android.text.style.RelativeSizeSpan;
 import android.view.Gravity;
 import android.view.View;
@@ -65,10 +62,10 @@ import com.cube.nanotimer.util.RankVerdict;
 import com.cube.nanotimer.util.ScrambleFormatterService;
 import com.cube.nanotimer.util.ScrambleViewNotation;
 import com.cube.nanotimer.util.helper.DialogUtils;
+import com.cube.nanotimer.util.view.BreakdownLabels;
 import com.cube.nanotimer.util.view.BreakdownTable;
-import com.cube.nanotimer.util.view.CancelledMoveSpan;
+import com.cube.nanotimer.util.view.MovesText;
 import com.cube.nanotimer.util.view.FontFitTextView;
-import com.cube.nanotimer.util.view.GripSpan;
 import com.cube.nanotimer.util.view.SolveStepBarView;
 import com.cube.nanotimer.util.view.SolveStepBars;
 import com.cube.nanotimer.util.view.SwipeSwitchLayout;
@@ -89,7 +86,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
 
@@ -249,6 +245,7 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
       // through its buffers, and the spelling has to stand in the frame the names do.
       String moves = fresh ? reread.getMoves() : solveTime.getSmartcubeMoves();
       breakdownMoves = moves;
+      breakdownReadMethod = method;
       blindHold = fresh && method == CubeMethod.BLIND ? reread.getGrip() : null;
       List<SolveStep> steps = SolveBreakdown.withTail(read, stoppedStep,
           fresh ? reread.getStoppedStepName() : null, durationMs, moves, method);
@@ -362,6 +359,8 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
     breakdownSolution = null;
     breakdownPauses = null;
     breakdownMoves = null;
+    breakdownReadMethod = null;
+    breakdownUserSteps = null;
     blindHold = null; // or the solve swiped to keeps the last one's hold line
     pickedStep = -1;
 
@@ -674,9 +673,12 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
         boolean blind = solveTime.getSolveType().isBlind();
         // A blind replay is spelled as the reconstruction is, so it takes the grip that re-reading settled.
         String moves = blind && breakdownMoves != null ? breakdownMoves : solveTime.getSmartcubeMoves();
+        SolveReplayDialog.Transcript transcript = breakdownMoves == null ? null
+            : new SolveReplayDialog.Transcript(breakdownMoves, breakdownReadMethod,
+                breakdownUserSteps, new HashMap<String, String>(usualSpellings));
         DialogUtils.showFragment(getActivity(), SolveReplayDialog.newInstance(
             puzzleId, cubingScramble, moves, SolveBreakdown.solvingDurationMs(solveTime),
-            breakdownSteps, breakdownPauses, solveTime.getId(), blind));
+            breakdownSteps, breakdownPauses, solveTime.getId(), blind, transcript));
       }
     });
   }
@@ -807,6 +809,9 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
         SolveSolution.from(solveTime.getSmartcubeMoves(), steps, solveTime.getSmartcubeMethod());
     SolveTypeStep[] names = solveTime.getSolveType().hasSteps()
         ? solveTime.getSolveType().getSteps() : new SolveTypeStep[0];
+    breakdownMoves = solveTime.getSmartcubeMoves();
+    breakdownReadMethod = solveTime.getSmartcubeMethod();
+    breakdownUserSteps = BreakdownLabels.namesOf(names);
     buildBreakdown(v, steps, solution, getString(R.string.steps), names, null);
     return true;
   }
@@ -1070,19 +1075,8 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
 
   /** A user step goes by the name it was given, or by its position when the steps changed since. */
   private CharSequence stepName(SolveStep step, int index, SolveTypeStep[] userSteps) {
-    if (userSteps == null) {
-      String stoppedIn = Utils.toSmartCubeStoppedInCode(step);
-      if (stoppedIn != null) { // the case itself goes in the chip beside it
-        return getString(R.string.smartcube_step_unfinished_in,
-            Utils.toSmartCubeStepLocalizedName(getActivity(), stoppedIn, 0));
-      }
-      String name = Utils.toSmartCubeStepLocalizedName(getActivity(), step.getName(), index);
-      return step.isComplete() ? name : getString(R.string.smartcube_step_partial, name);
-    }
-    if (index < userSteps.length && userSteps[index].getName() != null) {
-      return userSteps[index].getName();
-    }
-    return getString(R.string.breakdown_step) + " " + (index + 1);
+    return BreakdownLabels.stepName(getActivity(), step, index,
+        BreakdownLabels.namesOf(userSteps));
   }
 
   /**
@@ -1238,10 +1232,13 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
   private final List<StepRows> breakdownRows = new ArrayList<StepRows>();
   private ArrayList<SolveStep> breakdownSteps; // what the bar in the sheet draws, and the replay scrubs
   private SolveSolution breakdownSolution;
+  // What the breakdown was read with, so the replay follows the same moves the rows show.
+  private CubeMethod breakdownReadMethod;
+  private String[] breakdownUserSteps;
   /** Each last layer case's usual spelling, "" for none, read once per sheet. */
   private final Map<String, String> usualSpellings = new HashMap<String, String>();
   private ArrayList<long[]> breakdownPauses; // the stops the bar pales, for the replay's bar
-  private String breakdownMoves; // the method breakdown's re-read stream, null under the user's steps
+  private String breakdownMoves; // what the breakdown was read from: re-read, or as stored
   private CubeRotation blindHold; // the hold this solve's names were read in, null unless blind
   private boolean showMoves;
 
@@ -1402,65 +1399,12 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
   }
 
   /**
-   * Draws each run of whole-cube rotations as one small grey grip mark, so the turns stand out
-   * from them. They are not moves and are not counted, and setting them apart also makes a habit
-   * visible at a glance: more than one regrip inside a single F2L pair, say.
-   *
-   * <p>Moves that undid each other are greyed and struck through: they were turned and they cost
-   * time, so they are shown, but the alg is what is left standing. A pair is struck only where this
-   * row holds both halves of it, so what is crossed out here always reads as one run; see
-   * {@link SolveSolution#cancelledIn}.
+   * The moves as the breakdown writes them: rotations as grey grip marks, which also makes a habit
+   * visible at a glance (more than one regrip inside a pair), and undone moves greyed and struck.
    */
   private CharSequence dim(List<List<SolveSolution.Token>> groups) {
-    SpannableStringBuilder text = new SpannableStringBuilder();
     int color = ContextCompat.getColor(getActivity(), R.color.gray600);
-    float density = getResources().getDisplayMetrics().density;
-    Set<SolveSolution.Token> cancelled = SolveSolution.cancelledIn(groups);
-    for (List<SolveSolution.Token> group : groups) {
-      if (group.isEmpty()) { // a part built with no move of its own would show as a stray separator
-        continue;
-      }
-      if (text.length() > 0) {
-        text.append(SolveSolution.GROUP_SEPARATOR);
-      }
-      int grip = -1; // where the run of rotations being gathered starts, or -1 outside one
-      for (int i = 0; i < group.size(); i++) {
-        SolveSolution.Token token = group.get(i);
-        boolean struck = cancelled.contains(token);
-        if (!struck && SolveMovesFormat.isRotation(token.getNotation())) {
-          if (grip >= 0) {
-            text.append(' '); // one mark: the line must not break inside it
-          } else {
-            if (i > 0) {
-              text.append(' ');
-            }
-            grip = text.length();
-          }
-          text.append(token.getNotation());
-          continue;
-        }
-        closeGrip(text, grip, color, density);
-        grip = -1;
-        if (i > 0) {
-          text.append(' ');
-        }
-        int start = text.length();
-        text.append(token.getNotation());
-        if (struck) {
-          text.setSpan(new CancelledMoveSpan(color), start, text.length(),
-              Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        }
-      }
-      closeGrip(text, grip, color, density);
-    }
-    return text;
-  }
-
-  private void closeGrip(SpannableStringBuilder text, int start, int color, float density) {
-    if (start >= 0) {
-      text.setSpan(new GripSpan(color, density), start, text.length(),
-          Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-    }
+    return MovesText.of(groups, color, color, getResources().getDisplayMetrics().density).getText();
   }
 
   private List<List<SolveSolution.Token>> groupsOf(SolveSolution solution, int stepIndex) {
@@ -1469,24 +1413,9 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
         : Collections.<List<SolveSolution.Token>>emptyList();
   }
 
-  /**
-   * A step's groups as their rows show them ({@link SolveSolution#asShown}). Struck moves are read
-   * off the whole step, so the step's row and a part's row spell a group the same way.
-   */
   private List<List<SolveSolution.Token>> asShown(SolveStep step,
       List<List<SolveSolution.Token>> groups) {
-    Set<SolveSolution.Token> struck = SolveSolution.cancelledIn(groups);
-    List<SolveStep> parts = step.getSubSteps();
-    List<List<SolveSolution.Token>> shown = new ArrayList<List<SolveSolution.Token>>();
-    for (int k = 0; k < groups.size(); k++) {
-      String caseCode = parts.isEmpty()
-          ? (k == 0 ? CaseExecutions.caseOfStep(step.getName()) : null)
-          : k < parts.size() ? CaseExecutions.caseOfPart(parts.get(k).getName()) : null;
-      String usual = caseCode == null ? null : usualSpellings.get(caseCode);
-      shown.add(SolveSolution.asShown(groups.get(k), caseCode, struck,
-          usual == null || usual.isEmpty() ? null : usual));
-    }
-    return shown;
+    return SolveSolution.asShownGroups(step, groups, usualSpellings);
   }
 
   /**
@@ -1693,39 +1622,8 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
     }
   }
 
-  /**
-   * A piece of the layers is labelled by the order it was built — pair 1, corner 4 — so the colours
-   * of its slot are what says <em>which</em> piece it was. Solves recorded before the slot was
-   * stored simply keep the label.
-   */
   private CharSequence withSlotColors(String code, CharSequence label) {
-    char[] faces = Utils.getSmartCubeSlotFaces(code);
-    if (faces == null) {
-      return label;
-    }
-    SpannableStringBuilder text = new SpannableStringBuilder(" ").append(label);
-    text.setSpan(new ImageSpan(slotSwatch(faces), ImageSpan.ALIGN_BASELINE),
-        0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-    return text;
-  }
-
-  /** The slot's colours as one rectangle in as many bands as the piece has faces — two for an edge
-   * or a pair, three for a corner — with the gap to the label built into the drawable so it stays a
-   * fixed size rather than a space character's. */
-  private Drawable slotSwatch(char[] faces) {
-    int band = dp(9);
-    int gap = dp(7);
-    Drawable[] bands = new Drawable[faces.length];
-    for (int face = 0; face < faces.length; face++) {
-      bands[face] = new ColorDrawable(color(Utils.getFaceColorRes(faces[face])));
-    }
-    LayerDrawable swatch = new LayerDrawable(bands);
-    int width = band * faces.length + gap;
-    for (int face = 0; face < faces.length; face++) {
-      swatch.setLayerInset(face, band * face, 0, width - band * (face + 1), 0);
-    }
-    swatch.setBounds(0, 0, width, band);
-    return swatch;
+    return BreakdownLabels.withSlotColors(getActivity(), code, label);
   }
 
   private int dp(int value) {

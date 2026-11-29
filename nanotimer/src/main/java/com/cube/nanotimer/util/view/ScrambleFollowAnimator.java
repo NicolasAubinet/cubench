@@ -21,6 +21,9 @@ import java.util.List;
  * and, when the count moved forward, tweens the hand-off. Every move done by that step fades together:
  * an algorithm's rotation is done with the turn before it, so one turn can finish two tokens. Scaled
  * moves keep their normal width, so nothing reflows.
+ *
+ * <p>A move already drawn by a span of its own colour (a {@link TintableSpan}: a grip mark, a struck
+ * move) is recoloured in place rather than scaled.
  */
 public class ScrambleFollowAnimator {
 
@@ -34,8 +37,8 @@ public class ScrambleFollowAnimator {
 
   private int lastDoneCount = -1;
   private ValueAnimator animator;
-  private ScaledMoveSpan currentSpan;  // the move now expected (yellow, grown)
-  private final List<ScaledMoveSpan> executedSpans = new ArrayList<>(); // just turned, fading grey
+  private TintableSpan currentSpan;  // the move now expected (yellow, grown)
+  private final List<TintableSpan> executedSpans = new ArrayList<>(); // just turned, fading grey
 
   public ScrambleFollowAnimator(TextView textView) {
     this.textView = textView;
@@ -62,8 +65,16 @@ public class ScrambleFollowAnimator {
    * is drawn as that label in the text's room, so a half turn shown as its quarter left never reflows.
    */
   public void show(Spannable text, int doneCount, String[] labels) {
+    show(text, ScrambleFormatterService.INSTANCE.moveTokenRanges(text), doneCount, labels);
+  }
+
+  /** As {@link #show(Spannable, int)}, with the moves' {@code [start, end)} ranges given. */
+  public void show(Spannable text, List<int[]> tokens, int doneCount) {
+    show(text, tokens, doneCount, null);
+  }
+
+  private void show(Spannable text, List<int[]> tokens, int doneCount, String[] labels) {
     cancel();
-    List<int[]> tokens = ScrambleFormatterService.INSTANCE.moveTokenRanges(text);
     boolean handOff = lastDoneCount >= 0 && doneCount > lastDoneCount;
     currentSpan = null;
     executedSpans.clear();
@@ -71,7 +82,7 @@ public class ScrambleFollowAnimator {
     for (int i = 0; i < tokens.size(); i++) {
       if (i < doneCount) {
         boolean justExecuted = handOff && i >= lastDoneCount;
-        ScaledMoveSpan span = attach(text, tokens.get(i),
+        TintableSpan span = attach(text, tokens.get(i),
             justExecuted ? GROWN_SCALE : DONE_SCALE, justExecuted ? currentColor : doneColor);
         if (justExecuted) {
           executedSpans.add(span);
@@ -88,7 +99,7 @@ public class ScrambleFollowAnimator {
       }
       ScaledMoveSpan[] spans = text.getSpans(token[0], token[1], ScaledMoveSpan.class);
       ScaledMoveSpan span = spans.length > 0 ? spans[0]
-          : attach(text, token, 1f, textView.getCurrentTextColor());
+          : (ScaledMoveSpan) attach(text, token, 1f, textView.getCurrentTextColor());
       span.setLabel(labels[i]);
     }
 
@@ -101,7 +112,12 @@ public class ScrambleFollowAnimator {
     }
   }
 
-  private ScaledMoveSpan attach(Spannable text, int[] token, float scale, int color) {
+  private TintableSpan attach(Spannable text, int[] token, float scale, int color) {
+    TintableSpan[] own = text.getSpans(token[0], token[1], TintableSpan.class);
+    if (own.length > 0) {
+      own[0].setColor(color);
+      return own[0];
+    }
     ScaledMoveSpan span = new ScaledMoveSpan(scale, color, true);
     text.setSpan(span, token[0], token[1], Spannable.SPAN_INCLUSIVE_EXCLUSIVE);
     return span;
@@ -113,11 +129,13 @@ public class ScrambleFollowAnimator {
     animator.setInterpolator(new DecelerateInterpolator());
     animator.addUpdateListener(a -> {
       float p = (float) a.getAnimatedValue();
-      if (currentSpan != null) {
-        currentSpan.setScale(lerp(1f, GROWN_SCALE, p));
+      if (currentSpan instanceof ScaledMoveSpan) {
+        ((ScaledMoveSpan) currentSpan).setScale(lerp(1f, GROWN_SCALE, p));
       }
-      for (ScaledMoveSpan executed : executedSpans) {
-        executed.setScale(lerp(GROWN_SCALE, DONE_SCALE, p));
+      for (TintableSpan executed : executedSpans) {
+        if (executed instanceof ScaledMoveSpan) {
+          ((ScaledMoveSpan) executed).setScale(lerp(GROWN_SCALE, DONE_SCALE, p));
+        }
         executed.setColor(GUIUtils.getColorCodeBetween(currentColor, doneColor, p));
       }
       textView.invalidate();
