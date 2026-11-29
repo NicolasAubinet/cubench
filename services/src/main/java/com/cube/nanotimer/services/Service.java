@@ -94,6 +94,9 @@ public interface Service {
    */
   void getCaseSolveList(String caseCode, int lastTimes, DataCallback<List<CaseSolve>> callback);
 
+  /** How many times a case came up in a solve, of any solve type, however it was turned. */
+  void getCaseOccurrenceCount(String caseCode, DataCallback<Integer> callback);
+
   /**
    * Every last layer case over the last {@code lastSolves} solves of any solve type, counting the
    * times it went in one algorithm, and every F2L pair's case from any slot ({@code pair_27}), in

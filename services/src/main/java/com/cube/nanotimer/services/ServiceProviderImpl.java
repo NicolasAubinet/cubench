@@ -1974,6 +1974,21 @@ public class ServiceProviderImpl implements ServiceProvider {
         : new StepStats(caseCode, count, total, recognition, best, worst, squares);
   }
 
+  /** Every row {@link #caseOccurrencesQuery} reads, counted. */
+  @Override
+  public int getCaseOccurrenceCount(String caseCode) {
+    int count = 0;
+    Cursor cursor = db.rawQuery("SELECT COUNT(*) FROM (" + caseRowsSelect(caseCode, "") + ")",
+        caseSolvesArgs(caseCode));
+    if (cursor != null) {
+      if (cursor.moveToFirst()) {
+        count = cursor.getInt(0);
+      }
+      cursor.close();
+    }
+    return count;
+  }
+
   /**
    * The rows {@link #getCaseSolveStats} is the mean of, unmarked, and every other time the case
    * came up since the oldest of them, marked with why it is not; each with its whole solve.

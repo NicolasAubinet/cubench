@@ -115,6 +115,7 @@ public interface ServiceProvider {
 
   StepStats getCaseSolveStats(String caseCode, int lastTimes);
   List<CaseSolve> getCaseSolveList(String caseCode, int lastTimes);
+  int getCaseOccurrenceCount(String caseCode);
 
   List<DrillCaseStats> getCaseSolveTable(int lastSolves);
   /** Every rep of one case since {@code fromTimestamp}, latest first, the pruned ones left out. */

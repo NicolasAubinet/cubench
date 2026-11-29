@@ -425,8 +425,11 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
    * they use, none where most took two looks or all differ. The marks arrive when it is done.
    */
   private void readExecution() {
-    // A few spare, for a solve stopped inside the case.
-    App.INSTANCE.getService().getCaseSolves(solveCodes(), CaseExecutions.RECENT + 2,
+    // A last layer case by its own step alone: a solve turning its algorithm as a look of another
+    // case is no answer to it. A few spare, for a solve stopped inside the case.
+    List<String> codes = CaseAlgorithms.isPair(caseCode) ? CaseExecutions.codesFor(caseCode)
+        : Collections.singletonList(caseCode);
+    App.INSTANCE.getService().getCaseSolves(codes, CaseExecutions.RECENT + 2,
         new DataCallback<List<SolveTime>>() {
           @Override
           public void onData(List<SolveTime> solves) {
@@ -468,34 +471,47 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
         }
         final DrillCaseStats drills = found;
         if (slotted) { // a pair dealt into a slot is a drill's case, never met in a solve
-          onUi(() -> showFigures(null, drills));
+          onUi(() -> showFigures(null, 0, drills));
           return;
         }
         App.INSTANCE.getService().getCaseSolveStats(caseCode, SOLVE_FIGURES,
             new DataCallback<StepStats>() {
               @Override
               public void onData(final StepStats solves) {
-                onUi(() -> showFigures(solves, drills));
+                App.INSTANCE.getService().getCaseOccurrenceCount(caseCode,
+                    new DataCallback<Integer>() {
+                      @Override
+                      public void onData(final Integer occurrences) {
+                        onUi(() -> showFigures(solves, occurrences, drills));
+                      }
+                    });
               }
             });
       }
     });
   }
 
-  /** Both cards always, an empty one in dashes, so the sheet keeps one layout whatever was timed. */
-  private void showFigures(StepStats solves, DrillCaseStats drills) {
-    measured = solves != null || drills != null;
+  /**
+   * Both cards always, an empty one in dashes, so the sheet keeps one layout whatever was timed.
+   * In solves counts every time the case came up; its figures are the timed ones' alone.
+   */
+  private void showFigures(StepStats solves, int occurrences, DrillCaseStats drills) {
+    measured = solves != null || occurrences > 0 || drills != null;
     View solveCard = root.findViewById(R.id.icCaseSolves);
     View drillCard = root.findViewById(R.id.icCaseDrills);
     if (solves != null) {
       fillCard(solveCard, R.string.case_sheet_in_solves, solves.getCount(), solves.getMeanMs(),
           solves.getMeanRecognitionMs(), solves.getMeanExecutionMs(), solves.getBestMs());
-      solveCard.setOnClickListener(v -> openSolves());
     } else {
       emptyCard(solveCard, R.string.case_sheet_in_solves);
+    }
+    showSource(solveCard, R.string.case_sheet_in_solves, Math.max(occurrences,
+        solves == null ? 0 : solves.getCount()));
+    if (solves != null || occurrences > 0) {
+      solveCard.setOnClickListener(v -> openSolves());
+    } else {
       solveCard.setOnClickListener(null);
       solveCard.setClickable(false);
-      openableIfMet(solveCard);
     }
     if (drills != null) {
       fillCard(drillCard, R.string.case_sheet_in_drills, drills.getCount(), drills.getMeanMs(),
@@ -567,28 +583,6 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
     intent.putExtra(DrillCaseStatsActivity.EXTRA_CASE, caseCode);
     intent.putExtra(DrillCaseStatsActivity.EXTRA_WINDOW, DrillStatsWindow.ALL.name());
     startActivity(intent);
-  }
-
-  /** A last layer case by its own step alone: turned as a look of another case is no answer. */
-  private List<String> solveCodes() {
-    return CaseAlgorithms.isPair(caseCode) ? CaseExecutions.codesFor(caseCode)
-        : Collections.singletonList(caseCode);
-  }
-
-  /** An untimed case still opens its solves where it came up, all two-looked or stopped, say. */
-  private void openableIfMet(final View card) {
-    if (CaseAlgorithms.slotOf(caseCode) != null) {
-      return;
-    }
-    App.INSTANCE.getService().getCaseSolves(solveCodes(), 1,
-        new DataCallback<List<SolveTime>>() {
-          @Override
-          public void onData(List<SolveTime> solves) {
-            if (solves != null && !solves.isEmpty()) {
-              onUi(() -> card.setOnClickListener(v -> openSolves()));
-            }
-          }
-        });
   }
 
   /** The solves the In solves card is the mean of, over every solve type. */

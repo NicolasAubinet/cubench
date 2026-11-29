@@ -959,6 +959,17 @@ public class ServiceImpl extends DBHelper implements Service {
   }
 
   @Override
+  public void getCaseOccurrenceCount(final String caseCode,
+      final DataCallback<Integer> callback) {
+    run(new Runnable() {
+      @Override
+      public void run() {
+        callback.onData(provider.getCaseOccurrenceCount(caseCode));
+      }
+    });
+  }
+
+  @Override
   public void getCaseSolveList(final String caseCode, final int lastTimes,
       final DataCallback<List<CaseSolve>> callback) {
     run(new Runnable() {
