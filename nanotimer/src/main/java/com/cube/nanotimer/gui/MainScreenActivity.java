@@ -1204,13 +1204,10 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
    * every scroll event, so it writes only when the answer has changed.
    */
   private void showGroupOf(int firstVisibleItem) {
-    if (liHistory.isEmpty()) {
-      historySortBar.setVisibility(View.GONE);
-      return;
-    }
-    historySortBar.setVisibility(View.VISIBLE);
-    if (firstVisibleItem >= 0 && firstVisibleItem < rowGroups.size()) {
-      String group = rowGroups.get(firstVisibleItem);
+    // Never hidden over an empty list: an average sort can empty it, and the bar is the way back.
+    String group = rowGroups.isEmpty() ? ""
+        : firstVisibleItem >= 0 && firstVisibleItem < rowGroups.size() ? rowGroups.get(firstVisibleItem) : null;
+    if (group != null) {
       if (!group.contentEquals(tvHistoryGroup.getText())) {
         tvHistoryGroup.setText(group);
       }

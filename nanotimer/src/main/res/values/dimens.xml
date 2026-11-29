@@ -3,6 +3,8 @@
   <!-- Where the pinned history heading sets its text: the list's own side padding plus a row's,
        so the heading stands over the times it names. -->
   <dimen name="history_bar_inset">16dp</dimen>
+  <!-- The empty-list message stands below the pinned history bar, which stays over an empty list. -->
+  <dimen name="history_empty_top">48dp</dimen>
   <dimen name="mainscreen_margin">6dp</dimen>
   <dimen name="mainscreen_radius">4dp</dimen>
   <dimen name="divider_height">2dp</dimen>
