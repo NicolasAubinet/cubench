@@ -131,6 +131,12 @@ public final class AlgorithmForm {
     return frames;
   }
 
+  /** The frame the moves leave behind, as {@link #framesOf} reads it. */
+  static char[] frameAfter(String moves) {
+    List<char[]> frames = framesOf(moves.trim().split("\\s+"));
+    return frames.get(frames.size() - 1);
+  }
+
   /** Whether the frame a token left is ever the frame it found, which makes its turn of the cube a
    * tilt rather than a regrip. */
   private static boolean comesBack(List<char[]> frames, int token) {

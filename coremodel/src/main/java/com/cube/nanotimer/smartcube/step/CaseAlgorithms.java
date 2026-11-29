@@ -136,50 +136,34 @@ public final class CaseAlgorithms {
   }
 
   /**
-   * The case's other algorithms, past the ones {@link #shown} lists, most voted first: the long tail
-   * a sheet offers behind "Show more". Empty for a pair dealt into a slot, whose table is short.
+   * The case's other spellings, past the ones {@link #shown} lists, most voted first: the long tail
+   * a sheet offers behind "Show more". Ordered by usage figures, a case's sheet can leave out
+   * spellings the vote table shows, which come first. Empty for a pair dealt into a slot.
    */
   public static List<Listed> more(String caseCode) {
     List<Listed> more = new ArrayList<Listed>();
     if (caseCode == null || slotOf(caseCode) != null) {
       return more;
     }
-    List<Listed> shown = shown(caseCode);
-    if (isBasicPair(caseCode)) { // listed by spelling: every other spelling has its own row
-      List<String> up = new ArrayList<String>();
-      for (Listed one : shown) {
-        up.add(one.getMoves());
-      }
-      for (F2LCaseAlgorithms.Algorithm algorithm : F2LCaseAlgorithms.unshown(pairCase(caseCode))) {
-        if (!up.contains(algorithm.getMoves())) {
-          more.add(new Listed(algorithm.getMoves(), false, algorithm.getEmptySlot()));
-        }
-      }
-      return Collections.unmodifiableList(more);
+    List<String> up = new ArrayList<String>();
+    for (Listed one : shown(caseCode)) {
+      up.add(one.getMoves());
     }
-    List<String> all = new ArrayList<String>();
-    List<String> emptySlots = new ArrayList<String>();
+    // Usage figures can leave the vote table's own listed spellings off the sheet: they come first
+    List<Listed> candidates = new ArrayList<Listed>(byVotes(caseCode));
     if (isPair(caseCode)) {
-      for (F2LCaseAlgorithms.Algorithm algorithm : F2LCaseAlgorithms.forCase(pairCase(caseCode))) {
-        all.add(algorithm.getMoves());
-        emptySlots.add(algorithm.getEmptySlot());
+      for (F2LCaseAlgorithms.Algorithm algorithm : F2LCaseAlgorithms.unshown(pairCase(caseCode))) {
+        candidates.add(new Listed(algorithm.getMoves(), false, algorithm.getEmptySlot()));
       }
     } else {
-      for (LastLayerCaseAlgorithms.Algorithm algorithm : LastLayerCaseAlgorithms.folded(caseCode)) {
-        all.add(algorithm.getMoves());
-        emptySlots.add(null);
+      for (LastLayerCaseAlgorithms.Algorithm algorithm
+          : LastLayerCaseAlgorithms.unshown(caseCode)) {
+        candidates.add(new Listed(algorithm.getMoves(), false, null));
       }
     }
-    for (int i = 0; i < all.size(); i++) {
-      boolean listed = false;
-      for (Listed one : shown) {
-        listed |= sameTurning(caseCode, one.getMoves(), all.get(i));
-      }
-      for (Listed one : more) { // an F2L algorithm's other spellings: its most voted one stands
-        listed |= sameTurning(caseCode, one.getMoves(), all.get(i));
-      }
-      if (!listed) {
-        more.add(new Listed(all.get(i), false, emptySlots.get(i)));
+    for (Listed candidate : candidates) {
+      if (!up.contains(candidate.getMoves())) {
+        more.add(new Listed(candidate.getMoves(), false, candidate.getEmptySlot()));
       }
     }
     return Collections.unmodifiableList(more);
@@ -340,6 +324,15 @@ public final class CaseAlgorithms {
     }
     List<String> form = AlgorithmForm.comparable(moves);
     return !form.isEmpty() && form.equals(AlgorithmForm.comparable(other));
+  }
+
+  /** Whether a gyro cube's reading kept a wide or slice that says which spelling was turned. */
+  public static boolean keptWide(String caseCode, String moves) {
+    if (caseCode == null || moves == null || slotOf(caseCode) != null) {
+      return false;
+    }
+    return isPair(caseCode) ? F2LCaseAlgorithms.listOf(pairCase(caseCode)).keptWide(moves)
+        : LastLayerCaseAlgorithms.keptWide(caseCode, moves);
   }
 
   /** @see LastLayerCaseAlgorithms#keyAsDrawn */

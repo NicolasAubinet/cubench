@@ -54,6 +54,20 @@ public class RepAlgorithmsTest {
     assertFalse(AlgorithmTrack.isListed(false, "40", Arrays.asList("44", "45")));
   }
 
+  /** OLL 50's sheet lists its two-look spelling on its own votes; turned, it is still two looks. */
+  @Test
+  public void countsOll50AsAntisuneThenOll45AsTwo() {
+    boolean onSheet = false;
+    for (LastLayerCaseAlgorithms.Algorithm listed : LastLayerCaseAlgorithms.listed("oll_50")) {
+      onSheet |= listed.getMoves().equals("y' R U2 R' U' R U' R' F R U R' U' F'");
+    }
+    assertTrue(onSheet);
+    String moves = "F@1000 U2@1200 F'@1400 U'@1600 F@1800 U'@2000 F'@2200 L@4800 F@5000 U@5200 "
+        + "F'@5400 U'@5600 L'@5800";
+    assertEquals(Integer.valueOf(2),
+        RepAlgorithms.count("oll_50", "L U F U' F' L' F U F' U F U2 F'", moves));
+  }
+
   @Test
   public void leavesOutATurnUndoneByHand() {
     String moves = "R@100 R'@200 U'@3932 R@8870 U'@10746 L'@11062 U@11486 B@11710 U@12310 "

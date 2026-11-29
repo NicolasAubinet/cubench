@@ -237,7 +237,7 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
 
     if (used != null) {
       turned.add(new Turned(CaseAlgorithms.asAlgorithm(caseCode, used),
-          CaseAlgorithms.read(caseCode, used), 1, 1));
+          CaseAlgorithms.keptWide(caseCode, used), CaseAlgorithms.read(caseCode, used), 1, 1));
       usual = turned.get(0);
     } else {
       readExecution();
@@ -438,6 +438,7 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
             Turned found = null;
             for (CaseExecutions.Shown one : recent.getShown()) {
               Turned each = new Turned(one.getMoves(),
+                  CaseAlgorithms.keptWide(caseCode, one.getExecuted()),
                   CaseAlgorithms.read(caseCode, one.getExecuted()), one.getTimes(), one.getOf());
               read.add(each);
               if (one == recent.getUsual()) {
@@ -754,8 +755,8 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
 
   /**
    * Whether this row carries the marks of a turning (other spellings of it stay plain). A solve
-   * cannot tell spellings apart, so what it turned goes to the most voted; what the user wrote
-   * ({@code exact}) to its own spelling.
+   * turned in faces cannot tell spellings apart, so it goes to the most voted; what the user wrote,
+   * or a gyro saw turned as a wide or a slice ({@code exact}), to its own spelling.
    */
   private boolean carries(String row, String moves, boolean exact) {
     if (moves == null || !CaseAlgorithms.sameTurning(caseCode, row, moves)) {
@@ -768,7 +769,7 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
   /** What the solver turns for this row, by the turning, or null for none of their executions. */
   private Turned turnedFor(String moves) {
     for (Turned one : turned) {
-      if (carries(moves, one.moves, false)) {
+      if (carries(moves, one.moves, one.wide)) {
         return one;
       }
     }
@@ -904,12 +905,15 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
   private static final class Turned {
 
     private final String moves;
+    /** Kept a wide or slice that says which spelling it was, so read as that spelling. */
+    private final boolean wide;
     private final AlgorithmExecution execution;
     private final int times;
     private final int of;
 
-    Turned(String moves, AlgorithmExecution execution, int times, int of) {
+    Turned(String moves, boolean wide, AlgorithmExecution execution, int times, int of) {
       this.moves = moves;
+      this.wide = wide;
       this.execution = execution;
       this.times = times;
       this.of = of;

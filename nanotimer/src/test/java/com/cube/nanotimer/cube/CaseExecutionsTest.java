@@ -82,6 +82,20 @@ public class CaseExecutionsTest {
         CaseExecutions.spreadOf(null, answers).getTurned().get(0).getMoves());
   }
 
+  /** Recorded OLL 51s: only the wide the gyro kept says which spelling was turned. */
+  @Test
+  public void spellsAGroupByItsLatestExecutionWithAWide() {
+    List<String> answers = Arrays.asList("y B y x' F y' U R' U' y F y' U R' U' y R'",
+        "F y2 z R U R' U' R U R' U' f'");
+
+    CaseExecutions.Spread spread = CaseExecutions.spreadOf("oll_51", answers);
+
+    assertEquals(1, spread.getTurned().size());
+    assertEquals("F y2 z R U R' U' R U R' U' f'", spread.getTurned().get(0).getMoves());
+    assertEquals("y2 f R U R' U' R U R' U' f'",
+        CaseExecutions.asAlgorithm("oll_51", spread.getTurned().get(0).getMoves()));
+  }
+
   /** With nothing to go on twice, the most recent stands: it is at least something they turned. */
   @Test
   public void answersWithTheLatestWhenNothingWasTurnedTwice() {

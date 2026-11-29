@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import org.junit.Test;
@@ -51,7 +52,8 @@ public class F2LSlotAlgorithmsTest {
         }
       }
     }
-    assertTrue(F2LSlotAlgorithms.forCase("34", "fr").contains("U F' U F U2 F' U F"));
+    assertEquals(Arrays.asList("U R U R' U2 R U R'", "U' R U2 R' U R U R'", "U R' D' R U' R' D R"),
+        F2LSlotAlgorithms.forCase("34", "fr"));
   }
 
   @Test

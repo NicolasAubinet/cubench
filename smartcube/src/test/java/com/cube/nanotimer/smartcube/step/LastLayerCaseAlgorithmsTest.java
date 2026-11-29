@@ -1,5 +1,6 @@
 package com.cube.nanotimer.smartcube.step;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -117,17 +118,27 @@ public class LastLayerCaseAlgorithmsTest {
     }
   }
 
-  /** Listed until most of the votes are held, and not one algorithm further. */
+  /** Listed until most of the votes are held, and not one spelling further but those tied. */
   @Test
   public void listsTheFewestAlgorithmsHoldingMostOfTheVotes() {
     for (String code : LastLayerScrambles.cases()) {
       List<LastLayerCaseAlgorithms.Algorithm> listed = LastLayerCaseAlgorithms.listed(code);
+      List<LastLayerCaseAlgorithms.Algorithm> rest = LastLayerCaseAlgorithms.unshown(code);
       int held = 0;
       for (LastLayerCaseAlgorithms.Algorithm algorithm : listed) {
         held += algorithm.getShare();
       }
-      int beforeLast = held - listed.get(listed.size() - 1).getShare();
-      assertTrue(code + " holds " + held, held >= AlgorithmList.COVERED_VOTES - 2); // rounding
+      int last = listed.get(listed.size() - 1).getShare();
+      int beforeLast = held;
+      for (int i = listed.size() - 1; i >= 0 && listed.get(i).getShare() == last; i--) {
+        beforeLast -= last; // a tie at the line comes in whole
+      }
+      boolean cut = !rest.isEmpty() && rest.get(0).getShare() <= AlgorithmList.SHOWN_SHARE;
+      assertTrue(code + " holds " + held, cut || held >= AlgorithmList.COVERED_VOTES - 2);
+      for (LastLayerCaseAlgorithms.Algorithm left : rest) {
+        assertTrue(code + " left off " + left.getMoves(),
+            left.getShare() <= listed.get(listed.size() - 1).getShare());
+      }
       assertTrue(code + " already held " + beforeLast, beforeLast < AlgorithmList.COVERED_VOTES + 2);
     }
   }
@@ -175,7 +186,7 @@ public class LastLayerCaseAlgorithmsTest {
   @Test
   public void listsOneAlgorithmForACaseWithOneAnswer() {
     assertEquals(1, LastLayerCaseAlgorithms.listed("pll_jb").size());
-    assertEquals(1, LastLayerCaseAlgorithms.listed("oll_27").size());
+    assertEquals(1, LastLayerCaseAlgorithms.listed("oll_46").size());
     assertTrue(LastLayerCaseAlgorithms.listed("pll_ua").size() > 1);
   }
 
@@ -483,20 +494,54 @@ public class LastLayerCaseAlgorithmsTest {
     return joined.toString();
   }
 
-  /**
-   * The whole point of folding a list: a case may not offer a choice between an algorithm and
-   * itself. The unfolded list does, which is what says this test is testing something.
-   */
+  /** OLL 51's f and F spellings turn the cube alike, and each is shown on its own votes. */
   @Test
-  public void aFoldedListNeverShowsTheSameAlgorithmTwice() {
-    int twiceUnfolded = 0;
-    for (String code : LastLayerScrambles.cases()) {
-      assertFalse(code, saysOneAlgorithmTwice(code, LastLayerCaseAlgorithms.listed(code)));
-      if (saysOneAlgorithmTwice(code, LastLayerCaseAlgorithms.forCase(code))) {
-        twiceUnfolded++;
-      }
-    }
-    assertTrue("nothing to fold, so this proves nothing", twiceUnfolded > 0);
+  public void showsEachSpellingOnItsOwnVotes() {
+    List<LastLayerCaseAlgorithms.Algorithm> listed = LastLayerCaseAlgorithms.listed("oll_51");
+
+    assertEquals(2, listed.size());
+    assertEquals("F U R U' R' U R U' R' F'", listed.get(0).getMoves());
+    assertEquals(51, listed.get(0).getShare()); // 64 of 125
+    assertEquals("y2 f R U R' U' R U R' U' f'", listed.get(1).getMoves());
+    assertEquals(42, listed.get(1).getShare()); // 53 of 125
+    assertTrue(LastLayerCaseAlgorithms.sameTurning("oll_51", listed.get(0).getMoves(),
+        listed.get(1).getMoves()));
+    assertFalse(listed.get(0).isRecommended()); // 64 is not half again 53
+  }
+
+  /** A gyro cube's reconstruction writes the wide it saw, which only one spelling has. */
+  @Test
+  public void readsAWideExecutionAsTheWideSpelling() {
+    String wide = "y2 f R U R' U' R U R' U' f'";
+    assertEquals(wide, LastLayerCaseAlgorithms.matching("oll_51",
+        "f R U R' U' R U R' U' f'").getMoves());
+    assertEquals(wide, LastLayerCaseAlgorithms.matching("oll_51",
+        "U2 f R U R' U' R U R' U' f' U").getMoves());
+    assertEquals(wide, CaseAlgorithms.asAlgorithm("oll_51", "f R U R' U' R U R' U' f'"));
+    // Faces only, as a cube with no gyro reports it: nothing says wide, so the most voted
+    assertEquals("F U R U' R' U R U' R' F'", LastLayerCaseAlgorithms.matching("oll_51",
+        "y2 B U L U' L' U L U' L' B'").getMoves());
+    assertEquals("F U R U' R' U R U' R' F'", LastLayerCaseAlgorithms.matching("oll_51",
+        "F U R U' R' U R U' R' F'").getMoves());
+    // Recorded with one of its two wides and the frame flickering: still the wide spelling
+    assertEquals(wide, LastLayerCaseAlgorithms.matching("oll_51",
+        "F y2 z R U R' U' R U R' U' f'").getMoves());
+    assertEquals(wide, LastLayerCaseAlgorithms.matching("oll_51",
+        "l F U y' R' U' R U R' U' y x R'").getMoves());
+    assertEquals("F U R U' R' U R U' R' F'", LastLayerCaseAlgorithms.matching("oll_51",
+        "y B y x' F y' U R' U' y F y' U R' U' y R'").getMoves());
+    // Faces never pick a rarer face spelling over the most used one with a wide
+    assertEquals("r' U2 R U R' U r", LastLayerCaseAlgorithms.matching("oll_5",
+        "L' B2 R B R' B L").getMoves());
+    assertEquals("f R U R' U' f'", LastLayerCaseAlgorithms.matching("oll_44",
+        "B U L U' L' B'").getMoves());
+  }
+
+  /** But the spellings are one algorithm to whether an execution is standard. */
+  @Test
+  public void aSpellingOfAStandardAlgorithmIsStandard() {
+    assertFalse(LastLayerCaseAlgorithms.read("oll_51", "y2 f R U R' U' R U R' U' f'").isUnusual());
+    assertFalse(LastLayerCaseAlgorithms.read("oll_51", "F U R U' R' U R U' R' F'").isUnusual());
   }
 
   /** And folding is what puts the algorithm most people turn in front, not just what tidies up. */
@@ -513,19 +558,6 @@ public class LastLayerCaseAlgorithmsTest {
       }
     }
     assertTrue("folding moved no case's first row", moved > 0);
-  }
-
-  private static boolean saysOneAlgorithmTwice(String code,
-      List<LastLayerCaseAlgorithms.Algorithm> shown) {
-    for (int i = 0; i < shown.size(); i++) {
-      for (int j = i + 1; j < shown.size(); j++) {
-        if (LastLayerCaseAlgorithms.sameTurning(code, shown.get(i).getMoves(),
-            shown.get(j).getMoves())) {
-          return true;
-        }
-      }
-    }
-    return false;
   }
 
   /** A pick is kept as text, so the row it belongs to has to be found by what it turns. */
@@ -622,5 +654,82 @@ public class LastLayerCaseAlgorithmsTest {
       }
     }
     return false;
+  }
+
+  private static final String T_PERM = "R U R' U' R' F R2 U' R' U' R U R' F'";
+  /** The 2026-11-20 T perm as the gyro wrote it: the frame flickered between x2 and x' six times. */
+  private static final String NOV_20 =
+      "L U y2 R' U' R' x U R x' R U' R' x B' x' R U x R' U' x' U'";
+
+  @Test
+  public void aFlickeringFrameIsSpelledAsTheAlgorithmTurned() {
+    String spelled = LastLayerCaseAlgorithms.asListedExecution("pll_t", NOV_20);
+    assertEquals("y2 " + T_PERM + " U'", spelled);
+    assertEquals(AlgorithmForm.of(NOV_20), AlgorithmForm.of(spelled));
+  }
+
+  @Test
+  public void anExecutionWithNoFlickerKeepsItsLetters() {
+    assertNull(LastLayerCaseAlgorithms.asListedExecution("pll_t", "U " + T_PERM + " U2"));
+    // The solver's own way of turning OLL 44's f R U R' U' f', from 2026-11-19.
+    assertNull(LastLayerCaseAlgorithms.asListedExecution("oll_44", "F U R U' R' F'"));
+    assertNull(LastLayerCaseAlgorithms.asListedExecution("oll_44", "y F U R U' R' F'"));
+  }
+
+  @Test
+  public void endsInTheFrameTheRecordedMovesEndedIn() {
+    String recorded = NOV_20 + " y";
+    String spelled = LastLayerCaseAlgorithms.asListedExecution("pll_t", recorded);
+    assertEquals("y2 " + T_PERM + " U' y", spelled);
+    assertArrayEquals(AlgorithmForm.frameAfter(recorded), AlgorithmForm.frameAfter(spelled));
+  }
+
+  /** A y2 in front of the recording and the y2 the algorithm needs come to nothing. */
+  @Test
+  public void rotationsAreWrittenTheShortestWay() {
+    assertEquals(T_PERM + " U'",
+        LastLayerCaseAlgorithms.asListedExecution("pll_t", "y y " + NOV_20));
+  }
+
+  @Test
+  public void anythingButAListedAlgorithmIsLeftAlone() {
+    // The 2026-11-21 T perm with its F skipped, then fixed by hand.
+    assertNull(LastLayerCaseAlgorithms.asListedExecution("pll_t",
+        "R U R' U' R' R2 U' R' U' R U R' F' x U x' U' x B' x' R U R' U' R U R' U' R U R'"));
+    assertNull(LastLayerCaseAlgorithms.asListedExecution("pll_t",
+        AlgorithmForm.mirroredNotation(T_PERM)));
+    assertNull(LastLayerCaseAlgorithms.asListedExecution("pll_t", "R U R'"));
+    assertNull(LastLayerCaseAlgorithms.asListedExecution("pll_t", "not moves"));
+  }
+
+  /** The 2026-11-27 OLL 51, 16.91 s: the gyro kept no wide, so faces and a flickering frame. */
+  private static final String OLL_51_FACES = "y B y x' F y' U R' U' y F y' U R' U' y R'";
+
+  @Test
+  public void faceOnlyRecordingIsSpelledTheWayTheSolverUsuallyTurnsIt() {
+    String wide = "y2 f R U R' U' R U R' U' f'";
+    String spelled = LastLayerCaseAlgorithms.asListedExecution("oll_51", OLL_51_FACES, wide);
+    assertEquals("y f R U R' U' R U R' U' f' z y", spelled);
+    assertEquals(AlgorithmForm.of(OLL_51_FACES), AlgorithmForm.of(spelled));
+    // No usual known: the most voted spelling
+    assertEquals("y' F U R U' R' U R U' R' F' z' y'",
+        LastLayerCaseAlgorithms.asListedExecution("oll_51", OLL_51_FACES, null));
+    // A usual of another algorithm is no spelling of this one
+    assertEquals("y' F U R U' R' U R U' R' F' z' y'",
+        LastLayerCaseAlgorithms.asListedExecution("oll_51", OLL_51_FACES, "R U R' U R U2 R'"));
+  }
+
+  /** A kept wide says which spelling was turned, whatever the usual one is. */
+  @Test
+  public void aKeptWideOutranksTheUsualSpelling() {
+    assertEquals("y2 f R U R' U' R U R' U' f'", LastLayerCaseAlgorithms.asListedExecution(
+        "oll_51", "F y2 z R U R' U' R U R' U' f'", "F U R U' R' U R U' R' F'"));
+  }
+
+  /** A recorded wide where the spelling has none says nothing (A perm, 2026-08-12). */
+  @Test
+  public void aWideAtAnotherTurnLeavesTheUsualSpelling() {
+    assertEquals("U x R' U R' D2 R U' R' D2 R2 x'", LastLayerCaseAlgorithms.asListedExecution(
+        "pll_aa", "U y' z' B' U y R' D2 R U' R' D2 l R", "x R' U R' D2 R U' R' D2 R2 x'"));
   }
 }

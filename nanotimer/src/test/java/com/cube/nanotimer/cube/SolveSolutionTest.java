@@ -2,12 +2,17 @@ package com.cube.nanotimer.cube;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import com.cube.nanotimer.smartcube.step.AlgorithmForm;
+import com.cube.nanotimer.smartcube.step.LastLayerCaseAlgorithms;
 import com.cube.nanotimer.vo.CubeMethod;
 import com.cube.nanotimer.vo.SolveStep;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import org.junit.Test;
 
@@ -765,5 +770,106 @@ public class SolveSolutionTest {
 
   private static String join(List<String> moves) {
     return moves(moves.toArray(new String[0]));
+  }
+  private static List<SolveSolution.Token> tokens(String moves) {
+    List<SolveSolution.Token> tokens = new ArrayList<SolveSolution.Token>();
+    for (String notation : moves.split(" ")) {
+      tokens.add(new SolveSolution.Token(notation));
+    }
+    return tokens;
+  }
+
+  private static int count(String moves) {
+    return SolveSolution.Step.countGroup(tokens(moves));
+  }
+
+  @Test
+  public void aTurnTheFrameSplitCountsOnce() {
+    assertEquals(1, count("R x' R"));
+    assertEquals(2, count("D2 l R")); // the D2, then l R as one R2 x'
+  }
+
+  @Test
+  public void aSplitTurnIsShownOnceWithItsRotationsAfter() {
+    assertShown("R2 z", "R z D"); // after the z, D names the face R was
+    assertShown("R2 x", "l' R'");
+    assertShown("U2 y'", "U d");
+    assertShown("D2 R2 x'", "D2 l R");
+    assertShown("F R2 x x U", "F l' x R' U");
+  }
+
+  @Test
+  public void aGroupWithNothingSplitIsShownAsRecorded() {
+    for (String moves : new String[] {"R y R", "B' B", "U U2", "M x M", "R U R' U'",
+        "R2 z D'", // R2 then R' back: a correction, not one turn
+        "R2 x' R", // a half turn's direction is unknown, so the three quarters may not be one turn
+        "B' B x' U", // the B goes with the B' it undoes, struck out together
+        "R x' R R'"}) {
+      List<SolveSolution.Token> group = tokens(moves);
+      assertSame(moves, group, SolveSolution.joinSplitTurns(group));
+    }
+  }
+
+  /** Every shown row turns what was recorded, and shows as many turns as it counts. */
+  private static void assertShown(String shown, String recorded) {
+    List<SolveSolution.Token> joined = SolveSolution.joinSplitTurns(tokens(recorded));
+    assertEquals(shown, joinTokens(joined));
+    assertEquals(AlgorithmForm.key(recorded), AlgorithmForm.key(shown));
+    assertEquals(shown.split(" ").length - rotationsIn(shown), count(recorded));
+  }
+
+  private static int rotationsIn(String moves) {
+    int rotations = 0;
+    for (String move : moves.split(" ")) {
+      rotations += SolveMovesFormat.isRotation(move) ? 1 : 0;
+    }
+    return rotations;
+  }
+
+  @Test
+  public void turnsOfOtherLayersStillCountApart() {
+    assertEquals(2, count("R y R")); // after the y, R is another face
+    assertEquals(2, count("R r"));
+    assertEquals(2, count("R x' L"));
+    assertEquals(2, count("U U2")); // kept apart by the recording, so turned apart
+    assertEquals(2, count("M x M")); // a slice is never joined
+  }
+
+  @Test
+  public void aTurnUndoneStillCountsTwice() {
+    assertEquals(2, count("B' B"));
+    assertEquals(2, count("R x' R'"));
+    assertEquals(4, count("x B' B x' R U"));
+  }
+
+  /** The 2026-11-20 T perm the frame flickered through: 14 moves and its U', its R2 split by an x'. */
+  @Test
+  public void aFlickeredTPermCountsAsTheTPerm() {
+    String recorded = "L U y2 R' U' R' x U R x' R U' R' x B' x' R U x R' U' x' U'";
+    assertEquals(15, count(recorded));
+    List<SolveSolution.Token> spelled = SolveSolution.asShown(tokens(recorded), "pll_t",
+        new HashSet<SolveSolution.Token>(), null);
+    assertEquals("y2 R U R' U' R' F R2 U' R' U' R U R' F' U'", joinTokens(spelled));
+  }
+
+  /** A respelling would hide the fumble, and the row would show fewer turns than it counts. */
+  @Test
+  public void aFumbledGroupKeepsItsRecording() {
+    String recorded = "L U y2 R' U' R' x U R x' R U' R' x B' B B' x' R U x R' U' x' U'";
+    assertEquals(17, count(recorded));
+    assertNotNull(LastLayerCaseAlgorithms
+        .asListedExecution("pll_t", recorded)); // what the net holds back
+    assertShown("L U y2 R' U' R' x U R2 x' U' R' x B' B B' x' R U x R' U' x' U'", recorded);
+    assertEquals(joinTokens(SolveSolution.joinSplitTurns(tokens(recorded))),
+        joinTokens(SolveSolution.asShown(tokens(recorded), "pll_t",
+            new HashSet<SolveSolution.Token>(), null)));
+  }
+
+  private static String joinTokens(List<SolveSolution.Token> tokens) {
+    StringBuilder sb = new StringBuilder();
+    for (SolveSolution.Token token : tokens) {
+      sb.append(sb.length() == 0 ? "" : " ").append(token.getNotation());
+    }
+    return sb.toString();
   }
 }

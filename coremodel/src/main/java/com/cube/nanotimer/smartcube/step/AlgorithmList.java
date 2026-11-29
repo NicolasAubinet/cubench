@@ -6,23 +6,30 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * One case's algorithms the way both tables hand them out, an F2L pair's and a last layer case's
- * alike: one row per algorithm, most voted first, and the few at the front the case is listed with.
+ * One case's algorithms the way every table hands them out, an F2L pair's, a last layer case's and
+ * a CMLL's alike: one row per spelling, most voted first, and the few at the front the case is
+ * listed with.
  *
- * <p><b>One row per algorithm, not per spelling.</b> A table writes one algorithm several ways: a
- * wide where another row writes a slice, a rotation naming the same faces differently. Its vote then
- * arrives split across its spellings and understates it, so rows that turn the very same face turns
- * are folded first, and each keeps the votes of all its spellings.
+ * <p><b>One row per spelling.</b> A table writes one algorithm several ways: a wide where another
+ * row writes a face, a rotation naming the same faces differently ({@code f R U R' U' f'} is
+ * {@code y2 F U R U' R' F'} turned the other way into the hands). They turn the cube alike but are
+ * not the same to the hands, so each spelling is ranked, recommended and shown by its own votes.
+ *
+ * <p><b>Spellings still make one algorithm.</b> Whether an algorithm is standard is decided on the
+ * votes of all its spellings together, since a vote split across spellings would otherwise
+ * understate it; and an execution, which is face turns and cannot tell spellings apart, is read as
+ * the algorithm, then handed back as the spelling it was turned in.
  *
  * <p><b>A mirror is not folded.</b> Turned with the other hand it is another algorithm to a solver,
- * so it keeps its own row and votes. An execution of a mirror the table has no row for still matches
- * the row it mirrors, which {@link AlgorithmForm#indexOfTurning} sees to.
+ * so it keeps its own rows and votes. An execution of a mirror the table has no row for still
+ * matches the row it mirrors, which {@link AlgorithmForm#indexOfTurning} sees to.
  *
- * <p><b>Listed means holding most of the votes.</b> Rows are taken most voted first until they hold
- * {@link #COVERED_VOTES} percent of the case's votes. A case one algorithm holds 85% of lists that one
- * alone, and a case the world is split many ways on lists every way it is split. Listed is what a
- * case is shown with; every other row stays a choice behind it. A case nobody voted on lists every
- * row, having nothing to rank them by.
+ * <p><b>Listed means holding most of the votes.</b> Spellings are taken most voted first until they
+ * hold {@link #COVERED_VOTES} percent of the case's votes, each of them at least
+ * {@link #SHOWN_SHARE}%. A case one spelling holds 85% of lists that one alone, and a case the
+ * world is split many ways on lists every way it is split; what is left off never outvotes what is
+ * on, and a spelling tied with the last one listed is listed too. A case nobody voted on lists
+ * every row, having nothing to rank them by.
  *
  * <p><b>Standard is stricter than listed, and only judges executions.</b> Filling up to 80% pulls
  * in whatever is next, a 9% algorithm behind a 75% one, and an algorithm one solver in ten turns is
@@ -40,14 +47,31 @@ import java.util.List;
  * each one's predecessor, keeps a long gentle tail (7 5 5 4 3...) from sliding in a step at a time.
  * An execution that is not standard is the one worth pointing out.
  *
+ * <p><b>Slots.</b> The F2L table also counts each slot's votes apart. The sheet is ranked on front
+ * right's, but an algorithm standard in any slot well enough voted to say is standard, so a back
+ * slot's usual insertion is not flagged. A table counting one slot only leaves the others at 0.
+ *
+ * <p><b>An F2L pair's side wides are no evidence.</b> The gyro frame flickers while the cube is
+ * tilted, so a pair's plain {@code R} comes out as {@code l}: on the owner's solves every right
+ * reading of a pair's spelling came from a {@code d} or a slice, every wrong one from an
+ * {@code r}, {@code l}, {@code f} or {@code b}. A pair list reads those as faces and lets a tie go
+ * to the most voted spelling rather than the one shaped exactly like the execution.
+ *
  * <p><b>It cannot say an execution is bad, and must not be made to.</b> The tables hold the
  * algorithms a case is usually taught with, not every algorithm there is, so an execution off the
  * list is one few people turn, not one nobody should.
  */
 final class AlgorithmList {
 
-  /** The share of a case's votes its listed algorithms hold between them, in percent. */
+  /** The share of a case's votes its listed spellings hold between them, in percent. */
   static final int COVERED_VOTES = 80;
+
+  /**
+   * The share of a case's votes a spelling needs to be listed, in percent. A full vote list has a
+   * long tail of spellings a few people voted for, which would otherwise come onto the case's
+   * sheet; they still read as the algorithm they spell.
+   */
+  static final int SHOWN_SHARE = 5;
 
   /** The share of a case's votes that makes an algorithm standard on its own, in percent. */
   static final int STANDARD_SHARE = 25;
@@ -60,87 +84,41 @@ final class AlgorithmList {
   static final int STANDARD_SLOT_VOTES = 15;
 
   /**
-   * How far ahead the most voted algorithm has to be before it is called the recommended one: half
+   * How far ahead the most voted spelling has to be before it is called the recommended one: half
    * again the next one's votes. A case the world is split on has no recommendation to make.
    */
   static final float CLEAR_LEAD = 1.5f;
 
+  /** The four slots a table may count votes for: front right, front left, back left, back right. */
+  private static final int SLOTS = 4;
+
   private final List<Row> rows;
-  private final int listed;
-  /** How many rows at the front are standard; unused per spelling, which keeps standardForms. */
-  private final int standard;
   private final int votes;
   private final AlgorithmForm.Drawn drawn;
   private final List<List<String>> forms = new ArrayList<List<String>>();
-  /** Per spelling only: the rows shown, and the forms an execution is not unusual for. */
   private final List<Row> shown;
+  /** The forms an execution is not unusual for. */
   private final List<List<String>> standardForms;
+  /** Whether r, l, f and b wides read as faces when matching a spelling: a pair list's rule. */
+  private final boolean sideWidesAreFaces;
 
   /**
-   * @param tableRows each {moves, votes, the slot it needs empty or ""}, spelled for the cube held
-   *     the way the case is drawn
+   * @param tableRows each {moves, front-right votes, the slot it needs empty or "", then optionally
+   *     front-left, back-left and back-right votes}, spelled for the cube held the way the case is
+   *     drawn
    */
   AlgorithmList(List<String[]> tableRows, AlgorithmForm.Drawn drawn) {
-    this.drawn = drawn;
-    List<Row> folded = new ArrayList<Row>();
-    List<List<String>> foldedForms = new ArrayList<List<String>>();
-    int total = 0;
-    for (String[] tableRow : tableRows) {
-      int held = Integer.parseInt(tableRow[1]);
-      total += held;
-      Spelling spelling = new Spelling(tableRow[0], tableRow[2].isEmpty() ? null : tableRow[2]);
-      List<String> form = AlgorithmForm.comparable(tableRow[0]);
-      int at = form.isEmpty() ? -1 : foldedForms.indexOf(form);
-      if (at < 0) {
-        folded.add(new Row(spelling, held));
-        foldedForms.add(form);
-      } else {
-        folded.get(at).votes += held;
-        folded.get(at).spellings.add(spelling);
-      }
-    }
-    Collections.sort(folded, new Comparator<Row>() {
-      @Override
-      public int compare(Row one, Row other) {
-        return other.votes - one.votes; // stable, so equal votes keep the table's order
-      }
-    });
-    this.rows = Collections.unmodifiableList(folded);
-    this.votes = total;
-    for (Row row : folded) {
-      row.share = total == 0 ? 0 : Math.round(row.votes * 100f / total);
-      forms.add(AlgorithmForm.comparable(row.getMoves()));
-    }
-    this.listed = listedCount(folded, total);
-    List<Integer> held = new ArrayList<Integer>();
-    for (Row row : folded) {
-      held.add(row.votes);
-    }
-    this.standard = total == 0 ? folded.size() : standardCount(held, total);
-    this.shown = null;
-    this.standardForms = null;
+    this(tableRows, drawn, false);
   }
 
-  /**
-   * One row per spelling, for a table that counts each slot's votes apart (the F2L table). A
-   * spelling is ranked, recommended and shown by its own front-right votes, since two spellings of
-   * one algorithm are not the same to the hands. Spellings still fold into one algorithm for what
-   * an execution is and whether it is unusual: an algorithm is listed when its spellings hold the
-   * front of any one slot's votes, so a back slot's usual insertion is not flagged.
-   *
-   * @param tableRows each {moves, front-right votes, the slot it needs empty or "", front-left,
-   *     back-left and back-right votes}, spelled for the pair going into front right
-   */
-  static AlgorithmList bySpelling(List<String[]> tableRows, AlgorithmForm.Drawn drawn) {
-    return new AlgorithmList(tableRows, drawn, true);
-  }
-
-  private AlgorithmList(List<String[]> tableRows, AlgorithmForm.Drawn drawn, boolean bySpelling) {
+  /** @param sideWidesAreFaces true for an F2L pair's list: see the class comment */
+  AlgorithmList(List<String[]> tableRows, AlgorithmForm.Drawn drawn, boolean sideWidesAreFaces) {
     this.drawn = drawn;
+    this.sideWidesAreFaces = sideWidesAreFaces;
     List<Row> spelled = new ArrayList<Row>();
     int total = 0;
     for (String[] tableRow : tableRows) {
-      Row row = new Row(new Spelling(tableRow[0], tableRow[2].isEmpty() ? null : tableRow[2]),
+      Row row = new Row(tableRow[0], tableRow[2].isEmpty() ? null : tableRow[2],
           Integer.parseInt(tableRow[1]));
       for (int slot = 1; slot < SLOTS; slot++) {
         row.slotVotes[slot] = tableRow.length > slot + 2 ? Integer.parseInt(tableRow[slot + 2]) : 0;
@@ -160,7 +138,7 @@ final class AlgorithmList {
     this.votes = total;
     for (Row row : spelled) {
       row.share = total == 0 ? 0 : Math.round(row.votes * 100f / total);
-      forms.add(AlgorithmForm.comparable(row.getMoves()));
+      forms.add(AlgorithmForm.comparable(row.moves));
     }
     for (int i = 0; i < spelled.size(); i++) {
       for (int j = 0; j < spelled.size(); j++) {
@@ -168,38 +146,32 @@ final class AlgorithmList {
           spelled.get(i).siblings.add(spelled.get(j));
         }
       }
+      Row row = spelled.get(i);
+      row.algorithmShare = total == 0 ? 0 : Math.round(row.algorithmVotes() * 100f / total);
     }
-    List<List<String>> frontRight = listedFolds(spelled, 0, false);
     List<List<String>> standardFolds = new ArrayList<List<String>>();
     for (int slot = 0; slot < SLOTS; slot++) {
-      for (List<String> form : listedFolds(spelled, slot, true)) {
+      for (List<String> form : standardFolds(spelled, slot)) {
         addForm(standardFolds, form);
       }
     }
     List<Row> front = new ArrayList<Row>();
-    for (int i = 0; i < spelled.size(); i++) {
-      Row row = spelled.get(i);
-      // On the votes, not the rounded share: 4.7% is under the cut
-      if (front.isEmpty() || (frontRight.contains(forms.get(i))
-          && row.votes * 100 >= SHOWN_SHARE * total)) {
-        front.add(row);
+    int covered = 0;
+    for (Row row : spelled) {
+      // On the votes, not the rounded share: 4.7% is under the cut. A tie with the last one comes.
+      if (!front.isEmpty() && total > 0) {
+        boolean full = covered * 100 >= COVERED_VOTES * total
+            && row.votes < front.get(front.size() - 1).votes;
+        if (full || row.votes * 100 < SHOWN_SHARE * total) {
+          break;
+        }
       }
+      front.add(row);
+      covered += row.votes;
     }
     this.shown = Collections.unmodifiableList(front);
     this.standardForms = Collections.unmodifiableList(standardFolds);
-    this.listed = front.size();
-    this.standard = 0;
   }
-
-  /**
-   * The share of a case's front-right votes a spelling needs to be shown, in percent. A full vote
-   * list has a long tail of spellings a few people voted for, which a share of the votes would
-   * otherwise bring onto the case's sheet; they still read as the algorithm they spell.
-   */
-  static final int SHOWN_SHARE = 5;
-
-  /** The four slots a table may count votes for: front right, front left, back left, back right. */
-  private static final int SLOTS = 4;
 
   private static boolean addForm(List<List<String>> forms, List<String> form) {
     if (form.isEmpty() || forms.contains(form)) {
@@ -209,10 +181,10 @@ final class AlgorithmList {
   }
 
   /**
-   * The algorithms listed for one slot's votes, their spellings' votes together, or with
-   * {@code standard} the standard ones: none from a back slot too thinly voted to say.
+   * The algorithms standard on one slot's votes, their spellings' votes together: none from a back
+   * slot too thinly voted to say.
    */
-  private List<List<String>> listedFolds(List<Row> spelled, int slot, boolean standard) {
+  private List<List<String>> standardFolds(List<Row> spelled, int slot) {
     final List<List<String>> folds = new ArrayList<List<String>>();
     final List<Integer> held = new ArrayList<Integer>();
     int slotTotal = 0;
@@ -220,7 +192,7 @@ final class AlgorithmList {
       int slotVotes = spelled.get(i).slotVotes[slot];
       slotTotal += slotVotes;
       List<String> form = forms.get(i);
-      if (slotVotes == 0 || form.isEmpty()) {
+      if ((slotVotes == 0 && slot > 0) || form.isEmpty()) {
         continue;
       }
       int at = folds.indexOf(form);
@@ -241,30 +213,19 @@ final class AlgorithmList {
         return held.get(other) - held.get(one);
       }
     });
-    List<List<String>> listedFolds = new ArrayList<List<String>>();
-    if (standard) {
-      if (slot > 0 && slotTotal < STANDARD_SLOT_VOTES) {
-        return listedFolds;
-      }
-      List<Integer> sorted = new ArrayList<Integer>();
-      for (int at : order) {
-        sorted.add(held.get(at));
-      }
-      int count = slotTotal == 0 ? order.size() : standardCount(sorted, slotTotal);
-      for (int i = 0; i < count; i++) {
-        listedFolds.add(folds.get(order.get(i)));
-      }
-      return listedFolds;
+    List<List<String>> standard = new ArrayList<List<String>>();
+    if (slot > 0 && slotTotal < STANDARD_SLOT_VOTES) {
+      return standard;
     }
-    int covered = 0;
+    List<Integer> sorted = new ArrayList<Integer>();
     for (int at : order) {
-      if (covered * 100 >= COVERED_VOTES * slotTotal) {
-        break;
-      }
-      listedFolds.add(folds.get(at));
-      covered += held.get(at);
+      sorted.add(held.get(at));
     }
-    return listedFolds;
+    int count = slotTotal == 0 ? order.size() : standardCount(sorted, slotTotal);
+    for (int i = 0; i < count; i++) {
+      standard.add(folds.get(order.get(i)));
+    }
+    return standard;
   }
 
   /** How many of the votes, most first, are standard: see the class comment. */
@@ -290,40 +251,77 @@ final class AlgorithmList {
     return taken;
   }
 
-  private static int listedCount(List<Row> rows, int votes) {
-    if (votes == 0) {
-      return rows.size();
-    }
-    int held = 0;
-    for (int i = 0; i < rows.size(); i++) {
-      held += rows.get(i).votes;
-      if (held * 100 >= COVERED_VOTES * votes) {
-        return i + 1;
-      }
-    }
-    return rows.size();
-  }
-
-  /** Every algorithm of the case, most voted first. */
   /** The case's front-right votes, every spelling's together. */
   int votes() {
     return votes;
   }
 
+  /** Every spelling of the case, most voted first. */
   List<Row> all() {
     return rows;
   }
 
-  /** The algorithms the case is listed with, most voted first. */
-  List<Row> listed() {
-    return shown != null ? shown : rows.subList(0, listed);
+  /**
+   * One row per algorithm, as its most voted spelling, ordered by the votes of all its spellings
+   * together: see {@link Row#getAlgorithmShare}.
+   */
+  List<Row> folded() {
+    List<Row> folded = new ArrayList<Row>();
+    for (Row row : rows) {
+      if (row.siblings.isEmpty() || row.siblings.get(0) == row) {
+        folded.add(row);
+      }
+    }
+    Collections.sort(folded, new Comparator<Row>() {
+      @Override
+      public int compare(Row one, Row other) {
+        return other.algorithmVotes() - one.algorithmVotes(); // stable
+      }
+    });
+    return Collections.unmodifiableList(folded);
   }
 
-  /** Whether the most voted algorithm is far enough ahead of the next listed one to recommend. */
+  /**
+   * The algorithms most voted first, all their spellings' votes together, until they hold
+   * {@link #COVERED_VOTES}% of the case's votes: the per-algorithm listing, which an algorithm's
+   * halves are read against. Every algorithm for a case nobody voted on.
+   */
+  List<Row> byAlgorithm() {
+    List<Row> folded = folded();
+    int covered = 0;
+    for (int i = 0; i < folded.size(); i++) {
+      covered += folded.get(i).algorithmVotes();
+      if (votes > 0 && covered * 100 >= COVERED_VOTES * votes) {
+        return folded.subList(0, i + 1);
+      }
+    }
+    return folded;
+  }
+
+  /** The spellings the case is shown with, most voted first. */
+  List<Row> listed() {
+    return shown;
+  }
+
+  /**
+   * The spellings left off the case's sheet, by their votes in all four slots: the sheet's own
+   * order is front right's, but past it a spelling voted for only in another slot still ranks.
+   */
+  List<Row> unshown() {
+    List<Row> rest = new ArrayList<Row>(rows);
+    rest.removeAll(shown);
+    Collections.sort(rest, new Comparator<Row>() {
+      @Override
+      public int compare(Row one, Row other) {
+        return (other.votes + other.otherVotes()) - (one.votes + one.otherVotes()); // stable
+      }
+    });
+    return Collections.unmodifiableList(rest);
+  }
+
+  /** Whether the most voted spelling is far enough ahead of the next shown one to recommend. */
   boolean leadIsClear() {
-    List<Row> listed = listed();
-    return listed.size() > 1 && votes > 0
-        && listed.get(0).votes >= listed.get(1).votes * CLEAR_LEAD;
+    return shown.size() > 1 && votes > 0 && shown.get(0).votes >= shown.get(1).votes * CLEAR_LEAD;
   }
 
   /**
@@ -336,58 +334,167 @@ final class AlgorithmList {
   }
 
   /**
-   * The row spelled the way the moves were turned, where one of its spellings was turned that way:
-   * the spelling naming the very faces the execution named first, and otherwise one that is the same
-   * turning from some other grip.
+   * The spelling of the row's algorithm the moves were turned as: the one naming the very faces the
+   * execution named, and otherwise one that is the same turning from some other grip.
    *
-   * <p><b>A row's spellings are not interchangeable to the solver.</b> They are one algorithm and so
-   * one row, but the table writes one of them from the other hand and another from another grip, and
-   * handing back the row's own spelling for either writes a solver's R moves on L. Nothing about the
-   * execution makes that reading wrong, and everything about the solver's hands does.
+   * <p><b>Spellings are not interchangeable to the solver.</b> The table writes one from the other
+   * hand and another from another grip, and handing back the most voted one for either writes a
+   * solver's R moves on L. Nothing about the execution makes that reading wrong, and everything
+   * about the solver's hands does.
    */
   private Row asTurned(Row row, String moves) {
-    if (!row.siblings.isEmpty()) {
-      return asTurnedSibling(row, moves);
-    }
-    if (row.spellings.size() == 1) {
+    if (row.siblings.size() < 2) {
       return row;
     }
     List<String> turned = AlgorithmForm.comparable(moves);
     String key = AlgorithmForm.keyAsDrawn(moves, drawn);
-    Spelling sameFaces = null;
-    Spelling sameTurning = null;
-    for (Spelling spelling : row.spellings) {
-      if (!turned.isEmpty() && turned.equals(AlgorithmForm.comparable(spelling.moves))
-          && (sameFaces == null || rotations(spelling.moves) < rotations(sameFaces.moves))) {
-        sameFaces = spelling;
-      }
-      if (sameTurning == null && key != null
-          && key.equals(AlgorithmForm.keyAsDrawn(spelling.moves, drawn))) {
-        sameTurning = spelling;
-      }
-    }
-    Spelling spelled = sameFaces != null ? sameFaces : sameTurning;
-    return spelled == null ? row : row.spelled(spelled);
-  }
-
-  /** As {@link #asTurned}, where each spelling is its own row with its own votes. */
-  private Row asTurnedSibling(Row row, String moves) {
-    List<String> turned = AlgorithmForm.comparable(moves);
-    String key = AlgorithmForm.keyAsDrawn(moves, drawn);
+    String shape = evidence(row, moves);
+    boolean bothEnds = shape != null && split(row, shape);
     Row sameFaces = null;
     Row sameTurning = null;
     for (Row sibling : row.siblings) {
-      String spelling = sibling.getMoves();
-      if (!turned.isEmpty() && turned.equals(AlgorithmForm.comparable(spelling))
-          && (sameFaces == null || rotations(spelling) < rotations(sameFaces.getMoves()))) {
+      if (!turned.isEmpty() && turned.equals(AlgorithmForm.comparable(sibling.moves))
+          && (sameFaces == null || closer(sibling, sameFaces, shape, bothEnds, true))) {
         sameFaces = sibling;
       }
-      if (sameTurning == null && key != null
-          && key.equals(AlgorithmForm.keyAsDrawn(spelling, drawn))) {
+      if (key != null && key.equals(AlgorithmForm.keyAsDrawn(sibling.moves, drawn))
+          && (sameTurning == null || closer(sibling, sameTurning, shape, bothEnds, false))) {
         sameTurning = sibling;
       }
     }
     return sameFaces != null ? sameFaces : sameTurning != null ? sameTurning : row;
+  }
+
+  /**
+   * Whether one spelling is nearer the execution than the other: shaped exactly like it, then more
+   * of its wides and slices at the same turns, then fewer of them turned as something else, then
+   * (where asked) fewer cube rotations. A wide the execution lacks says nothing: gyros miss some.
+   */
+  private boolean closer(Row one, Row other, String shape, boolean bothEnds,
+      boolean byRotations) {
+    int[] mine = agreement(shape, one.moves, bothEnds);
+    int[] theirs = agreement(shape, other.moves, bothEnds);
+    for (int i = 0; i < mine.length; i++) {
+      if (mine[i] != theirs[i]) {
+        return mine[i] > theirs[i];
+      }
+    }
+    return byRotations && rotations(one.moves) < rotations(other.moves);
+  }
+
+  /**
+   * How near a spelling is the execution, larger nearer: shaped exactly alike, how many of the
+   * execution's wides and slices it turns alike at the same turn, and minus how many it turns as
+   * something else. All 0 for an execution with neither.
+   *
+   * @param bothEnds false to line the turns up only against a spelling of the execution's length,
+   *     true to line them up from either end, for an execution no spelling has the length of
+   */
+  private int[] agreement(String shape, String spelling, boolean bothEnds) {
+    int[] agreement = new int[3];
+    if (shape == null) {
+      return agreement;
+    }
+    String spelled = shape(spelling, sideWidesAreFaces);
+    String[] turns = shape.trim().split(" ");
+    String[] spelledTurns = spelled.trim().split(" ");
+    agreement[0] = !sideWidesAreFaces && shape.equals(spelled) ? 1 : 0;
+    boolean aligned = turns.length == spelledTurns.length;
+    int shift = turns.length - spelledTurns.length;
+    for (int i = 0; i < turns.length; i++) {
+      if (turns[i].isEmpty() || turns[i].charAt(0) == 'f') {
+        continue;
+      }
+      boolean fromStart = (aligned || bothEnds) && i < spelledTurns.length
+          && turns[i].equals(spelledTurns[i]);
+      boolean fromEnd = bothEnds && i - shift >= 0 && i - shift < spelledTurns.length
+          && turns[i].equals(spelledTurns[i - shift]);
+      if (fromStart || fromEnd) {
+        agreement[1]++;
+      } else {
+        agreement[2]--;
+      }
+    }
+    return agreement;
+  }
+
+  /**
+   * Whether the moves kept a wide or slice that says which spelling they were turned in: one at a
+   * turn where a spelling of their algorithm has one too. Faces alone say nothing, and a wide at
+   * any other turn is the gyro's frame flickering, so neither is evidence.
+   */
+  boolean keptWide(String moves) {
+    int at = AlgorithmForm.indexOfTurning(forms, moves, drawn);
+    return at >= 0 && evidence(rows.get(at), moves) != null;
+  }
+
+  /** The execution's shape where it is evidence for one of the row's spellings, or null. */
+  private String evidence(Row row, String moves) {
+    String shape = shape(moves, sideWidesAreFaces);
+    if (!wideOrSlice(shape)) {
+      return null;
+    }
+    boolean bothEnds = split(row, shape);
+    for (Row spelling : spellingsOf(row)) {
+      if (agreement(shape, spelling.moves, bothEnds)[1] > 0) {
+        return shape;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Whether no spelling of the row has as many turns as the execution: the gyro's frame split or
+   * merged one somewhere, so its turns line up with a spelling from one end or the other. Where a
+   * spelling has its length, only that one lines up, or a frame-made wide would credit a spelling
+   * of another length.
+   */
+  private boolean split(Row row, String shape) {
+    int length = shape.trim().split(" ").length;
+    for (Row spelling : spellingsOf(row)) {
+      if (shape(spelling.moves, sideWidesAreFaces).trim().split(" ").length == length) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private static List<Row> spellingsOf(Row row) {
+    return row.siblings.isEmpty() ? Collections.singletonList(row) : row.siblings;
+  }
+
+  private static boolean wideOrSlice(String shape) {
+    return shape.indexOf('w') >= 0 || shape.indexOf('s') >= 0;
+  }
+
+  /**
+   * Which turns are wides, slices or faces, in order, with their amounts: the rotations left out
+   * and the last layer's turns taken off both ends, where an execution's alignment sits.
+   */
+  static String shape(String moves, boolean sideWidesAreFaces) {
+    List<String> turns = new ArrayList<String>();
+    for (String token : moves.trim().split("\\s+")) {
+      if (!token.isEmpty() && "xyz".indexOf(token.charAt(0)) < 0) {
+        turns.add(token);
+      }
+    }
+    int from = 0;
+    int to = turns.size();
+    while (from < to && turns.get(from).charAt(0) == 'U') {
+      from++;
+    }
+    while (to > from && turns.get(to - 1).charAt(0) == 'U') {
+      to--;
+    }
+    StringBuilder shape = new StringBuilder();
+    for (String turn : turns.subList(from, to)) {
+      char layer = turn.charAt(0);
+      boolean wide = (Character.isLowerCase(layer) || turn.indexOf('w') > 0)
+          && !(sideWidesAreFaces && "RLFB".indexOf(Character.toUpperCase(layer)) >= 0);
+      shape.append(wide ? 'w' : "MES".indexOf(layer) >= 0 ? 's' : 'f')
+          .append(turn.replaceAll("^[A-Za-z]w?", "")).append(' ');
+    }
+    return shape.toString();
   }
 
   /**
@@ -405,98 +512,98 @@ final class AlgorithmList {
   }
 
   /**
-   * Whether an execution is not standard, and how long it is beside the shortest listed algorithm.
+   * Whether an execution is not standard, and how long it is beside the shortest shown algorithm.
    * Notation nothing can read is not off the list, it is unknown.
    */
   AlgorithmExecution read(String moves) {
     if (moves == null || AlgorithmForm.key(moves) == null) {
       return new AlgorithmExecution(false, 0, 0);
     }
-    if (standardForms != null) {
-      boolean unusual = !rows.isEmpty()
-          && AlgorithmForm.indexOfTurning(standardForms, moves, drawn) < 0;
-      return new AlgorithmExecution(unusual, AlgorithmForm.lengthAsDrawn(moves, drawn), shortest());
-    }
-    int at = AlgorithmForm.indexOfTurning(forms, moves, drawn);
     // The other hand's version of a standard algorithm is standard, even with its own row not.
-    boolean unusual = !rows.isEmpty() && (at < 0 || at >= standard)
-        && AlgorithmForm.indexOfTurning(forms.subList(0, standard), moves, drawn) < 0;
+    boolean unusual = !rows.isEmpty()
+        && AlgorithmForm.indexOfTurning(standardForms, moves, drawn) < 0;
     return new AlgorithmExecution(unusual, AlgorithmForm.lengthAsDrawn(moves, drawn), shortest());
   }
 
   /**
-   * The shortest algorithm shown, which is what a long execution is measured against: not one only
-   * another slot lists, which a few voters can bring in.
+   * The shortest of the algorithms holding {@link #COVERED_VOTES}% of the front-right votes, all
+   * their spellings together, which is what a long execution is measured against: not a rare
+   * spelling the sheet brings in, nor one only another slot lists. An algorithm no spelling of
+   * which holds {@link #SHOWN_SHARE}% does not count.
    */
   private int shortest() {
     int shortest = 0;
-    for (int i = 0; i < rows.size(); i++) {
-      List<String> form = forms.get(i);
-      boolean counted = shown != null ? shown.contains(rows.get(i)) : i < listed;
-      if (counted && !form.isEmpty() && (shortest == 0 || form.size() < shortest)) {
+    int covered = 0;
+    for (Row row : folded()) {
+      if (covered > 0 && covered * 100 >= COVERED_VOTES * votes) {
+        break;
+      }
+      List<String> form = forms.get(rows.indexOf(row));
+      // folded() writes an algorithm as its most voted spelling
+      boolean voted = covered == 0 || row.votes * 100 >= SHOWN_SHARE * votes;
+      if (voted && !form.isEmpty() && (shortest == 0 || form.size() < shortest)) {
         shortest = form.size();
       }
+      covered += row.algorithmVotes();
     }
     return shortest;
   }
 
-  /** One algorithm and every spelling of it the table holds, as the most voted one spells it. */
+  /** One spelling of an algorithm, with its votes. */
   static final class Row {
 
-    private final List<Spelling> spellings = new ArrayList<Spelling>();
-    /** Per spelling only: every row spelling the same algorithm, this one included. */
+    private final String moves;
+    private final String emptySlot;
+    /** Every row spelling the same algorithm, this one included, most voted first. */
     private final List<Row> siblings = new ArrayList<Row>();
     private final int[] slotVotes = new int[SLOTS];
-    private int votes;
+    private final int votes;
     private int share;
+    private int algorithmShare;
 
-    private Row(Spelling spelling, int votes) {
-      this.spellings.add(spelling);
+    private Row(String moves, String emptySlot, int votes) {
+      this.moves = moves;
+      this.emptySlot = emptySlot;
       this.votes = votes;
     }
 
     String getMoves() {
-      return spellings.get(0).moves;
+      return moves;
     }
 
-    /** The share of its case's votes this algorithm holds, in percent. */
+    /** The share of its case's votes this spelling holds, in percent. */
     int getShare() {
       return share;
+    }
+
+    /** The share of its case's votes all spellings of this algorithm hold together, in percent. */
+    int getAlgorithmShare() {
+      return algorithmShare;
     }
 
     int getVotes() {
       return votes;
     }
 
+    private int algorithmVotes() {
+      if (siblings.isEmpty()) {
+        return votes;
+      }
+      int held = 0;
+      for (Row sibling : siblings) {
+        held += sibling.votes;
+      }
+      return held;
+    }
+
     /** The slot ("fl", "br") an F2L algorithm needs empty, or null. */
     String getEmptySlot() {
-      return spellings.get(0).emptySlot;
+      return emptySlot;
     }
 
     /** Its votes in the slots other than front right, for a table that counts them. */
     int otherVotes() {
       return slotVotes[1] + slotVotes[2] + slotVotes[3];
-    }
-
-    /**
-     * The same algorithm written as one of its other spellings: see {@link AlgorithmList#asTurned}.
-     */
-    private Row spelled(Spelling spelling) {
-      Row row = new Row(spelling, votes);
-      row.share = share;
-      return row;
-    }
-  }
-
-  /** One of the ways the table writes an algorithm, with what that way of writing it needs. */
-  private static final class Spelling {
-
-    private final String moves;
-    private final String emptySlot;
-
-    private Spelling(String moves, String emptySlot) {
-      this.moves = moves;
-      this.emptySlot = emptySlot;
     }
   }
 }

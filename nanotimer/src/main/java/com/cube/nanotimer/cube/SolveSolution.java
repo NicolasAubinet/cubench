@@ -2,7 +2,10 @@ package com.cube.nanotimer.cube;
 
 import com.cube.nanotimer.cube.SolveMovesFormat.Move;
 import com.cube.nanotimer.smartcube.model.CubeRotation;
+import com.cube.nanotimer.smartcube.step.AlgorithmForm;
 import com.cube.nanotimer.smartcube.step.AlgorithmSlots;
+import com.cube.nanotimer.smartcube.step.CaseAlgorithms;
+import com.cube.nanotimer.smartcube.step.LastLayerCaseAlgorithms;
 import com.cube.nanotimer.smartcube.step.RouxStepDetector;
 import com.cube.nanotimer.vo.CubeMethod;
 import com.cube.nanotimer.vo.SolveStep;
@@ -975,12 +978,175 @@ public final class SolveSolution {
     private final String notation;
     private Token partner;
 
-    private Token(String notation) {
+    Token(String notation) {
       this.notation = notation;
     }
 
     public String getNotation() {
       return notation;
+    }
+  }
+
+  /**
+   * A group as its row shows it: one that turned one of a last layer case's listed algorithms is
+   * written as that algorithm (see {@link LastLayerCaseAlgorithms#asListedExecution}), any other
+   * with its split turns joined ({@link #joinSplitTurns}). A group with a struck move is never
+   * respelled, since a clean spelling would hide the strike, and nor is one whose spelling turns
+   * another number of times than the row counts (a fumble it hides).
+   *
+   * @param caseCode the case the group was read as, or null for none
+   * @param struck the moves its row strikes out, as {@link #cancelledIn} reads them
+   * @param usual the case's usual spelling, or null: see the spelling's own rule
+   */
+  public static List<Token> asShown(List<Token> group, String caseCode, Set<Token> struck,
+      String usual) {
+    List<Token> joined = joinSplitTurns(group);
+    if (caseCode == null || CaseAlgorithms.isPair(caseCode) || group.isEmpty()) {
+      return joined;
+    }
+    StringBuilder moves = new StringBuilder();
+    for (Token token : group) {
+      if (struck.contains(token)) {
+        return joined;
+      }
+      moves.append(moves.length() == 0 ? "" : " ").append(token.getNotation());
+    }
+    String spelled = LastLayerCaseAlgorithms.asListedExecution(caseCode, moves.toString(),
+        usual);
+    if (spelled == null) {
+      return joined;
+    }
+    List<Token> tokens = new ArrayList<Token>();
+    for (String notation : spelled.split(" ")) {
+      tokens.add(new Token(notation));
+    }
+    return turnsIn(tokens) == turnsIn(joined) ? tokens : joined;
+  }
+
+  /**
+   * A group with each turn the gyro frame split written once, on the letter it started on, and the
+   * rotations that came inside it after it: {@code R z D} is {@code R2 z}, {@code l' R'} is
+   * {@code R2 x} (a wide's own rotation written out, its letter no longer fitting the turn).
+   *
+   * <p>A split turn is two quarter turns of one outer face in one direction, read in a fixed frame,
+   * with only rotations between them or one of them a wide. The same letter twice with nothing
+   * between is not one: the recording kept those apart, so they were turned apart. Nor is a move
+   * beside its own inverse, which the row strikes out with it, nor a slice. The group itself where
+   * nothing was split.
+   */
+  public static List<Token> joinSplitTurns(List<Token> group) {
+    int[][] turns = outerTurns(group);
+    if (turns == null) {
+      return group;
+    }
+    List<Token> shown = new ArrayList<Token>(group.size());
+    boolean joined = false;
+    for (int i = 0; i < group.size(); i++) {
+      int next = i + 1;
+      while (next < group.size() && SolveMovesFormat.isRotation(group.get(next).getNotation())) {
+        next++;
+      }
+      if (next == group.size() || !splitTurn(group, turns, i, next)) {
+        shown.add(group.get(i));
+        continue;
+      }
+      joined = true;
+      shown.add(new Token(written(faceOf(group.get(i).getNotation()), 2 * turns[i][1])));
+      for (int k = i; k <= next; k++) {
+        String notation = group.get(k).getNotation();
+        if (SolveMovesFormat.isRotation(notation)) {
+          shown.add(group.get(k));
+        } else if (isWide(notation)) {
+          shown.add(new Token(rotationOf(notation)));
+        }
+      }
+      i = next;
+    }
+    return joined ? shown : group;
+  }
+
+  /** Whether moves {@code i} and {@code j}, only rotations between them, are one turn split in two. */
+  private static boolean splitTurn(List<Token> group, int[][] turns, int i, int j) {
+    return turns[i] != null && turns[j] != null && turns[i][0] == turns[j][0]
+        && Math.abs(turns[i][1]) == 1 && turns[i][1] == turns[j][1]
+        && (j > i + 1
+            || group.get(i).getNotation().charAt(0) != group.get(j).getNotation().charAt(0))
+        && !besideItsInverse(group, i) && !besideItsInverse(group, j);
+  }
+
+  private static boolean besideItsInverse(List<Token> group, int i) {
+    String notation = group.get(i).getNotation();
+    return i > 0 && inverts(group.get(i - 1).getNotation(), notation)
+        || i + 1 < group.size() && inverts(notation, group.get(i + 1).getNotation());
+  }
+
+  /** The moves that turn something: rotations never count, since they solve nothing. */
+  private static int turnsIn(List<Token> group) {
+    int turns = 0;
+    for (Token token : group) {
+      turns += SolveMovesFormat.isRotation(token.getNotation()) ? 0 : 1;
+    }
+    return turns;
+  }
+
+  private static final String FACES = "URFDLB";
+
+  // Each move's one outer face (index in FACES) and quarters, read in the first move's frame: null
+  // for a rotation or a slice, and null for the whole group where a move cannot be read.
+  private static int[][] outerTurns(List<Token> group) {
+    List<String> pieces = new ArrayList<String>();
+    List<Integer> owners = new ArrayList<Integer>();
+    for (int i = 0; i < group.size(); i++) {
+      for (String piece : group.get(i).getNotation().split(" ")) { // "x y" is one token
+        pieces.add(piece);
+        owners.add(i);
+      }
+    }
+    List<List<String>> perPiece;
+    try {
+      perPiece = AlgorithmForm.perToken(pieces.toArray(new String[0]));
+    } catch (IllegalArgumentException e) {
+      return null;
+    }
+    int[][] turns = new int[group.size()][];
+    for (int p = 0; p < perPiece.size(); p++) {
+      int owner = owners.get(p);
+      if (perPiece.get(p).size() == 1
+          && !SolveMovesFormat.isRotation(group.get(owner).getNotation())) {
+        String turn = perPiece.get(p).get(0);
+        turns[owner] = new int[] {FACES.indexOf(turn.charAt(0)), quartersOf(turn)};
+      }
+    }
+    return turns;
+  }
+
+  private static boolean isWide(String notation) {
+    return Character.isLowerCase(notation.charAt(0)) && !SolveMovesFormat.isRotation(notation);
+  }
+
+  /** The face a move turns, as the solver names it: a wide turns the outer face opposite its own. */
+  private static char faceOf(String notation) {
+    char letter = notation.charAt(0);
+    return isWide(notation) ? FACES.charAt((FACES.indexOf(Character.toUpperCase(letter)) + 3) % 6)
+        : letter;
+  }
+
+  /** The rotation a wide carries besides its outer turn: {@code r} is {@code L x}. */
+  private static String rotationOf(String wide) {
+    int at = "rludfb".indexOf(wide.charAt(0));
+    return written("xxyyzz".charAt(at), (at % 2 == 0 ? 1 : -1) * quartersOf(wide));
+  }
+
+  private static int quartersOf(String notation) {
+    int quarters = notation.indexOf('2') >= 0 ? 2 : 1;
+    return notation.indexOf('\'') >= 0 ? -quarters : quarters;
+  }
+
+  private static String written(char letter, int quarters) {
+    switch ((quarters % 4 + 4) % 4) {
+      case 2: return letter + "2";
+      case 3: return letter + "'";
+      default: return String.valueOf(letter);
     }
   }
 
@@ -1120,15 +1286,9 @@ public final class SolveSolution {
       return count;
     }
 
-    /** Rotations are shown but never counted: turning the whole cube solves nothing. */
-    private static int countGroup(List<Token> group) {
-      int count = 0;
-      for (Token token : group) {
-        if (!SolveMovesFormat.isRotation(token.getNotation())) {
-          count++;
-        }
-      }
-      return count;
+    /** As many moves as its row shows: a turn the gyro frame split counts once. */
+    static int countGroup(List<Token> group) {
+      return turnsIn(joinSplitTurns(group));
     }
 
     private static String join(List<Token> group) {
@@ -1150,6 +1310,11 @@ public final class SolveSolution {
     /** The moves of one part, by its position in the step — empty for a part built with none. */
     public String getPartMoves(int part) {
       return part < groups.size() ? join(groups.get(part)) : "";
+    }
+
+    /** {@link #getPartMoves} as its row shows it, with the turns the gyro frame split joined. */
+    public String getShownPartMoves(int part) {
+      return part < groups.size() ? join(joinSplitTurns(groups.get(part))) : "";
     }
 
     public int getIndex() {
@@ -1197,6 +1362,15 @@ public final class SolveSolution {
 
     /** The parts joined for display, separated so the slot and look boundaries stay readable. */
     public String getMoves() {
+      return movesOf(false);
+    }
+
+    /** {@link #getMoves} as its row shows it, with the turns the gyro frame split joined. */
+    public String getShownMoves() {
+      return movesOf(true);
+    }
+
+    private String movesOf(boolean shown) {
       StringBuilder sb = new StringBuilder();
       for (List<Token> group : groups) {
         if (group.isEmpty()) { // a part built with no move of its own would show as a stray separator
@@ -1205,7 +1379,7 @@ public final class SolveSolution {
         if (sb.length() > 0) {
           sb.append(GROUP_SEPARATOR);
         }
-        sb.append(join(group));
+        sb.append(join(shown ? joinSplitTurns(group) : group));
       }
       return sb.toString();
     }
