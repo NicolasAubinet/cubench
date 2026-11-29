@@ -425,11 +425,8 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
    * they use, none where most took two looks or all differ. The marks arrive when it is done.
    */
   private void readExecution() {
-    // A last layer case by its own step alone: a solve turning its algorithm as a look of another
-    // case is no answer to it. A few spare, for a solve stopped inside the case.
-    List<String> codes = CaseAlgorithms.isPair(caseCode) ? CaseExecutions.codesFor(caseCode)
-        : Collections.singletonList(caseCode);
-    App.INSTANCE.getService().getCaseSolves(codes, CaseExecutions.RECENT + 2,
+    // A few spare, for a solve stopped inside the case.
+    App.INSTANCE.getService().getCaseSolves(solveCodes(), CaseExecutions.RECENT + 2,
         new DataCallback<List<SolveTime>>() {
           @Override
           public void onData(List<SolveTime> solves) {
@@ -498,6 +495,7 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
       emptyCard(solveCard, R.string.case_sheet_in_solves);
       solveCard.setOnClickListener(null);
       solveCard.setClickable(false);
+      openableIfMet(solveCard);
     }
     if (drills != null) {
       fillCard(drillCard, R.string.case_sheet_in_drills, drills.getCount(), drills.getMeanMs(),
@@ -569,6 +567,28 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
     intent.putExtra(DrillCaseStatsActivity.EXTRA_CASE, caseCode);
     intent.putExtra(DrillCaseStatsActivity.EXTRA_WINDOW, DrillStatsWindow.ALL.name());
     startActivity(intent);
+  }
+
+  /** A last layer case by its own step alone: turned as a look of another case is no answer. */
+  private List<String> solveCodes() {
+    return CaseAlgorithms.isPair(caseCode) ? CaseExecutions.codesFor(caseCode)
+        : Collections.singletonList(caseCode);
+  }
+
+  /** An untimed case still opens its solves where it came up, all two-looked or stopped, say. */
+  private void openableIfMet(final View card) {
+    if (CaseAlgorithms.slotOf(caseCode) != null) {
+      return;
+    }
+    App.INSTANCE.getService().getCaseSolves(solveCodes(), 1,
+        new DataCallback<List<SolveTime>>() {
+          @Override
+          public void onData(List<SolveTime> solves) {
+            if (solves != null && !solves.isEmpty()) {
+              onUi(() -> card.setOnClickListener(v -> openSolves()));
+            }
+          }
+        });
   }
 
   /** The solves the In solves card is the mean of, over every solve type. */
