@@ -15,6 +15,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -964,10 +965,11 @@ public final class SolveSolution {
       String notation = moves.get(i).getNotation();
       boolean isDouble = i + 1 < moves.size() && moves.get(i + 1).getNotation().equals(notation)
           && notation.indexOf(' ') < 0; // "y z2" twice is not a half turn of anything
-      tokens.add(new Token(isDouble ? notation.substring(0, 1) + "2" : notation));
       if (isDouble) {
         i++;
       }
+      tokens.add(new Token(isDouble ? notation.substring(0, 1) + "2" : notation,
+          moves.get(i).getOffsetMs()));
     }
     return tokens;
   }
@@ -976,14 +978,21 @@ public final class SolveSolution {
   public static final class Token {
 
     private final String notation;
+    private final long atMs;
     private Token partner;
 
-    Token(String notation) {
+    Token(String notation, long atMs) {
       this.notation = notation;
+      this.atMs = atMs;
     }
 
     public String getNotation() {
       return notation;
+    }
+
+    /** When its last turn ended, in ms since the solve started: when a replay has it done. */
+    public long getAtMs() {
+      return atMs;
     }
   }
 
@@ -1016,11 +1025,34 @@ public final class SolveSolution {
     if (spelled == null) {
       return joined;
     }
-    List<Token> tokens = new ArrayList<Token>();
-    for (String notation : spelled.split(" ")) {
-      tokens.add(new Token(notation));
+    List<String> notations = Arrays.asList(spelled.split(" "));
+    if (turnsInNotations(notations) != turnsIn(joined)) {
+      return joined;
     }
-    return turnsIn(tokens) == turnsIn(joined) ? tokens : joined;
+    return timedLike(notations, joined);
+  }
+
+  /**
+   * A step's groups as its rows show them ({@link #asShown}), each read as the case of its part, or
+   * of the step for a step without parts. Struck moves are read off the whole step, so the step's
+   * row and a part's row spell a group the same way.
+   *
+   * @param usual each last layer case's usual spelling by case code; missing or empty for none
+   */
+  public static List<List<Token>> asShownGroups(SolveStep step, List<List<Token>> groups,
+      Map<String, String> usual) {
+    Set<Token> struck = cancelledIn(groups);
+    List<SolveStep> parts = step.getSubSteps();
+    List<List<Token>> shown = new ArrayList<List<Token>>();
+    for (int k = 0; k < groups.size(); k++) {
+      String caseCode = parts.isEmpty()
+          ? (k == 0 ? CaseExecutions.caseOfStep(step.getName()) : null)
+          : k < parts.size() ? CaseExecutions.caseOfPart(parts.get(k).getName()) : null;
+      String spelling = caseCode == null ? null : usual.get(caseCode);
+      shown.add(asShown(groups.get(k), caseCode, struck,
+          spelling == null || spelling.isEmpty() ? null : spelling));
+    }
+    return shown;
   }
 
   /**
@@ -1051,13 +1083,14 @@ public final class SolveSolution {
         continue;
       }
       joined = true;
-      shown.add(new Token(written(faceOf(group.get(i).getNotation()), 2 * turns[i][1])));
+      long atMs = group.get(next).getAtMs();
+      shown.add(new Token(written(faceOf(group.get(i).getNotation()), 2 * turns[i][1]), atMs));
       for (int k = i; k <= next; k++) {
         String notation = group.get(k).getNotation();
         if (SolveMovesFormat.isRotation(notation)) {
           shown.add(group.get(k));
         } else if (isWide(notation)) {
-          shown.add(new Token(rotationOf(notation)));
+          shown.add(new Token(rotationOf(notation), atMs));
         }
       }
       i = next;
@@ -1078,6 +1111,36 @@ public final class SolveSolution {
     String notation = group.get(i).getNotation();
     return i > 0 && inverts(group.get(i - 1).getNotation(), notation)
         || i + 1 < group.size() && inverts(notation, group.get(i + 1).getNotation());
+  }
+
+  /**
+   * A respelling timed by the turns it stands for: its n-th turn ends when the n-th turned did, and
+   * a rotation goes with the turn before it (the first turn, ahead of any).
+   */
+  private static List<Token> timedLike(List<String> notations, List<Token> turned) {
+    List<Long> turnMs = new ArrayList<Long>();
+    for (Token token : turned) {
+      if (!SolveMovesFormat.isRotation(token.getNotation())) {
+        turnMs.add(token.getAtMs());
+      }
+    }
+    List<Token> tokens = new ArrayList<Token>(notations.size());
+    int turn = 0;
+    for (String notation : notations) {
+      boolean rotation = SolveMovesFormat.isRotation(notation);
+      long atMs = turnMs.isEmpty() ? 0
+          : rotation ? turnMs.get(Math.max(0, turn - 1)) : turnMs.get(turn++);
+      tokens.add(new Token(notation, atMs));
+    }
+    return tokens;
+  }
+
+  private static int turnsInNotations(List<String> notations) {
+    int turns = 0;
+    for (String notation : notations) {
+      turns += SolveMovesFormat.isRotation(notation) ? 0 : 1;
+    }
+    return turns;
   }
 
   /** The moves that turn something: rotations never count, since they solve nothing. */

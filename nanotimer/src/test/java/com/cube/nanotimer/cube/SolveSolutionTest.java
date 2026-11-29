@@ -774,7 +774,7 @@ public class SolveSolutionTest {
   private static List<SolveSolution.Token> tokens(String moves) {
     List<SolveSolution.Token> tokens = new ArrayList<SolveSolution.Token>();
     for (String notation : moves.split(" ")) {
-      tokens.add(new SolveSolution.Token(notation));
+      tokens.add(new SolveSolution.Token(notation, 0));
     }
     return tokens;
   }

@@ -20,7 +20,7 @@ import android.widget.ImageButton;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
-import androidx.appcompat.widget.SwitchCompat;
+import androidx.core.content.ContextCompat;
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewClientCompat;
 
@@ -30,20 +30,28 @@ import com.cube.nanotimer.R;
 import com.cube.nanotimer.cube.GyroTrackFormat;
 import com.cube.nanotimer.cube.SolveMovesFormat;
 import com.cube.nanotimer.cube.SolveSolution;
+import com.cube.nanotimer.cube.SolveTranscript;
 import com.cube.nanotimer.gui.widget.NanoTimerDialogFragment;
 import com.cube.nanotimer.services.db.DataCallback;
 import com.cube.nanotimer.smartcube.model.CubeOrientation;
 import com.cube.nanotimer.smartcube.model.CubeRotation;
 import com.cube.nanotimer.util.FormatterService;
+import com.cube.nanotimer.util.helper.Utils;
+import com.cube.nanotimer.util.view.BreakdownLabels;
+import com.cube.nanotimer.util.view.ReplayMovesStrip;
 import com.cube.nanotimer.util.view.SolveStepBarView;
+import com.cube.nanotimer.util.view.SolveStepBars;
 import com.cube.nanotimer.util.view.ViewSegments;
+import com.cube.nanotimer.vo.CubeMethod;
 import com.cube.nanotimer.vo.SolveStep;
 
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 
 /**
@@ -66,6 +74,10 @@ import java.util.List;
  * reported, in its own frame, under the physical pose. Taking the reconstruction's frame back out
  * of the pose was right on a paused frame but shook in playback, since the player draws its pieces
  * a few frames after the pose is set and every rotation came out of step.</p>
+ *
+ * <p>Under the cube, the reconstruction is followed move by move ({@link ReplayMovesStrip}), read
+ * the way the solve sheet's breakdown reads it ({@link Transcript}). It goes by the solve's clock
+ * rather than by counting moves, so it keeps step whichever stream the cube is playing.</p>
  */
 public class SolveReplayDialog extends NanoTimerDialogFragment {
 
@@ -77,6 +89,7 @@ public class SolveReplayDialog extends NanoTimerDialogFragment {
   private static final String ARG_SOLVE_ID = "solveId";
   private static final String ARG_BLIND = "blind";
   private static final String ARG_PAUSES = "pauses";
+  private static final String ARG_TRANSCRIPT = "transcript";
 
   private static final String BASE_URL =
       "https://appassets.androidplatform.net/assets/scramble/replay.html";
@@ -102,8 +115,8 @@ public class SolveReplayDialog extends NanoTimerDialogFragment {
   private TextView positionLabel;
   private TextView heroTime;
   private final TextView[] speedSegments = new TextView[SPEEDS.length];
-  private View gyroRow;
-  private SwitchCompat gyroSwitch;
+  private TextView gyroChip;
+  private ReplayMovesStrip strip;
   private View controlsRow;
   private TextView fallbackView;
   private String fallbackText;
@@ -150,10 +163,11 @@ public class SolveReplayDialog extends NanoTimerDialogFragment {
    * @param solveId   the solve's id, which the gyro track is fetched by. The track is not carried
    *                  in with the solve: it is kilobytes, and only a replay ever wants it.
    * @param blind     whether the solve type is blind, which plays the cube without any rotation.
+   * @param transcript what the breakdown was read with, for the moves strip; null for none.
    */
   public static SolveReplayDialog newInstance(String puzzleId, String scramble, String moves,
       long timedMs, ArrayList<SolveStep> steps, ArrayList<long[]> pauses, int solveId,
-      boolean blind) {
+      boolean blind, Transcript transcript) {
     SolveReplayDialog frag = new SolveReplayDialog();
     Bundle args = new Bundle();
     args.putString(ARG_PUZZLE, puzzleId);
@@ -164,6 +178,7 @@ public class SolveReplayDialog extends NanoTimerDialogFragment {
     args.putSerializable(ARG_PAUSES, pauses);
     args.putInt(ARG_SOLVE_ID, solveId);
     args.putBoolean(ARG_BLIND, blind);
+    args.putSerializable(ARG_TRANSCRIPT, transcript);
     frag.setArguments(args);
     return frag;
   }
@@ -183,8 +198,8 @@ public class SolveReplayDialog extends NanoTimerDialogFragment {
     for (int i = 0; i < SPEEDS.length; i++) {
       speedSegments[i] = view.findViewById(SPEED_IDS[i]);
     }
-    gyroRow = view.findViewById(R.id.rowReplayGyro);
-    gyroSwitch = view.findViewById(R.id.swReplayGyro);
+    gyroChip = view.findViewById(R.id.tvDrillGyro);
+    strip = view.findViewById(R.id.replayStrip);
     controlsRow = view.findViewById(R.id.replayControls);
     fallbackView = view.findViewById(R.id.tvReplayFallback);
     bar = view.findViewById(R.id.replayBar);
@@ -288,6 +303,70 @@ public class SolveReplayDialog extends NanoTimerDialogFragment {
     updateBar(0);
   }
 
+  /**
+   * The reconstruction under the cube, line by line as the breakdown has it: each part of a step
+   * that has parts, each step otherwise, named and coloured the same way.
+   */
+  @SuppressWarnings("unchecked")
+  private void setUpStrip() {
+    ArrayList<SolveStep> steps = (ArrayList<SolveStep>) getArguments().getSerializable(ARG_STEPS);
+    Transcript transcript = (Transcript) getArguments().getSerializable(ARG_TRANSCRIPT);
+    if (steps == null || steps.isEmpty() || transcript == null) {
+      return;
+    }
+    List<SolveTranscript.Line> lines = SolveTranscript.of(
+        SolveSolution.from(transcript.moves, steps, transcript.method), steps, transcript.usual);
+    if (lines.isEmpty()) {
+      return;
+    }
+    TypedArray palette = getResources().obtainTypedArray(R.array.solve_step_colors);
+    int[] colors = new int[palette.length()];
+    for (int i = 0; i < colors.length; i++) {
+      colors[i] = palette.getColor(i, 0);
+    }
+    palette.recycle();
+    int[] slots = SolveStepBars.colorSlots(steps);
+    int[][] positions = Utils.getSmartCubeSubStepPositions(steps);
+    int tailColor = ContextCompat.getColor(getActivity(), R.color.gray600);
+    List<CharSequence> labels = new ArrayList<CharSequence>();
+    int[] dots = new int[lines.size()];
+    for (int i = 0; i < lines.size(); i++) {
+      SolveTranscript.Line line = lines.get(i);
+      int index = line.getStepIndex();
+      SolveStep step = steps.get(index);
+      labels.add(lineLabel(step, index, line.getPartIndex(), positions, transcript.userSteps));
+      dots[i] = Utils.isTailSegment(step.getName()) ? tailColor : colors[slots[index] % colors.length];
+    }
+    strip.setLines(lines, labels, dots);
+    strip.setVisibility(View.VISIBLE);
+    updateStrip(0);
+  }
+
+  /** A part by its own name and slot colours; a whole step by its name, and its case if it has one. */
+  private CharSequence lineLabel(SolveStep step, int index, int part, int[][] positions,
+      String[] userSteps) {
+    if (part >= 0) {
+      String code = step.getSubSteps().get(part).getName();
+      return BreakdownLabels.withSlotColors(getActivity(), code,
+          Utils.toSmartCubeStepLocalizedName(getActivity(), code, positions[index][part]));
+    }
+    String name = BreakdownLabels.stepName(getActivity(), step, index, userSteps);
+    if (userSteps != null || !step.getSubSteps().isEmpty()) {
+      return name;
+    }
+    String stoppedIn = Utils.toSmartCubeStoppedInCode(step);
+    String caseName = Utils.toSmartCubeCaseName(getActivity(),
+        stoppedIn != null ? stoppedIn : step.getName());
+    return caseName == null ? name : name + " " + caseName;
+  }
+
+  private void updateStrip(long positionMs) {
+    if (strip != null && strip.getVisibility() == View.VISIBLE) {
+      // The page's clock starts at the first turn, and reads 0 until that turn has landed.
+      strip.setPosition(positionMs > 0 ? startOffsetMs + positionMs : startOffsetMs - 1);
+    }
+  }
+
   private void updateBar(long positionMs) {
     if (bar != null && barTotalMs > 0) {
       bar.setPlayhead((startOffsetMs + positionMs) / (float) barTotalMs);
@@ -296,6 +375,7 @@ public class SolveReplayDialog extends NanoTimerDialogFragment {
 
   private void setUpControls() {
     setUpBar();
+    setUpStrip();
     gyroShown = Options.INSTANCE.isReplayShowGyro();
     updateTransport(false);
     updateSpeed();
@@ -320,9 +400,8 @@ public class SolveReplayDialog extends NanoTimerDialogFragment {
         }
       });
     }
-    // The whole row is the target, and the switch itself is not clickable — the solve type
-    // dialog's idiom, so a tap anywhere on the row reads the same way there as here.
-    gyroRow.setOnClickListener(new View.OnClickListener() {
+    gyroChip.setContentDescription(getString(R.string.replay_gyro_summary));
+    gyroChip.setOnClickListener(new View.OnClickListener() {
       @Override
       public void onClick(View v) {
         gyroShown = !gyroShown;
@@ -362,7 +441,7 @@ public class SolveReplayDialog extends NanoTimerDialogFragment {
   }
 
   private void showGyroTrack(String track) {
-    if (webView == null || gyroRow == null) {
+    if (webView == null || gyroChip == null) {
       return; // the dialog went away while the track was being read
     }
     // The physical pose: shown, it goes with the raw moves, which make no rotation of their own.
@@ -390,13 +469,13 @@ public class SolveReplayDialog extends NanoTimerDialogFragment {
   }
 
   private void sendGyroTrack() {
-    if (!pageReady || pendingGyroJs == null || gyroRow == null) {
+    if (!pageReady || pendingGyroJs == null || gyroChip == null) {
       return;
     }
     evaluate(pendingGyroJs);
     pendingGyroJs = null;
     evaluate("window.ntReplayGyroShow(" + gyroShown + ");"); // the page starts square; keep it in step
-    gyroRow.setVisibility(View.VISIBLE);
+    gyroChip.setVisibility(View.VISIBLE);
     updateGyro();
   }
 
@@ -548,8 +627,28 @@ public class SolveReplayDialog extends NanoTimerDialogFragment {
   }
 
   private void updateGyro() {
-    if (gyroSwitch != null) {
-      gyroSwitch.setChecked(gyroShown);
+    if (gyroChip != null) {
+      gyroChip.setSelected(gyroShown);
+    }
+  }
+
+  /**
+   * What the solve sheet read its breakdown with: the stream, the method and the names of the solve
+   * type's own steps (null for a method's), and each last layer case's usual spelling.
+   */
+  public static final class Transcript implements Serializable {
+
+    private final String moves;
+    private final CubeMethod method;
+    private final String[] userSteps;
+    private final HashMap<String, String> usual;
+
+    public Transcript(String moves, CubeMethod method, String[] userSteps,
+        HashMap<String, String> usual) {
+      this.moves = moves;
+      this.method = method;
+      this.userSteps = userSteps;
+      this.usual = usual;
     }
   }
 
@@ -582,6 +681,7 @@ public class SolveReplayDialog extends NanoTimerDialogFragment {
         public void run() {
           updatePosition(ms);
           updateBar(ms);
+          updateStrip(ms);
           updateTransport(isPlaying);
         }
       });
@@ -605,6 +705,9 @@ public class SolveReplayDialog extends NanoTimerDialogFragment {
     }
     if (bar != null) {
       bar.setVisibility(View.GONE); // a late error leaves it seekable over a dead page otherwise
+    }
+    if (strip != null) {
+      strip.setVisibility(View.GONE);
     }
     if (fallbackView == null) {
       return; // a load error arriving after the dialog was torn down
@@ -654,8 +757,8 @@ public class SolveReplayDialog extends NanoTimerDialogFragment {
     playButton = null;
     positionLabel = null;
     heroTime = null;
-    gyroRow = null;
-    gyroSwitch = null;
+    gyroChip = null;
+    strip = null;
     controlsRow = null;
     fallbackView = null;
     bar = null;

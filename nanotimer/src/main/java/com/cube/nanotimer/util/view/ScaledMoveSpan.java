@@ -10,7 +10,7 @@ import android.text.style.ReplacementSpan;
  * and colour are mutable and read at draw time, so an animator can tween them and just
  * {@code invalidate()} the view, with no relayout and no {@code setText}.
  */
-public class ScaledMoveSpan extends ReplacementSpan {
+public class ScaledMoveSpan extends ReplacementSpan implements TintableSpan {
 
   private float scale;
   private int color;
@@ -27,6 +27,7 @@ public class ScaledMoveSpan extends ReplacementSpan {
     this.scale = scale;
   }
 
+  @Override
   public void setColor(int color) {
     this.color = color;
   }

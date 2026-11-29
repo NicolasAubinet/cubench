@@ -13,7 +13,7 @@ import androidx.annotation.NonNull;
  * bar landed exactly where the letter would have had one. This one leans, so it crosses at an
  * angle no letter has and reads as a mark laid over the token rather than part of it.
  */
-public class CancelledMoveSpan extends ReplacementSpan {
+public class CancelledMoveSpan extends ReplacementSpan implements TintableSpan {
 
   /** Of the text size. Skia's own strikethrough is about a twelfth of it. */
   private static final float THICKNESS_RATIO = 0.055f;
@@ -26,9 +26,14 @@ public class CancelledMoveSpan extends ReplacementSpan {
 
   private static final int LINE_ALPHA = 0xB4;
 
-  private final int color;
+  private int color;
 
   public CancelledMoveSpan(int color) {
+    this.color = color;
+  }
+
+  @Override
+  public void setColor(int color) {
     this.color = color;
   }
 
