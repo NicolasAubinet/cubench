@@ -82,4 +82,16 @@ public class SolveTranscriptTest {
     assertEquals("R2", joined.get(0).getNotation());
     assertEquals(200, joined.get(0).getAtMs());
   }
+
+  @Test
+  public void aRotationIsDoneWithTheTurnBeforeIt() {
+    List<SolveTranscript.Line> lines =
+        transcript("y@100 R@300 U@500 y@700 F@900", Arrays.asList(step("cross", 0, 1000)));
+
+    SolveTranscript.Line line = lines.get(0);
+    assertEquals(5, line.getTokens().size());
+    assertEquals(1, line.doneAt(0)); // a leading grip is done before its turn starts
+    assertEquals(4, line.doneAt(500)); // the grip after U goes with it, so F is current
+    assertEquals(5, line.doneAt(900));
+  }
 }

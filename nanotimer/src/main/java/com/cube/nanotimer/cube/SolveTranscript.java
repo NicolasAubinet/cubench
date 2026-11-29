@@ -13,6 +13,10 @@ import java.util.Map;
  * <p>A line takes over where its step or part window starts, which is right after the last move of
  * the line before: the pause spent recognising a case is spent on that case's line, its first move
  * waiting. A group no move landed in has no line.
+ *
+ * <p>A rotation is done with the turn before it, as on the timer's scramble follow, and one leading
+ * a line is done from the start: stamped with the turn after it, it would hold the highlight through
+ * the regrip and that turn would never light up.
  */
 public final class SolveTranscript {
 
@@ -26,12 +30,22 @@ public final class SolveTranscript {
     private final int partIndex;
     private final long startMs;
     private final List<SolveSolution.Token> tokens;
+    private final long[] doneMs;
 
     Line(int stepIndex, int partIndex, long startMs, List<SolveSolution.Token> tokens) {
       this.stepIndex = stepIndex;
       this.partIndex = partIndex;
       this.startMs = startMs;
       this.tokens = Collections.unmodifiableList(tokens);
+      doneMs = new long[tokens.size()];
+      long previous = Long.MIN_VALUE;
+      for (int i = 0; i < doneMs.length; i++) {
+        SolveSolution.Token token = tokens.get(i);
+        // Never earlier than the token before, so a respelled or joined turn cannot stall the count.
+        previous = SolveMovesFormat.isRotation(token.getNotation()) ? previous
+            : Math.max(previous, token.getAtMs());
+        doneMs[i] = previous;
+      }
     }
 
     public int getStepIndex() {
@@ -54,7 +68,7 @@ public final class SolveTranscript {
     /** How many of its moves are done at {@code ms}: the run of them whose turn has ended. */
     public int doneAt(long ms) {
       int done = 0;
-      while (done < tokens.size() && tokens.get(done).getAtMs() <= ms) {
+      while (done < doneMs.length && doneMs[done] <= ms) {
         done++;
       }
       return done;
