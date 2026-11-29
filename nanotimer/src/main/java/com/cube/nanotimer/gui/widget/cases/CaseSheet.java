@@ -471,31 +471,45 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
         }
         final DrillCaseStats drills = found;
         if (slotted) { // a pair dealt into a slot is a drill's case, never met in a solve
-          onUi(() -> showFigures(null, drills));
+          onUi(() -> showFigures(null, 0, drills));
           return;
         }
         App.INSTANCE.getService().getCaseSolveStats(caseCode, SOLVE_FIGURES,
             new DataCallback<StepStats>() {
               @Override
               public void onData(final StepStats solves) {
-                onUi(() -> showFigures(solves, drills));
+                App.INSTANCE.getService().getCaseOccurrenceCount(caseCode,
+                    new DataCallback<Integer>() {
+                      @Override
+                      public void onData(final Integer occurrences) {
+                        onUi(() -> showFigures(solves, occurrences, drills));
+                      }
+                    });
               }
             });
       }
     });
   }
 
-  /** Both cards always, an empty one in dashes, so the sheet keeps one layout whatever was timed. */
-  private void showFigures(StepStats solves, DrillCaseStats drills) {
-    measured = solves != null || drills != null;
+  /**
+   * Both cards always, an empty one in dashes, so the sheet keeps one layout whatever was timed.
+   * In solves counts every time the case came up; its figures are the timed ones' alone.
+   */
+  private void showFigures(StepStats solves, int occurrences, DrillCaseStats drills) {
+    measured = solves != null || occurrences > 0 || drills != null;
     View solveCard = root.findViewById(R.id.icCaseSolves);
     View drillCard = root.findViewById(R.id.icCaseDrills);
     if (solves != null) {
       fillCard(solveCard, R.string.case_sheet_in_solves, solves.getCount(), solves.getMeanMs(),
           solves.getMeanRecognitionMs(), solves.getMeanExecutionMs(), solves.getBestMs());
-      solveCard.setOnClickListener(v -> openSolves());
     } else {
       emptyCard(solveCard, R.string.case_sheet_in_solves);
+    }
+    showSource(solveCard, R.string.case_sheet_in_solves, Math.max(occurrences,
+        solves == null ? 0 : solves.getCount()));
+    if (solves != null || occurrences > 0) {
+      solveCard.setOnClickListener(v -> openSolves());
+    } else {
       solveCard.setOnClickListener(null);
       solveCard.setClickable(false);
     }
