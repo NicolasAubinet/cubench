@@ -341,6 +341,16 @@ public class Utils {
         : context.getString(R.string.breakdown_case_chip, capitalized(name));
   }
 
+  /**
+   * {@link #toSmartCubeCaseName} for a row with no width to spare: an OLL or a PLL goes by its bare
+   * name ("Ub", "6"), which the step's name beside it is enough to place.
+   */
+  public static String toSmartCubeShortCaseName(Context context, String code) {
+    String name = caseNameOf(code);
+    return name == null || SKIPPED_CASE.equals(name) || CmllCases.isCase(code)
+        ? toSmartCubeCaseName(context, code) : capitalized(name);
+  }
+
   private static String caseNameOf(String code) {
     if (code == null) {
       return null;

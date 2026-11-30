@@ -355,7 +355,7 @@ public class SolveReplayDialog extends NanoTimerDialogFragment {
       return name;
     }
     String stoppedIn = Utils.toSmartCubeStoppedInCode(step);
-    String caseName = Utils.toSmartCubeCaseName(getActivity(),
+    String caseName = Utils.toSmartCubeShortCaseName(getActivity(),
         stoppedIn != null ? stoppedIn : step.getName());
     return caseName == null ? name : name + " " + caseName;
   }
