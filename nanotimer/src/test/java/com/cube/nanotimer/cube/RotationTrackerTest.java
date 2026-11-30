@@ -173,7 +173,7 @@ public class RotationTrackerTest {
     tracker.onMove(SQUARE, 100);
     tracker.onMove(SQUARE, 200);
     tracker.onMove(SQUARE, 1500); // the swing never came: the wide was a tilt
-    RotationTracker.Rotation wide = new RotationTracker.Rotation("x", 199, 199, true);
+    RotationTracker.Rotation wide = wideX(null);
     assertEquals(Arrays.asList("x@199", "x'@1500"),
         tokens(tracker.getRotations(Arrays.asList(wide))));
   }
@@ -188,8 +188,35 @@ public class RotationTrackerTest {
     tracker.onMove(turnedFrom(SQUARE, aboutCubeR(-32)), 200);
     tracker.onMove(turnedFrom(SQUARE, aboutCubeR(-28)), 240); // the hands give a little back
     tracker.onMove(turnedFrom(SQUARE, aboutCubeR(-80)), 400);
-    RotationTracker.Rotation wide = new RotationTracker.Rotation("x", 199, 199, true);
+    RotationTracker.Rotation wide = wideX(null);
     assertEquals(Arrays.asList("x@199"), tokens(tracker.getRotations(Arrays.asList(wide))));
+  }
+
+  @Test
+  public void aWristRolledAcrossTheTopFaceIsNotAWide() {
+    GyroReference reference = new GyroReference();
+    reference.anchor(SQUARE);
+    RotationTracker tracker = tracking(reference);
+    tracker.onMove(turnedFrom(SQUARE, aboutCubeR(40)), 100);
+    tracker.onMove(SQUARE, 200);
+    tracker.onMove(turnedFrom(SQUARE, aboutCubeR(-40)), 400);
+    tracker.onMove(turnedFrom(SQUARE, aboutCubeR(-20)), 600);
+    assertTrue(tracker.getRotations(Arrays.asList(wideX(turnedFrom(SQUARE, aboutCubeR(-40)))))
+        .isEmpty());
+  }
+
+  /** A real wide can settle short of its new face too, but the moves after it are made there. */
+  @Test
+  public void aWideSettlingShortIsKeptWhereTheNextMovesStandInIt() {
+    GyroReference reference = new GyroReference();
+    reference.anchor(SQUARE);
+    RotationTracker tracker = tracking(reference);
+    tracker.onMove(SQUARE, 100);
+    tracker.onMove(SQUARE, 200);
+    tracker.onMove(turnedFrom(SQUARE, aboutCubeR(-70)), 450);
+    tracker.onMove(turnedFrom(SQUARE, aboutCubeR(-85)), 600);
+    assertEquals(Arrays.asList("x@199"),
+        tokens(tracker.getRotations(Arrays.asList(wideX(turnedFrom(SQUARE, aboutCubeR(-40)))))));
   }
 
   /**
@@ -453,6 +480,11 @@ public class RotationTrackerTest {
       long pairFromMs) {
     return new ArrayList<RotationTracker.Rotation>(
         Arrays.asList(new RotationTracker.Rotation(notation, timestampMs, pairFromMs)));
+  }
+
+  /** The spin of a wide made at 200 ms, with the reading it settled at. */
+  private static RotationTracker.Rotation wideX(CubeOrientation settled) {
+    return new RotationTracker.Rotation("x", 199, 199, true, settled);
   }
 
   private static List<String> tokens(List<RotationTracker.Rotation> rotations) {

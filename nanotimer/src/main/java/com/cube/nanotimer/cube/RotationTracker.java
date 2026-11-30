@@ -19,6 +19,12 @@ import java.util.List;
  * <p>Slices are {@link SliceSpinDetector}'s, since the core rocks over ~150 ms and every reading
  * taken at a move inside an LSE is mid-rock. Its spins are folded in here, and no frame is read at
  * a move inside one of its pairs — what is left is the solver's own turning.
+ *
+ * <p>A wide or a slow slice also has to leave its new face on top: a wrist rolling from 43° one way to
+ * 41° the other swings the core as far as a wide does. Over 412 recorded CFOP solves that dropped 252
+ * of 1555 wides and took the last layer algorithms read exactly as listed from 245 to 264 of 584. The
+ * settled reading alone would do, but it also dropped real wides turned on a tilted cube, which left
+ * some blind solves in the wrong frame to the end; the moves after it tell those apart.
  */
 public final class RotationTracker {
 
@@ -27,6 +33,9 @@ public final class RotationTracker {
    * count of moves: a swing is in by then however soon the next move comes.
    */
   private static final long GYRO_LAG_MS = 2 * SliceSpinDetector.SETTLE_MS;
+
+  /** How many moves after a spin may still show its grip was taken: see {@link #isWristRoll}. */
+  private static final int ROLL_LOOKAHEAD_MOVES = 3;
 
   private final List<Frame> frames = new ArrayList<Frame>();
   private final GyroReference reference;
@@ -104,6 +113,9 @@ public final class RotationTracker {
         Rotation spin = coreSpins.get(nextSpin++);
         CubeRotation spun = CubeRotation.byNotation(spin.getNotation());
         CubeRotation after = written.then(spun.seenFrom(written)); // a rock turns the frame the last one left
+        if (isWristRoll(spin, written, after, f)) {
+          continue;
+        }
         if (spin.isWide()) {
           boolean inWritten = frame.standsIn(written);
           boolean behind = inWritten || !frame.standsIn(after); // part way round fits both
@@ -143,6 +155,22 @@ public final class RotationTracker {
       }
     }
     return rotations;
+  }
+
+  /** Whether the hands tipped the cube across its top face and left that face on top. */
+  private boolean isWristRoll(Rotation spin, CubeRotation written, CubeRotation after, int at) {
+    char was = written.faceAt('U');
+    char spun = after.faceAt('U');
+    if (spin.settled == null || was == spun
+        || GyroReference.frameOf(frames.get(at).reference, spin.settled).faceAt('U') != was) {
+      return false;
+    }
+    int taken = 0; // moves the new face is up at, less those the old one still is
+    for (int f = at + 1; f < frames.size() && f <= at + ROLL_LOOKAHEAD_MOVES; f++) {
+      char up = frames.get(f).alone().faceAt('U');
+      taken += up == spun ? 1 : up == was ? -1 : 0;
+    }
+    return taken <= 0;
   }
 
   /**
@@ -230,6 +258,7 @@ public final class RotationTracker {
     private final long timestampMs;
     private final long pairFromMs;
     private final boolean wide;
+    private final CubeOrientation settled; // once the spin is over; null for one not to be doubted
 
     Rotation(String notation, long timestampMs) {
       this(notation, timestampMs, Long.MAX_VALUE);
@@ -237,14 +266,16 @@ public final class RotationTracker {
 
     /** A core spin, which also knows where the pair it was measured across began. */
     Rotation(String notation, long timestampMs, long pairFromMs) {
-      this(notation, timestampMs, pairFromMs, false);
+      this(notation, timestampMs, pairFromMs, false, null);
     }
 
-    Rotation(String notation, long timestampMs, long pairFromMs, boolean wide) {
+    Rotation(String notation, long timestampMs, long pairFromMs, boolean wide,
+        CubeOrientation settled) {
       this.notation = notation;
       this.timestampMs = timestampMs;
       this.pairFromMs = pairFromMs;
       this.wide = wide;
+      this.settled = settled;
     }
 
     /** One or two tokens, e.g. {@code "y"} or {@code "y x'"}. */

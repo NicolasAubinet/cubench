@@ -109,7 +109,7 @@ public final class SliceSpinDetector {
         continue;
       }
       spins.add(new RotationTracker.Rotation(slice[1], turns.get(i + 1).atMs + 1,
-          turns.get(i).atMs));
+          turns.get(i).atMs, false, orientations.at(turns.get(i + 1).atMs + SETTLE_MS)));
       claim(claimed, i, i + 1);
       i++;
     }
@@ -132,7 +132,8 @@ public final class SliceSpinDetector {
       Turn turn = turns.get(i);
       String spin = claimed[i] ? null : Wides.spinFor(turn.notation);
       if (spin != null && rocked(turn, turn, spin, orientations)) {
-        spins.add(new RotationTracker.Rotation(spin, turn.atMs - 1, turn.atMs - 1, true));
+        spins.add(new RotationTracker.Rotation(spin, turn.atMs - 1, turn.atMs - 1, true,
+            orientations.at(turn.atMs + SETTLE_MS)));
         claimed[i] = true;
       }
     }
