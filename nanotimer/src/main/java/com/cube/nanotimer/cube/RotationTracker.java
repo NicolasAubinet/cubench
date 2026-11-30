@@ -21,8 +21,8 @@ import java.util.List;
  * a move inside one of its pairs — what is left is the solver's own turning.
  *
  * <p>A wide or a slow slice also has to leave its new face on top: a wrist rolling from 43° one way to
- * 41° the other swings the core as far as a wide does. Over 412 recorded CFOP solves that dropped 252
- * of 1555 wides and took the last layer algorithms read exactly as listed from 245 to 264 of 584. The
+ * 41° the other swings the core as far as a wide does. Over 412 recorded CFOP solves that dropped 273
+ * of 1555 wides and took the last layer algorithms read exactly as listed from 245 to 266 of 584. The
  * settled reading alone would do, but it also dropped real wides turned on a tilted cube, which left
  * some blind solves in the wrong frame to the end; the moves after it tell those apart.
  */
@@ -36,6 +36,9 @@ public final class RotationTracker {
 
   /** How many moves after a spin may still show its grip was taken: see {@link #isWristRoll}. */
   private static final int ROLL_LOOKAHEAD_MOVES = 3;
+
+  /** Two faces this close to equally far from the vertical say nothing about which one is up. */
+  private static final double LEVEL_DEGREES = 5;
 
   private final List<Frame> frames = new ArrayList<Frame>();
   private final GyroReference reference;
@@ -157,12 +160,12 @@ public final class RotationTracker {
     return rotations;
   }
 
-  /** Whether the hands tipped the cube across its top face and left that face on top. */
+  /** Whether the hands tipped the cube and left its top face on top, or as near it as any other. */
   private boolean isWristRoll(Rotation spin, CubeRotation written, CubeRotation after, int at) {
     char was = written.faceAt('U');
     char spun = after.faceAt('U');
     if (spin.settled == null || was == spun
-        || GyroReference.frameOf(frames.get(at).reference, spin.settled).faceAt('U') != was) {
+        || CubeRotation.upFace(spin.settled, was, LEVEL_DEGREES) != was) {
       return false;
     }
     int taken = 0; // moves the new face is up at, less those the old one still is

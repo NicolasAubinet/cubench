@@ -205,6 +205,21 @@ public class RotationTrackerTest {
         .isEmpty());
   }
 
+  /** Two faces as near the vertical as each other: the moves after the turn say which is up. */
+  @Test
+  public void aRollSettlingLevelBetweenTwoFacesIsLeftToTheNextMoves() {
+    GyroReference reference = new GyroReference();
+    reference.anchor(SQUARE);
+    RotationTracker tracker = tracking(reference);
+    tracker.onMove(turnedFrom(SQUARE, aboutCubeR(40)), 100);
+    tracker.onMove(SQUARE, 200);
+    tracker.onMove(turnedFrom(SQUARE, aboutCubeR(-20)), 700);
+    assertTrue(tracker.getRotations(Arrays.asList(wideX(turnedFrom(SQUARE, aboutCubeR(-46)))))
+        .isEmpty());
+    assertEquals(Arrays.asList("x@199", "x'@700"), tokens(
+        tracker.getRotations(Arrays.asList(wideX(turnedFrom(SQUARE, aboutCubeR(-60)))))));
+  }
+
   /** A real wide can settle short of its new face too, but the moves after it are made there. */
   @Test
   public void aWideSettlingShortIsKeptWhereTheNextMovesStandInIt() {

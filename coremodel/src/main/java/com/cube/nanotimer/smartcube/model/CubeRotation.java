@@ -262,9 +262,14 @@ public final class CubeRotation {
    * faces from one reading to the next, and each flip is a rotation the solver never made.
    */
   public static char upFace(CubeOrientation reading, char held) {
+    return upFace(reading, held, UP_FACE_MARGIN_DEGREES);
+  }
+
+  /** As above, for a caller with its own idea of how much nearer is clearly nearer. */
+  public static char upFace(CubeOrientation reading, char held, double marginDegrees) {
     char nearest = upFace(reading);
     double[] up = worldUpInCube(reading);
-    return tiltOf(held, up) - tiltOf(nearest, up) >= UP_FACE_MARGIN_DEGREES ? nearest : held;
+    return tiltOf(held, up) - tiltOf(nearest, up) >= marginDegrees ? nearest : held;
   }
 
   private static double tiltOf(char face, double[] up) {
