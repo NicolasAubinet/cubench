@@ -236,7 +236,7 @@ public final class CubeRotation {
   public static char upFace(CubeOrientation reading) {
     // World up, carried into the cube's body by the reading, then relabelled onto the cube's own
     // axes — the same swap toCubeFrame makes, applied to the vector rather than to a delta.
-    double[] inGyroAxes = rotate(reading, WORLD_UP);
+    double[] inGyroAxes = rotate(reading.inverse(), WORLD_UP);
     double[] up = {inGyroAxes[0], inGyroAxes[2], -inGyroAxes[1]};
     char best = 'U';
     double bestDot = -2;
@@ -263,8 +263,8 @@ public final class CubeRotation {
     double[] normal = FACE_NORMALS.get(upFace(reading));
     // Back into the gyro's axes: the inverse of the swap upFace makes, since this turns a reading.
     double[] inGyroAxes = {normal[0], -normal[2], normal[1]};
-    double[] pointing = rotate(reading.inverse(), inGyroAxes); // where that face points, in the world
-    return reading.multiply(shortestArc(pointing, WORLD_UP).inverse());
+    double[] pointing = rotate(reading, inGyroAxes); // where that face points, in the world
+    return shortestArc(pointing, WORLD_UP).multiply(reading);
   }
 
   /**

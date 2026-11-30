@@ -80,6 +80,23 @@ public class GyroReferenceUpFaceTest {
     }
   }
 
+  /**
+   * Gravity and the frame name the same face up in all 24 grips, at any gyro zero. The readings that
+   * first pinned {@code upFace} were half turns, which cannot tell a turn from its inverse, so it
+   * named the opposite face for half of the side grips.
+   */
+  @Test
+  public void gravityAndTheFrameAgreeOnWhichFaceIsUp() {
+    for (double zero : new double[] {0, 21, 90, -130}) {
+      for (CubeRotation grip : CubeRotation.all()) {
+        CubeOrientation reading = aboutU(zero).multiply(inGyroAxes(grip.quaternion()));
+        assertEquals(grip.getNotation() + " zero " + zero,
+            grip.faceAt('U'), CubeRotation.upFace(reading));
+        assertEquals(0, CubeRotation.upright(reading).angleToDegrees(reading), 1e-4);
+      }
+    }
+  }
+
   private static CubeOrientation tipped(CubeOrientation grip, double degrees) {
     double half = Math.toRadians(degrees) / 2;
     return grip.multiply(new CubeOrientation(Math.cos(half), Math.sin(half), 0, 0));
