@@ -333,7 +333,7 @@
        thing on the card rather than a second header. -->
   <style name="SessionWindowPx">
     <item name="android:layout_height">wrap_content</item>
-    <item name="android:textSize">15px</item>
+    <item name="android:textSize">16px</item>
     <item name="android:singleLine">true</item>
     <item name="android:textColor">@color/gray600</item>
   </style>
