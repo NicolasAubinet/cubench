@@ -18,6 +18,8 @@ public class RotationTrackerTest {
   private static final CubeOrientation AFTER_Y = new CubeOrientation(0.73423, -0.00566, -0.00588, -0.67894);
   private static final CubeOrientation AFTER_Y_X = new CubeOrientation(0.48876, -0.51064, -0.51134, -0.48876);
 
+  private static final CubeOrientation SQUARE = new CubeOrientation(1, 0, 0, 0);
+
   /** A gyro-frame quaternion for a turn about the cube's U axis, per the measured axis map. */
   private static CubeOrientation aboutCubeU(double degrees) {
     double half = Math.toRadians(degrees) / 2;
@@ -135,6 +137,51 @@ public class RotationTrackerTest {
    * The 23.50s regression: differencing two tilted grips puts <em>both</em> tilts into the rotation
    * between them. Gravity takes each reading's tilt out before the two are ever compared.
    */
+  @Test
+  public void aTiltPastHalfAQuarterTurnIsNotARotationEither() {
+    GyroReference reference = new GyroReference();
+    reference.anchor(SQUARE);
+    RotationTracker tracker = tracking(reference);
+    tracker.onMove(SQUARE, 100);
+    tracker.onMove(turnedFrom(SQUARE, aboutCubeR(-55)), 200);
+    tracker.onMove(SQUARE, 300);
+    assertTrue(tracker.getRotations().isEmpty());
+  }
+
+  @Test
+  public void aTurnWellPastATiltIsARotation() {
+    GyroReference reference = new GyroReference();
+    reference.anchor(SQUARE);
+    RotationTracker tracker = tracking(reference);
+    tracker.onMove(SQUARE, 100);
+    tracker.onMove(turnedFrom(SQUARE, aboutCubeR(-70)), 200);
+    assertEquals(Arrays.asList("x@200"), tokens(tracker.getRotations()));
+  }
+
+  /** A slice turns the core, so what it left up is what the next tilt is held against. */
+  @Test
+  public void aTiltAfterASliceIsHeldAgainstWhatTheSliceLeftUp() {
+    GyroReference reference = new GyroReference();
+    reference.anchor(SQUARE);
+    RotationTracker tracker = tracking(reference);
+    tracker.onMove(SQUARE, 100);
+    tracker.onMove(turnedFrom(SQUARE, aboutCubeR(-35)), 400); // 55 degrees short of the x it stands in
+    assertEquals(Arrays.asList("x@200"), tokens(tracker.getRotations(spins("x", 200))));
+  }
+
+  @Test
+  public void aMoveLongAfterAWideIsNotReadAsItsLag() {
+    GyroReference reference = new GyroReference();
+    reference.anchor(SQUARE);
+    RotationTracker tracker = tracking(reference);
+    tracker.onMove(SQUARE, 100);
+    tracker.onMove(SQUARE, 200);
+    tracker.onMove(SQUARE, 1500); // the swing never came: the wide was a tilt
+    RotationTracker.Rotation wide = new RotationTracker.Rotation("x", 199, 199, true);
+    assertEquals(Arrays.asList("x@199", "x'@1500"),
+        tokens(tracker.getRotations(Arrays.asList(wide))));
+  }
+
   @Test
   public void aRegripBetweenTiltedGripsIsStillAQuarterTurn() {
     CubeOrientation square = new CubeOrientation(1, 0, 0, 0);

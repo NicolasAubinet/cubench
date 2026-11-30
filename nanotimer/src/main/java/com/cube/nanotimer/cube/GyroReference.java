@@ -127,8 +127,22 @@ public final class GyroReference {
 
   /** The frame a reading was taken in: the delta from the reference, snapped to the nearest of 24. */
   public CubeRotation frameOf(CubeOrientation reading) {
-    return reference == null || reading == null ? null
-        : CubeRotation.closest(reference.deltaTo(CubeRotation.upright(reading)));
+    return reference == null || reading == null ? null : frameOf(reference, reading);
+  }
+
+  /** As above, from a reference kept from when the reading was taken. */
+  static CubeRotation frameOf(CubeOrientation reference, CubeOrientation reading) {
+    return CubeRotation.closest(reference.deltaTo(CubeRotation.upright(reading)));
+  }
+
+  /**
+   * As above, for a cube last known to stand in {@code held}: a tilt no longer flips which face is
+   * up, only a turn well past it does.
+   */
+  static CubeRotation frameOf(CubeOrientation reference, CubeOrientation reading,
+      CubeRotation held) {
+    char up = CubeRotation.upFace(reading, held.faceAt('U'));
+    return CubeRotation.closest(reference.deltaTo(CubeRotation.upright(reading, up)));
   }
 
   /**

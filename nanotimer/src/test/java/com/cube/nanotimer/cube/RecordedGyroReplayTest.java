@@ -26,13 +26,13 @@ public class RecordedGyroReplayTest {
    * came back, which no reading either side of a single face can tell from a wide that was undone.
    */
   private static final String ROUX_140 =
-      "y@0 x2@0 B'@0 U'@304 U'@486 z@2222 F'@2222 F'@2542 y2@5415 x'@5415 L@5415 y'@10945 x'@10945 R@10945 "
-      + "B'@11206 L'@12128 R@13185 L'@13187 x'@13188 D@13495 D@13691 x'@14079 R@14080 x'@15656 F'@15656 "
-      + "R@16243 L'@16313 x'@16314 x@17607 R'@17607 U@17796 y@21303 z@21303 L@21303 y@23676 x@23676 R'@23676 "
-      + "D@23873 x'@24098 R@24099 F@24416 L'@24961 L'@25742 F'@27012 x'@27559 L'@27560 F@27700 L@27960 x@28111 L@28111 "
-      + "F'@28260 x'@29327 L'@29327 x2@30306 L'@30306 F'@30885 L@31175 x'@32220 F@32220 x@32637 R'@32638 "
-      + "x'@34134 R@34135 L'@35138 F'@35627 L@36149 R'@36227 x@36228 D@36945 D@37105 x'@37625 L@37625 "
-      + "x@38380 D'@38380 D'@38789 x@38979 R'@38980 B'@39346 x'@39865 R@39866 D'@40695 L@40946 D'@41094 "
+      "y@0 x2@0 B'@0 U'@304 U'@486 F'@2222 F'@2542 y'@5415 x'@5415 L@5415 y'@10945 x'@10945 R@10945 "
+      + "B'@11206 L'@12128 R@13185 L'@13187 x'@13188 D@13495 D@13691 x'@14079 R@14080 F'@15656 "
+      + "R@16243 L'@16313 x'@16314 R'@17607 U@17796 y@21303 z@21303 L@21303 z'@23676 R'@23676 "
+      + "x@23873 D@23873 x'@24098 R@24099 F@24416 L'@24961 L'@25742 F'@27012 x'@27559 L'@27560 F@27700 L@27960 x@28111 L@28111 "
+      + "F'@28260 x'@29327 L'@29327 x2@30306 L'@30306 F'@30885 L@31175 F@32220 x@32637 R'@32638 "
+      + "x'@34134 R@34135 x'@35138 L'@35138 F'@35627 L@36149 R'@36227 x@36228 D@36945 D@37105 y'@37625 L@37625 "
+      + "y@38380 D'@38380 D'@38789 x@38979 R'@38980 B'@39346 x'@39865 R@39866 D'@40695 L@40946 D'@41094 "
       + "D'@41179 L'@41300 L'@41390 D'@41525 L@41652 L@41735 D'@41835 L'@42000 L'@42076 D'@42165 D'@42276 "
       + "L@42674 L@44815 D@44945 L'@45060 D'@45219 L'@45426 F@45521 L@45596 L@45677 D'@45751 L'@45874 "
       + "D'@46060 L@46143 D@46264 L'@46382 F'@46684 L'@48617 R@48620 x'@48621 F@48820 L'@49155 R@49157 "
@@ -75,7 +75,8 @@ public class RecordedGyroReplayTest {
     String shown = new RecordedGyroReplay("roux140.txt").display();
     assertEquals(shown, 0, count(shown, "E"));
     assertEquals(shown, 0, count(shown, "S"));
-    assertEquals(shown, 18, count(shown, "M")); // 17 before r R' read as the M' it is
+    // 18 until the up face was held: a slow M', a second apart with the cube tilting between, is r x R'
+    assertEquals(shown, 17, count(shown, "M"));
     assertTrue(shown, shown.contains("R' U' R' F R2 U' R' U' R U R' F'")); // the CMLL, a T perm
   }
 
@@ -100,7 +101,7 @@ public class RecordedGyroReplayTest {
   public void theRouxCaptureReadsItsSecondBlockWides() {
     String shown = new RecordedGyroReplay("roux140.txt").display();
 
-    assertEquals(shown, "r r l' r' r' r", wides(shown));
+    assertEquals(shown, "r r l' r' r r' r", wides(shown)); // the third-last is half of a slow M'
   }
 
   /**
@@ -115,8 +116,9 @@ public class RecordedGyroReplayTest {
     String shown = new RecordedGyroReplay("roux140.txt").display();
     int rotations = count(shown, "x") + count(shown, "y") + count(shown, "z");
 
-    assertEquals(shown, 17, rotations); // 24 before the wides were read, 19 before tilts folded
-    assertEquals(shown, 92, shown.split(" ").length - rotations);
+    // 24 before the wides were read, 19 before tilts folded, 17 before a tilt stopped being one
+    assertEquals(shown, 16, rotations);
+    assertEquals(shown, 93, shown.split(" ").length - rotations);
   }
 
   /**
