@@ -133,10 +133,6 @@ public class RotationTrackerTest {
     assertTrue(tracker.getRotations().isEmpty());
   }
 
-  /**
-   * The 23.50s regression: differencing two tilted grips puts <em>both</em> tilts into the rotation
-   * between them. Gravity takes each reading's tilt out before the two are ever compared.
-   */
   @Test
   public void aTiltPastHalfAQuarterTurnIsNotARotationEither() {
     GyroReference reference = new GyroReference();
@@ -182,6 +178,24 @@ public class RotationTrackerTest {
         tokens(tracker.getRotations(Arrays.asList(wide))));
   }
 
+  /** A reading part way round a wide fits the grip on both sides of it, so it confirms nothing. */
+  @Test
+  public void aWideReadPartWayRoundIsStillOwedItsSwing() {
+    GyroReference reference = new GyroReference();
+    reference.anchor(SQUARE);
+    RotationTracker tracker = tracking(reference);
+    tracker.onMove(SQUARE, 100);
+    tracker.onMove(turnedFrom(SQUARE, aboutCubeR(-32)), 200);
+    tracker.onMove(turnedFrom(SQUARE, aboutCubeR(-28)), 240); // the hands give a little back
+    tracker.onMove(turnedFrom(SQUARE, aboutCubeR(-80)), 400);
+    RotationTracker.Rotation wide = new RotationTracker.Rotation("x", 199, 199, true);
+    assertEquals(Arrays.asList("x@199"), tokens(tracker.getRotations(Arrays.asList(wide))));
+  }
+
+  /**
+   * The 23.50s regression: differencing two tilted grips puts <em>both</em> tilts into the rotation
+   * between them. Gravity takes each reading's tilt out before the two are ever compared.
+   */
   @Test
   public void aRegripBetweenTiltedGripsIsStillAQuarterTurn() {
     CubeOrientation square = new CubeOrientation(1, 0, 0, 0);

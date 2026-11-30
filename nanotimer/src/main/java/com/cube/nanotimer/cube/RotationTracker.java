@@ -23,11 +23,8 @@ import java.util.List;
 public final class RotationTracker {
 
   /**
-   * How long the gyro is given to report a wide's swing before a disagreeing frame is read as a
-   * regrip instead. The reading at a move can predate the turning that move did, and on a scripted
-   * solve demanding it by the very next move threw away eleven of twenty wides the solver had made.
-   * A time and not a count of moves: a swing is in by then however soon the next move comes, and a
-   * move made a second later has nothing to wait for.
+   * How long a wide's swing may go unreported before a disagreeing frame is a regrip. A time, not a
+   * count of moves: a swing is in by then however soon the next move comes.
    */
   private static final long GYRO_LAG_MS = 2 * SliceSpinDetector.SETTLE_MS;
 
@@ -108,8 +105,9 @@ public final class RotationTracker {
         CubeRotation spun = CubeRotation.byNotation(spin.getNotation());
         CubeRotation after = written.then(spun.seenFrom(written)); // a rock turns the frame the last one left
         if (spin.isWide()) {
-          boolean behind = !frame.standsIn(after);
-          if (behind && !frame.standsIn(written)) {
+          boolean inWritten = frame.standsIn(written);
+          boolean behind = inWritten || !frame.standsIn(after); // part way round fits both
+          if (behind && !inWritten) {
             continue; // the frame is off doing something else: see isWide
           }
           stale = behind; // its reading predates the swing, so nothing here is a regrip

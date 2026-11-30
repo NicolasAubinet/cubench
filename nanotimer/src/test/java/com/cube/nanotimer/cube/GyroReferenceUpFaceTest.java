@@ -81,9 +81,8 @@ public class GyroReferenceUpFaceTest {
   }
 
   /**
-   * Gravity and the frame name the same face up in all 24 grips, at any gyro zero. The readings that
-   * first pinned {@code upFace} were half turns, which cannot tell a turn from its inverse, so it
-   * named the opposite face for half of the side grips.
+   * All 24 grips, not half turns only: a half turn cannot tell a turn from its inverse, which once
+   * left {@code upFace} naming the opposite face for half of the side grips.
    */
   @Test
   public void gravityAndTheFrameAgreeOnWhichFaceIsUp() {

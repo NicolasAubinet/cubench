@@ -11,6 +11,9 @@ import java.util.Map;
  *
  * <p>Built by breadth-first search over the nine quarter/half rotations, so every entry carries
  * a minimal notation — {@code "z2"} rather than {@code "x2 y2"}.
+ *
+ * <p>The margin of {@link #upFace(CubeOrientation, char)} is measured over 412 recorded solves: 362 of
+ * 584 last layer algorithms carried a rotation inside with none, 248 at 30° and 242 at 40°.
  */
 public final class CubeRotation {
 
@@ -37,9 +40,8 @@ public final class CubeRotation {
   private static final double MATCH_TOLERANCE_DEGREES = 35;
 
   /**
-   * How much nearer the vertical another face must be before it replaces the one held up: a tilt of
-   * some 60° rather than 45°. Over 412 recorded solves, 362 of 584 last layer algorithms carried a
-   * rotation inside with no margin, 248 at 30° and 242 at 40°.
+   * How much nearer the vertical another face must be to replace the one held up: a tilt of some
+   * 60° rather than 45°.
    */
   private static final double UP_FACE_MARGIN_DEGREES = 30;
 
