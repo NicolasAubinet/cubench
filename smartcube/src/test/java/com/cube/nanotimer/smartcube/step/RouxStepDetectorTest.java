@@ -173,15 +173,31 @@ public class RouxStepDetectorTest {
     assertTrue(read > 60);
   }
 
-  /** An algorithm begun and taken back, and a turn of the layer, are no look. */
+  /** Begun and taken back, as an OLL's: a part of its own. */
   @Test
-  public void doesNotSplitAtMovesTakenBack() {
-    startFrom(SOLVE[FIRST_BLOCK], SOLVE[SECOND_BLOCK], T_OCLL, SOLVE[EO], SOLVE[SIDE_EDGES],
-        SOLVE[LAST_FOUR]);
-    play(SOLVE[FIRST_BLOCK], SOLVE[SECOND_BLOCK], "U U' R U R' U' U R U' R'", T_OCLL);
+  public void cutsOutTheMovesTakenBack() {
+    playCornersAfter("R U R' U' U R U' R'", T_OCLL);
+    assertCornerParts("cmllrestart", "cmll_orient");
 
-    assertNotNull(detector.getStepTimestampMs(RouxStepDetector.CMLL));
+    playCornersAfter("R R'", T_OCLL);
+    assertCornerParts("cmllrestart", "cmll_orient");
+  }
+
+  /** Turns of the layer and of the slice leave the corners and the blocks alone. */
+  @Test
+  public void aTurnOfTheLayerOrTheSliceIsNoRestart() {
+    playCornersAfter("U U' M M' M U M' U' M2 U2 M2 U2", T_OCLL);
+
     assertCornerParts();
+  }
+
+  /** A wrong algorithm that lands on the very case it left is a look all the same. */
+  @Test
+  public void splitsAnAlgorithmThatLandedOnTheSameCase() {
+    playCorners(T_PERM + " U " + T_PERM);
+
+    assertEquals("cmll_oadjacent", detector.stepName(RouxStepDetector.CMLL));
+    assertCornerParts("cmll_permute", "cmll_permute");
   }
 
   @Test
@@ -292,6 +308,16 @@ public class RouxStepDetectorTest {
 
     assertTrue(detector.isComplete());
     assertTrue(detector.matchesMethod());
+  }
+
+  /** As {@link #playCorners}, with moves that undo themselves before the corners. */
+  private void playCornersAfter(String undone, String corners) {
+    cube.fromFacelet(CubieCube.SOLVED_FACELET);
+    drift = 0;
+    startFrom(SOLVE[FIRST_BLOCK], SOLVE[SECOND_BLOCK], corners, SOLVE[EO], SOLVE[SIDE_EDGES],
+        SOLVE[LAST_FOUR]);
+    play(SOLVE[FIRST_BLOCK], SOLVE[SECOND_BLOCK], undone, corners);
+    assertNotNull(detector.getStepTimestampMs(RouxStepDetector.CMLL));
   }
 
   /** A solve up to the end of its CMLL, done with these moves. */

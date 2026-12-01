@@ -25,10 +25,9 @@ import java.util.List;
  *
  * <p><b>CMLL ends on no fixed state.</b> Its corners are solved relative to the blocks but the U
  * layer is left wherever it lies, so the milestone is "solved after some AUF" rather than an exact
- * placement. It is cut wherever the turning landed on another CMLL, which is where an algorithm
- * ended: never by when the corners came to be oriented or permuted, since corners handed over
- * already permuted, or two algorithms that both orient, would hide a second look. The halves of a
- * listed algorithm are one, as in an OLL and in a drill rep ({@link CmllCases}).
+ * placement. It is cut wherever the turning landed on other corners, which is where an algorithm
+ * ended ({@link CmllTrack}): never by when the corners came to be oriented or permuted, since
+ * corners handed over already permuted, or two algorithms that both orient, would hide a look.
  */
 public final class RouxStepDetector implements StepDetector {
 
@@ -41,8 +40,9 @@ public final class RouxStepDetector implements StepDetector {
 
   private static final String ORIENT_PART = "cmll_orient";
   private static final String PERMUTE_PART = "cmll_permute";
+  private static final String RESTART_PART = "cmllrestart";
 
-  /** Step codes, localized when displayed. The blocks carry no parts, and CMLL's are its looks. */
+  /** Step codes, localized when displayed. The blocks carry no parts, and CMLL's are its algorithms. */
   private static final String[][] SUB_STEP_NAMES = {
     {},
     {},
@@ -115,7 +115,7 @@ public final class RouxStepDetector implements StepDetector {
   private final String[] handedStates = new String[ORIENTATIONS];
   private final int[] handedDrifts = new int[ORIENTATIONS];
 
-  private final Looks[] looks = new Looks[ORIENTATIONS];
+  private final CmllTrack[] corners = new CmllTrack[ORIENTATIONS];
 
   private Integer orientation; // provisional until the second block confirms it
   private boolean confirmed;
@@ -130,7 +130,7 @@ public final class RouxStepDetector implements StepDetector {
       lastEdgesOutAtSecondBlock[candidate] = null;
       liveDrift[candidate] = FaceletRotations.IDENTITY;
       handedStates[candidate] = null;
-      looks[candidate] = null;
+      corners[candidate] = null;
     }
     Arrays.fill(reported, null);
     orientation = null;
@@ -178,8 +178,8 @@ public final class RouxStepDetector implements StepDetector {
       }
       markStep(candidate, FB, firstBlock, timestampMs);
       if (drift < 0) {
-        if (looks[candidate] != null) {
-          looks[candidate].left = true;
+        if (corners[candidate] != null) {
+          corners[candidate].track(null, -1, timestampMs);
         }
         continue;
       }
@@ -200,11 +200,11 @@ public final class RouxStepDetector implements StepDetector {
       boolean permuted = cornersPermuted(facelets, candidate, drift);
       boolean cmll = oriented && permuted;
       if (times[candidate][CMLL] == null) {
-        String reading = CmllCases.handed(facelets, candidate, drift);
-        if (looks[candidate] == null) {
-          looks[candidate] = new Looks(reading, oriented, permuted);
+        String position = CmllCases.position(facelets, candidate, drift);
+        if (corners[candidate] == null) {
+          corners[candidate] = new CmllTrack(position, drift);
         } else {
-          looks[candidate].track(reading, oriented, permuted, timestampMs);
+          corners[candidate].track(position, drift, timestampMs);
         }
       }
       markStep(candidate, CMLL, cmll, timestampMs);
@@ -416,7 +416,8 @@ public final class RouxStepDetector implements StepDetector {
   @Override
   public int subStepCount(int step) {
     if (step == CMLL) {
-      return orientation == null || looks[orientation] == null ? 0 : looks[orientation].count();
+      return orientation == null || corners[orientation] == null
+          ? 0 : corners[orientation].getParts().size();
     }
     return SUB_STEP_NAMES[step].length;
   }
@@ -424,7 +425,14 @@ public final class RouxStepDetector implements StepDetector {
   @Override
   public String subStepName(int step, int subStep) {
     if (step == CMLL) {
-      return looks[orientation].parts.get(subStep);
+      switch (corners[orientation].getParts().get(subStep).kind) {
+        case RESTART:
+          return RESTART_PART;
+        case PERMUTE:
+          return PERMUTE_PART;
+        default:
+          return ORIENT_PART;
+      }
     }
     return SUB_STEP_NAMES[step][subStep];
   }
@@ -434,7 +442,8 @@ public final class RouxStepDetector implements StepDetector {
     if (orientation == null || subStep >= subStepCount(step)) {
       return null;
     }
-    return step == CMLL ? looks[orientation].times.get(subStep) : subGoalTimes[orientation][subStep];
+    return step == CMLL ? Long.valueOf(corners[orientation].getParts().get(subStep).timestampMs)
+        : subGoalTimes[orientation][subStep];
   }
 
   @Override
@@ -475,55 +484,5 @@ public final class RouxStepDetector implements StepDetector {
     }
     Long edges = getStepTimestampMs(LSE);
     return edges == null || corners <= edges;
-  }
-
-  /** The algorithms a CMLL took so far, each ended by landing on another case or on none left. */
-  private static final class Looks {
-
-    private final String handed;
-    private final List<String> landings = new ArrayList<>(); // without the last look's, the skip
-    private final List<String> parts = new ArrayList<>();
-    private final List<Long> times = new ArrayList<>();
-    private String landed;
-    private boolean oriented;
-    private boolean permuted;
-    private boolean left;
-
-    Looks(String handed, boolean oriented, boolean permuted) {
-      this.handed = handed;
-      this.landed = handed;
-      this.oriented = oriented;
-      this.permuted = permuted;
-    }
-
-    /** The blocks are home: an algorithm ended, unless it is the same case, squared up or undone. */
-    void track(String reading, boolean nowOriented, boolean nowPermuted, long timestampMs) {
-      if (!left || reading == null) {
-        return;
-      }
-      left = false;
-      if (reading.equals(landed)) {
-        return;
-      }
-      parts.add(partName(nowOriented, nowPermuted));
-      times.add(timestampMs);
-      if (!CmllCases.SKIP.equals(reading)) {
-        landings.add(reading);
-      }
-      landed = reading;
-      oriented = nowOriented;
-      permuted = nowPermuted;
-    }
-
-    private String partName(boolean nowOriented, boolean nowPermuted) {
-      boolean permutes = oriented || (!nowOriented && !permuted && nowPermuted);
-      return permutes ? PERMUTE_PART : ORIENT_PART;
-    }
-
-    /** The parts to show, none for a listed algorithm whose halves they are. */
-    int count() {
-      return CmllCases.SKIP.equals(landed) && CmllCases.isListed(handed, landings)
-          ? 0 : parts.size();
-    }
   }
 }
