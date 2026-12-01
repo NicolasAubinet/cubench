@@ -23,7 +23,7 @@ import java.util.TreeMap;
  * stricter than the popup: <b>turned at least twice</b>, since the popup marks a case answered once
  * and a vote from one solve would be a fumble as often as a habit.
  * F2L pairs are read too, each pair being one algorithm by construction, and so is a Roux solve's
- * CMLL, under the same one-look rule: a two-look CMLL is stored with an orient and a permute part.
+ * CMLL, under the same one-look rule: a two-look CMLL is stored in parts, one per algorithm.
  */
 public final class AlgorithmVotes {
 
@@ -106,8 +106,7 @@ public final class AlgorithmVotes {
     }
     int only = -1;
     for (int i = 0; i < parts.size(); i++) {
-      String name = parts.get(i).getName();
-      if (name != null && name.endsWith(SolveReading.RESTART_PART_SUFFIX)) {
+      if (SolveReading.isRestart(parts.get(i))) {
         continue;
       }
       if (only >= 0) {
@@ -117,7 +116,7 @@ public final class AlgorithmVotes {
       only = i;
     }
     if (only >= 0 && only < turned.getGroups().size()
-        && caseCode.equals(CaseExecutions.caseOfPart(parts.get(only).getName()))) {
+        && caseCode.equals(CaseExecutions.caseOfPart(step, only))) {
       keep(answers, caseCode, turned.getPartMoves(only));
     }
   }

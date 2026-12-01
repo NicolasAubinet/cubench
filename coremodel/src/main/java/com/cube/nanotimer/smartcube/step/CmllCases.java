@@ -161,9 +161,18 @@ public final class CmllCases {
    * the cube reports as the rest of it turning. Null when the blocks are not both home.
    */
   static String handed(String facelets, int orientation, int drift) {
-    if (facelets == null) {
-      return null;
-    }
+    return facelets == null ? null : of(framed(facelets, orientation, drift));
+  }
+
+  /**
+   * Where the corners stand, in the frame {@link #handed} reads the case in: the same only when they
+   * are where they were, a turn of the layer aside, and not merely on the same case again.
+   */
+  static String position(String facelets, int orientation, int drift) {
+    return key(framed(facelets, orientation, drift), 1);
+  }
+
+  private static String framed(String facelets, int orientation, int drift) {
     int[] colourOf = new int[6];
     for (int face = 0; face < 6; face++) {
       colourOf[FaceletRotations.face(orientation, face)] = face;
@@ -174,7 +183,30 @@ public final class CmllCases {
           FaceletRotations.apply(drift, FaceletRotations.apply(orientation, home)));
       framed[home] = Cubies.FACES.charAt(colourOf[Cubies.FACES.indexOf(colour)]);
     }
-    return of(new String(framed));
+    return new String(framed);
+  }
+
+  /** The case of a position. */
+  static String caseAt(String position) {
+    return KEYS.get(caseKey(position));
+  }
+
+  static boolean oriented(String position) {
+    return position.endsWith("0000");
+  }
+
+  static boolean permuted(String position) {
+    return caseKey(position).startsWith("0123");
+  }
+
+  private static String caseKey(String position) {
+    int[] corners = new int[4];
+    int[] twists = new int[4];
+    for (int i = 0; i < 4; i++) {
+      corners[i] = position.charAt(i) - '0';
+      twists[i] = position.charAt(4 + i) - '0';
+    }
+    return least(corners, twists, 4);
   }
 
   /**
@@ -197,48 +229,36 @@ public final class CmllCases {
   }
 
   /**
-   * Algorithms a CMLL took: one more than the other cases landed on before the corners were solved.
-   * A return to the case left is a fumble; a listed algorithm's halves are one. Null if unreadable.
+   * Algorithms a CMLL took: one for each time the turning left the corners somewhere else. A return
+   * to where it left is a fumble; a listed algorithm's halves are one. Null if unreadable.
    */
   static Integer looks(List<String> states) {
-    if (states.isEmpty()) {
-      return null;
-    }
-    int frame = frameOf(states.get(0));
+    int frame = states.isEmpty() ? -1 : frameOf(states.get(0));
     if (frame < 0) {
       return null;
     }
-    String handed = reading(states.get(0), frame);
-    List<String> landings = landings(handed, states.subList(1, states.size()), frame);
-    if (landings == null) {
-      return null;
-    }
-    if (landings.size() > 0 && compositesOf(handed).contains(landings)) {
-      return Integer.valueOf(1);
-    }
-    return Integer.valueOf(landings.size() + 1);
+    CmllTrack track = track(states, frame);
+    return track.isFinished() ? Integer.valueOf(track.algorithms()) : null;
   }
 
-  /** The cases landed on between the one handed and the skip, or null if it is never reached. */
-  private static List<String> landings(String handed, List<String> states, int frame) {
-    List<String> landings = new ArrayList<String>();
-    String landed = handed;
-    boolean left = false;
+  /** Follows the states in one frame, the first of which has the blocks home. */
+  private static CmllTrack track(List<String> states, int frame) {
+    CmllTrack track = null;
     for (String state : states) {
-      String read = frame < 0 ? readAny(state) : reading(state, frame);
-      if (read == null) {
-        left = true;
-      } else if (SKIP.equals(read)) {
-        return landings;
-      } else if (left && !read.equals(landed)) {
-        landings.add(read);
-        landed = read;
-        left = false;
+      int drift = driftOf(state, frame);
+      String position = drift < 0 ? null : position(state, frame, drift);
+      if (track == null) {
+        track = new CmllTrack(position, drift);
       } else {
-        left = false; // still on the case, or back on it
+        track.track(position, drift, 0);
       }
     }
-    return SKIP.equals(handed) ? landings : null;
+    return track;
+  }
+
+  /** Whether the cases landed on are those an algorithm listed for the case passes through. */
+  static boolean isListed(String handed, List<String> landings) {
+    return !landings.isEmpty() && compositesOf(handed).contains(landings);
   }
 
   /** Per case, the cases its listed algorithms pass through, which are not a second look. */
@@ -254,22 +274,52 @@ public final class CmllCases {
     for (LastLayerCaseAlgorithms.Algorithm algorithm
         : LastLayerCaseAlgorithms.listed(PREFIX + name)) {
       String moves = algorithm.getMoves().replace("(", "").replace(")", "").trim();
-      String state = caseState(moves);
-      if (state == null) {
-        continue;
-      }
-      List<String> states = new ArrayList<String>();
-      for (String token : moves.split("\\s+")) {
-        state = Notation.apply(state, token);
+      for (String turns : inQuarters(moves)) {
+        List<String> states = new ArrayList<String>();
+        String state = Notation.apply(Cubies.SOLVED, Notation.inverse(turns));
         states.add(state);
-      }
-      List<String> landings = landings(name, states, -1); // turns of the cube move the frame
-      if (landings != null && !landings.isEmpty()) {
-        found.add(landings);
+        for (String turn : turns.split("\\s+")) {
+          state = Notation.apply(state, turn);
+          states.add(state);
+        }
+        for (int frame = 0; frame < FaceletRotations.COUNT; frame++) {
+          if (name.equals(reading(states.get(0), frame))) {
+            CmllTrack track = track(states, frame);
+            List<String> landings = track.getLandings();
+            if (track.isFinished() && !landings.isEmpty() && !found.contains(landings)) {
+              found.add(landings);
+            }
+          }
+        }
       }
     }
     COMPOSITES.put(name, found);
     return found;
+  }
+
+  /**
+   * The ways a cube can report the moves, in its own face turns and its half turns as two quarters
+   * of either direction: one taken the right way round can stop halfway on a case.
+   */
+  private static List<String> inQuarters(String moves) {
+    List<String> ways = new ArrayList<String>();
+    ways.add("");
+    for (List<String> turns : AlgorithmForm.perToken(moves.split("\\s+"))) {
+      for (String turn : turns) {
+        String face = turn.substring(0, 1);
+        boolean half = turn.indexOf('2') > 0;
+        List<String> longer = new ArrayList<String>();
+        for (String way : ways) {
+          String so = way.isEmpty() ? "" : way + " ";
+          longer.add(so + (half ? face + " " + face : turn));
+          if (half) {
+            longer.add(so + face + "' " + face + "'");
+          }
+        }
+        ways = longer;
+      }
+    }
+    return ways;
   }
 
   /** A frame with the blocks home on this state, an orientation, or -1 where there is none. */
@@ -282,25 +332,23 @@ public final class CmllCases {
     return -1;
   }
 
-  /** The case read in any frame, for moves that turn the whole cube along the way. */
-  private static String readAny(String facelets) {
-    int frame = frameOf(facelets);
-    return frame < 0 ? null : reading(facelets, frame);
-  }
-
   /** The case read in one frame, the slice turned any way, or null when the blocks are not home. */
   private static String reading(String facelets, int orientation) {
+    int drift = driftOf(facelets, orientation);
+    return drift < 0 ? null : handed(facelets, orientation, drift);
+  }
+
+  /** The turn of the slice the blocks are home at in one frame, or -1 when they are not. */
+  private static int driftOf(String facelets, int orientation) {
     int left = FaceletRotations.face(orientation, Cubies.L);
     int right = FaceletRotations.face(orientation, Cubies.R);
     for (int drift : FaceletRotations.about(left)) {
-      if (FaceletRotations.face(drift, right) == right) {
-        String read = handed(facelets, orientation, drift);
-        if (read != null) {
-          return read;
-        }
+      if (FaceletRotations.face(drift, right) == right
+          && handed(facelets, orientation, drift) != null) {
+        return drift;
       }
     }
-    return null;
+    return -1;
   }
 
   /** The case a state is at, blocks on L and R and the layer on U, or null when it is not one. */
@@ -311,6 +359,11 @@ public final class CmllCases {
 
   /** The key a state reduces to, or null when the blocks are not home. */
   static String key(String state) {
+    return key(state, 4);
+  }
+
+  /** @param afters 4 to read through the turn of the layer after the algorithm, 1 not to */
+  private static String key(String state, int afters) {
     for (int[] piece : BLOCKS) {
       if (!Cubies.inPlace(state, piece)) {
         return null;
@@ -331,9 +384,13 @@ public final class CmllCases {
         return null;
       }
     }
+    return least(corners, twists, afters);
+  }
+
+  private static String least(int[] corners, int[] twists, int afters) {
     String best = null;
     for (int before = 0; before < 4; before++) {
-      for (int after = 0; after < 4; after++) {
+      for (int after = 0; after < afters; after++) {
         char[] key = new char[8];
         for (int i = 0; i < 4; i++) {
           key[i] = (char) ('0' + (corners[(i + before) % 4] + after) % 4);

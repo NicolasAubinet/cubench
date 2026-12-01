@@ -1047,7 +1047,7 @@ public final class SolveSolution {
     for (int k = 0; k < groups.size(); k++) {
       String caseCode = parts.isEmpty()
           ? (k == 0 ? CaseExecutions.caseOfStep(step.getName()) : null)
-          : k < parts.size() ? CaseExecutions.caseOfPart(parts.get(k).getName()) : null;
+          : k < parts.size() ? CaseExecutions.caseOfPart(step, k) : null;
       String spelling = caseCode == null ? null : usual.get(caseCode);
       shown.add(asShown(groups.get(k), caseCode, struck,
           spelling == null || spelling.isEmpty() ? null : spelling));

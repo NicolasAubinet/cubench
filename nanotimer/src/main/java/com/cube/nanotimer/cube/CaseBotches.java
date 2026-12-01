@@ -228,14 +228,25 @@ public final class CaseBotches {
     for (int i = 0; i < steps.size() - 1; i++) { // the tail carries the stopped index too
       if (steps.get(i).getStepIndex() == stoppedStep) {
         // a finished part: a first look leaves the tail its second, anything else was this case's try
-        String part = turned.get(i).getPartMoves(0);
-        if (turnCount(part) >= CaseBotch.MIN_TURNS) { // not a look done on arrival (a Sune CMLL)
+        String part = turned.get(i).getPartMoves(firstAlgorithmOf(steps.get(i)));
+        if (turnCount(part) >= CaseBotch.MIN_TURNS) {
           return CaseBotch.isFirstLook(caseCode, part) ? new Attempt(caseCode, moves, part)
               : new Attempt(caseCode, part, null);
         }
       }
     }
     return moves.trim().isEmpty() ? null : new Attempt(caseCode, moves, null);
+  }
+
+  /** The first part that is not a restart, or the first where all of them are. */
+  private static int firstAlgorithmOf(SolveStep step) {
+    List<SolveStep> parts = step.getSubSteps();
+    for (int i = 0; i < parts.size(); i++) {
+      if (!SolveReading.isRestart(parts.get(i))) {
+        return i;
+      }
+    }
+    return 0;
   }
 
   /**

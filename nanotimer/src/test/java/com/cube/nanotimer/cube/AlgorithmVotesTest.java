@@ -2,6 +2,7 @@ package com.cube.nanotimer.cube;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import com.cube.nanotimer.smartcube.step.CmllCases;
@@ -10,6 +11,7 @@ import com.cube.nanotimer.vo.SolveStep;
 import com.cube.nanotimer.vo.SolveTime;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -75,6 +77,28 @@ public class AlgorithmVotesTest {
     String caseCode = votes.keySet().iterator().next();
     assertTrue(caseCode, CmllCases.isCase(caseCode));
     assertTrue(votes.get(caseCode), CmllCases.solves(caseCode, votes.get(caseCode)));
+  }
+
+  /** Begun, taken back, then turned: one look in a CMLL's vote, as in an OLL's. */
+  @Test
+  public void aCmllBegunAgainStillVotes() {
+    String caseCode = AlgorithmVotes.readFrom(roux(times(2, SUNE))).keySet().iterator().next();
+    List<SolveTime> begunAgain = roux(times(2, SUNE));
+    for (SolveTime solve : begunAgain) {
+      StringBuilder moves = new StringBuilder();
+      int offsetMs = 200;
+      for (String turn : ("R U R' U' U R U' R' " + SUNE).split(" ")) {
+        moves.append(moves.length() == 0 ? "" : " ").append(turn).append('@').append(offsetMs);
+        offsetMs += 200;
+      }
+      solve.setSmartcubeMoves(moves.toString());
+    }
+
+    SolveStep step = CaseExecutions.replayAs(begunAgain.get(0), CubeMethod.ROUX).getSteps().get(0);
+    assertEquals(caseCode, step.getName());
+    assertEquals("cmllrestart", step.getSubSteps().get(0).getName());
+    assertEquals(Collections.singleton(caseCode), AlgorithmVotes.readFrom(begunAgain).keySet());
+    assertNotNull(CaseExecutions.spreadFrom(begunAgain, caseCode));
   }
 
   /** Orient then permute is stored as two parts, neither named for the case, so no vote. */

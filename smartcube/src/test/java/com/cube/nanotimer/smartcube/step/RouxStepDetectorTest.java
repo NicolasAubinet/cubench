@@ -10,6 +10,9 @@ import com.cube.nanotimer.smartcube.cube.CubieCube;
 import com.cube.nanotimer.smartcube.model.CubeMove;
 import com.cube.nanotimer.smartcube.model.CubeState;
 import com.cube.nanotimer.smartcube.model.Face;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import org.junit.Test;
 
 /**
@@ -35,8 +38,11 @@ public class RouxStepDetectorTest {
     "U R' F R", "R U R' U M U' R U R'", SUNE, T_PERM, "M2 U M", "U M' U2 M", "M2",
   };
 
+  private static final String T_OCLL = "R U R' U' R' F R F'";
+  private static final String J_PERM = "R U R' F' R U R' U' R' F R2 U' R'";
+
   /** A case whose corners come out oriented and permuted on the same move. */
-  private static final String ONE_LOOK_CORNERS = "R U R' U' R' F R F'";
+  private static final String ONE_LOOK_CORNERS = T_OCLL;
 
   private static final int FIRST_BLOCK = 0, SECOND_BLOCK = 1, ORIENT = 2, PERMUTE = 3;
   private static final int EO = 4, SIDE_EDGES = 5, LAST_FOUR = 6;
@@ -110,47 +116,98 @@ public class RouxStepDetectorTest {
   public void splitsTwoLookCornersIntoOrientingAndPermuting() {
     startFrom(SOLVE);
     play(SOLVE[FIRST_BLOCK], SOLVE[SECOND_BLOCK]);
+    assertEquals(0, detector.subStepCount(RouxStepDetector.CMLL));
 
     play(SOLVE[ORIENT]); // orienting them leaves them still to permute
-    Long oriented = detector.getSubStepTimestampMs(RouxStepDetector.CMLL, 0);
-    assertNotNull(oriented);
-    assertNull(detector.getSubStepTimestampMs(RouxStepDetector.CMLL, 1));
+    assertEquals(1, detector.subStepCount(RouxStepDetector.CMLL));
     assertNull(detector.getStepTimestampMs(RouxStepDetector.CMLL));
 
     play(SOLVE[PERMUTE]);
+    assertCornerParts("cmll_orient", "cmll_permute");
+    Long oriented = detector.getSubStepTimestampMs(RouxStepDetector.CMLL, 0);
     Long permuted = detector.getSubStepTimestampMs(RouxStepDetector.CMLL, 1);
-    assertNotNull(permuted);
     assertTrue(oriented < permuted);
     assertEquals(permuted, detector.getStepTimestampMs(RouxStepDetector.CMLL));
   }
 
+  /** Permuted already when the blocks were done: the first look undoes that, the second mends it. */
   @Test
-  public void reachesBothCornerPartsOnTheSameMoveWhenTheyAreDoneInOneLook() {
-    String[] solve = {SOLVE[FIRST_BLOCK], SOLVE[SECOND_BLOCK], ONE_LOOK_CORNERS,
-        SOLVE[EO], SOLVE[SIDE_EDGES], SOLVE[LAST_FOUR]};
-    startFrom(solve);
-    play(solve[0], solve[1], solve[2]);
+  public void splitsTwoLooksOnCornersHandedOverPermuted() {
+    playCorners("U2 " + T_OCLL + " " + J_PERM);
 
-    Long corners = detector.getStepTimestampMs(RouxStepDetector.CMLL);
-    assertNotNull(corners);
-    assertEquals(corners, detector.getSubStepTimestampMs(RouxStepDetector.CMLL, 0));
-    assertEquals(corners, detector.getSubStepTimestampMs(RouxStepDetector.CMLL, 1));
+    assertEquals("cmll_trows", detector.stepName(RouxStepDetector.CMLL));
+    assertCornerParts("cmll_orient", "cmll_permute");
   }
 
   @Test
-  public void datesACornerPartThatWasAlreadyRightToTheStartOfTheStep() {
-    // A case that only needs orienting: the corners come out of the blocks already permuted, so
-    // that part of the step costs nothing rather than being credited with the whole look.
-    String[] solve = {SOLVE[FIRST_BLOCK], SOLVE[SECOND_BLOCK], SUNE,
-        SOLVE[EO], SOLVE[SIDE_EDGES], SOLVE[LAST_FOUR]};
-    startFrom(solve);
-    play(solve[0], solve[1]);
-    Long blocks = detector.getStepTimestampMs(RouxStepDetector.SB);
+  public void splitsTwoLooksThatBothOrient() {
+    playCorners(SUNE + " U " + T_OCLL);
 
-    play(solve[2]);
-    assertEquals(blocks, detector.getSubStepTimestampMs(RouxStepDetector.CMLL, 1));
-    assertEquals(detector.getStepTimestampMs(RouxStepDetector.CMLL),
-        detector.getSubStepTimestampMs(RouxStepDetector.CMLL, 0));
+    assertCornerParts("cmll_orient", "cmll_orient");
+  }
+
+  @Test
+  public void doesNotSplitCornersDoneInOneLook() {
+    playCorners(T_OCLL);
+    assertCornerParts();
+
+    playCorners("U2 " + SUNE); // permuted on arrival, and still so when done
+    assertCornerParts();
+  }
+
+  /** Whatever it passes through on the way, wides and half turns either way round included. */
+  @Test
+  public void doesNotSplitAListedAlgorithm() {
+    for (String code : CmllCases.codes()) {
+      for (LastLayerCaseAlgorithms.Algorithm listed : LastLayerCaseAlgorithms.listed(code)) {
+        List<String> turns = new ArrayList<>();
+        for (List<String> token : AlgorithmForm.perToken(listed.getMoves().split(" "))) {
+          turns.addAll(token);
+        }
+        for (String half : new String[] {"", "'"}) {
+          List<String> quarters = new ArrayList<>();
+          for (String turn : turns) {
+            String quarter = turn.charAt(0) + half;
+            quarters.addAll(turn.endsWith("2") ? Arrays.asList(quarter, quarter)
+                : Arrays.asList(turn));
+          }
+          cube.fromFacelet(CubieCube.SOLVED_FACELET);
+          apply(invert(String.join(" ", quarters)));
+          detector.reset(state(), timestampMs);
+          play(quarters.toArray(new String[0]));
+          assertNotNull(detector.getStepTimestampMs(RouxStepDetector.CMLL));
+          assertEquals(code, detector.stepName(RouxStepDetector.CMLL));
+          assertCornerParts();
+        }
+      }
+    }
+  }
+
+  /** Begun and taken back, as an OLL's: a part of its own. */
+  @Test
+  public void cutsOutTheMovesTakenBack() {
+    playCornersAfter("R U R' U' U R U' R'", T_OCLL);
+    assertCornerParts("cmllrestart", "cmll_orient");
+
+    playCornersAfter("R R'", T_OCLL);
+    assertCornerParts("cmllrestart", "cmll_orient");
+  }
+
+  /** Turns of the layer and of the slice leave the corners and the blocks alone. */
+  @Test
+  public void aTurnOfTheLayerOrTheSliceIsNoRestart() {
+    playCornersAfter("U U' M M' M U M' U' M2 U2 M2 U2", T_OCLL);
+
+    assertCornerParts();
+  }
+
+  /** A wrong algorithm that lands on the very case it left is a look all the same. */
+  @Test
+  public void splitsAnAlgorithmThatLandedOnTheSameCase() {
+    playCorners(T_PERM + " U " + T_PERM);
+
+    assertEquals("cmll_oadjacent", detector.stepName(RouxStepDetector.CMLL));
+    assertCornerParts("cmll_permute", "cmll_permute");
   }
 
   @Test
@@ -261,6 +318,36 @@ public class RouxStepDetectorTest {
 
     assertTrue(detector.isComplete());
     assertTrue(detector.matchesMethod());
+  }
+
+  /** As {@link #playCorners}, with moves that undo themselves before the corners. */
+  private void playCornersAfter(String undone, String corners) {
+    cube.fromFacelet(CubieCube.SOLVED_FACELET);
+    drift = 0;
+    startFrom(SOLVE[FIRST_BLOCK], SOLVE[SECOND_BLOCK], corners, SOLVE[EO], SOLVE[SIDE_EDGES],
+        SOLVE[LAST_FOUR]);
+    play(SOLVE[FIRST_BLOCK], SOLVE[SECOND_BLOCK], undone, corners);
+    assertNotNull(detector.getStepTimestampMs(RouxStepDetector.CMLL));
+  }
+
+  /** A solve up to the end of its CMLL, done with these moves. */
+  private void playCorners(String corners) {
+    String[] solve = {SOLVE[FIRST_BLOCK], SOLVE[SECOND_BLOCK], corners, SOLVE[EO],
+        SOLVE[SIDE_EDGES], SOLVE[LAST_FOUR]};
+    cube.fromFacelet(CubieCube.SOLVED_FACELET);
+    drift = 0;
+    startFrom(solve);
+    play(solve[0], solve[1], solve[2]);
+    assertNotNull(corners, detector.getStepTimestampMs(RouxStepDetector.CMLL));
+  }
+
+  /** The CMLL's parts as the analyzer takes them: a lone one is the step itself. */
+  private void assertCornerParts(String... names) {
+    List<String> parts = new ArrayList<>();
+    for (int i = 0; i < detector.subStepCount(RouxStepDetector.CMLL); i++) {
+      parts.add(detector.subStepName(RouxStepDetector.CMLL, i));
+    }
+    assertEquals(Arrays.asList(names), parts.size() == 1 ? new ArrayList<String>() : parts);
   }
 
   /** Scramble the cube with the inverse of the solve, then arm the detector on the result. */

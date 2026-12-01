@@ -263,8 +263,7 @@ public final class CaseExecutions {
     String moves = null;
     int looks = 0;
     for (int i = 0; i < parts.size() && i < turned.getGroups().size(); i++) {
-      String name = parts.get(i).getName();
-      if (name == null || !name.endsWith(SolveReading.RESTART_PART_SUFFIX)) {
+      if (!SolveReading.isRestart(parts.get(i))) {
         looks++;
         moves = turned.getPartMoves(i);
       }
@@ -457,7 +456,7 @@ public final class CaseExecutions {
       return;
     }
     for (int i = 0; i < parts.size() && i < turned.getGroups().size(); i++) {
-      keep(answers, caseOfPart(parts.get(i).getName()), turned.getPartMoves(i), only);
+      keep(answers, caseOfPart(step, i), turned.getPartMoves(i), only);
     }
   }
 
@@ -474,6 +473,19 @@ public final class CaseExecutions {
     String caseName = pair == null ? null : CaseAlgorithms.pairCase(pair);
     return caseName == null || UNNAMED_PAIR.equals(caseName)
         || MethodStatistics.SKIP.equals(caseName) ? null : pair;
+  }
+
+  /**
+   * As above, for a part of this step. A CMLL's parts name no case, so the one algorithm of a CMLL
+   * that began with a restart answers the case the step was handed.
+   */
+  public static String caseOfPart(SolveStep step, int index) {
+    SolveStep part = step.getSubSteps().get(index);
+    if (CmllCases.isCase(step.getName()) && step.isComplete() && !SolveReading.isRestart(part)
+        && SolveReading.algorithmsOf(step) == 1) {
+      return caseOfStep(step.getName());
+    }
+    return caseOfPart(part.getName());
   }
 
   /** The case a last layer step or a CMLL was handed, or null for any other step. */

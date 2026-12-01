@@ -98,6 +98,22 @@ public class CaseBotchesTest {
   }
 
   @Test
+  public void aFirstLookAfterARestartIsStillTheFirstLook() {
+    String restart = "R U R' U' U R U' R' ";
+    CaseBotches.Attempt oll = CaseBotches.stoppedIn(solve(
+        "F R U R' U' F' " + SUNE + " " + TPERM, restart + "F R U R' U' F' R U R' U"));
+    assertEquals("oll_40", oll.caseCode);
+    assertEquals("F R U R' U' F'", oll.firstLook);
+
+    SolveTime solve = solve(SUNE + " " + TPERM, restart + SUNE + " R U R' U' R' F");
+    solve.getSolveType().setMethod(CubeMethod.ROUX);
+    CaseBotches.Attempt cmll = CaseBotches.stoppedIn(solve);
+    assertEquals("cmll_sunedownslash", cmll.caseCode);
+    assertEquals("R U R' U R U2 R'", cmll.firstLook);
+    assertEquals("R U R' U' R' F", cmll.moves);
+  }
+
+  @Test
   public void aFinishedSolveStoppedInNothing() {
     String moves = SUNE + " " + TPERM;
     assertNull(CaseBotches.stoppedIn(solve(moves, moves)));
