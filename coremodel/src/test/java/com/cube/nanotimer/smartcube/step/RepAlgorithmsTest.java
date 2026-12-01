@@ -136,6 +136,11 @@ public class RepAlgorithmsTest {
         }
         assertEquals(code + " " + moves, Integer.valueOf(1),
             RepAlgorithms.count(code, Notation.inverse(moves), timed(moves)));
+        for (String quarters : new String[] {"$1 $1", "$1' $1'"}) { // as a cube reports a half turn
+          assertEquals(code + " " + moves + " " + quarters, Integer.valueOf(1),
+              RepAlgorithms.count(code, Notation.inverse(moves),
+                  timed(moves.replaceAll("([A-Z])2", quarters))));
+        }
       }
     }
   }

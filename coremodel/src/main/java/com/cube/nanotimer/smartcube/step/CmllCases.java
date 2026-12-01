@@ -213,10 +213,15 @@ public final class CmllCases {
     if (landings == null) {
       return null;
     }
-    if (landings.size() > 0 && compositesOf(handed).contains(landings)) {
+    if (isListed(handed, landings)) {
       return Integer.valueOf(1);
     }
     return Integer.valueOf(landings.size() + 1);
+  }
+
+  /** Whether the cases landed on are those an algorithm listed for the case passes through. */
+  static boolean isListed(String handed, List<String> landings) {
+    return !landings.isEmpty() && compositesOf(handed).contains(landings);
   }
 
   /** The cases landed on between the one handed and the skip, or null if it is never reached. */
@@ -258,18 +263,44 @@ public final class CmllCases {
       if (state == null) {
         continue;
       }
-      List<String> states = new ArrayList<String>();
-      for (String token : moves.split("\\s+")) {
-        state = Notation.apply(state, token);
-        states.add(state);
-      }
-      List<String> landings = landings(name, states, -1); // turns of the cube move the frame
-      if (landings != null && !landings.isEmpty()) {
-        found.add(landings);
+      for (String quarters : inQuarters(moves)) {
+        List<String> states = new ArrayList<String>();
+        String turned = state;
+        for (String token : quarters.split("\\s+")) {
+          turned = Notation.apply(turned, token);
+          states.add(turned);
+        }
+        List<String> landings = landings(name, states, -1); // turns of the cube move the frame
+        if (landings != null && !landings.isEmpty() && !found.contains(landings)) {
+          found.add(landings);
+        }
       }
     }
     COMPOSITES.put(name, found);
     return found;
+  }
+
+  /**
+   * The ways a cube can report the moves, its half turns as two quarters of either direction: one
+   * taken the right way round can stop halfway on a case.
+   */
+  private static List<String> inQuarters(String moves) {
+    List<String> ways = new ArrayList<String>();
+    ways.add("");
+    for (String token : moves.split("\\s+")) {
+      String face = token.substring(0, 1);
+      boolean half = token.indexOf('2') > 0;
+      List<String> longer = new ArrayList<String>();
+      for (String way : ways) {
+        String so = way.isEmpty() ? "" : way + " ";
+        longer.add(so + (half ? face + " " + face : token));
+        if (half && !"U".equals(face)) { // the layer's own turns never change the case
+          longer.add(so + face + "' " + face + "'");
+        }
+      }
+      ways = longer;
+    }
+    return ways;
   }
 
   /** A frame with the blocks home on this state, an orientation, or -1 where there is none. */
