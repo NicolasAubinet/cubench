@@ -43,12 +43,12 @@ public final class SliceSpinDetector {
 
   private final List<Turn> turns = new ArrayList<Turn>();
 
-  /** Where the orientation at a past moment is read back from. */
+  /** Where the orientation at a past moment, in the moves' own time, is read back from. */
   public interface Orientations {
     CubeOrientation at(long timestampMs);
   }
 
-  /** Feed every solve move: its cube timestamp is fitted to host time, the clock the gyro uses. */
+  /** Feed every solve move, dated by its cube timestamp. */
   public void onMove(CubeMove move) {
     turns.add(new Turn(move.getNotation(), move.getCubeTimestampMs()));
   }

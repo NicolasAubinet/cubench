@@ -46,7 +46,7 @@ public class GyroTrackSizeTest {
         lastMs = Math.max(lastMs, atMs);
       }
     }
-    String stored = GyroTrackFormat.format(history.between(0, lastMs), null, 0);
+    String stored = GyroTrackFormat.format(history.between(0, lastMs), null, 0, 0);
     assertNotNull(stored);
     assertNotNull(GyroTrackFormat.parse(stored));
     return stored.length();

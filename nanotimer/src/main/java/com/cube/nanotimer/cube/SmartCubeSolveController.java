@@ -239,17 +239,19 @@ public class SmartCubeSolveController implements CubeStateListener, CubeMoveList
     stepTimes = analyzer == null ? Collections.<StepTime>emptyList() : analyzer.getStepTimes();
     stoppedStep = analyzer == null ? null : analyzer.getStoppedStep();
     long solveStartMs = analyzers.moves().getSolveStartMs();
+    List<CubeMove> moves = analyzers.moves().getMoves();
+    long gyroOffsetMs = GyroClock.offsetMs(moves);
     // The moves need no method: an unrecognised solve still has a solution worth keeping.
-    solveMoves = SolveMovesFormat.format(analyzers.moves().getMoves(),
-        rotationTracker.getRotations(
-            sliceSpins.coreSpins(SmartCubeManager.INSTANCE::getOrientationAt)),
+    solveMoves = SolveMovesFormat.format(moves,
+        rotationTracker.getRotations(sliceSpins.coreSpins(
+            moveMs -> SmartCubeManager.INSTANCE.getOrientationAt(moveMs + gyroOffsetMs))),
         solveStartMs, gripToStore());
     // The same window the moves cover, read off the buffer the gyro has been filling all along —
     // no sampling of our own during the solve, so recording costs nothing until it is over.
     gyroTrack = GyroTrackFormat.format(
         SmartCubeManager.INSTANCE.getOrientationsBetween(
-            solveStartMs, lastSolveMoveHostMs + GYRO_CATCHUP_MS),
-        gyroReference.get(), solveStartMs);
+            solveStartMs + gyroOffsetMs, lastSolveMoveHostMs + GYRO_CATCHUP_MS),
+        gyroReference.get(), solveStartMs, gyroOffsetMs);
     onRecorded.run();
   }
 
