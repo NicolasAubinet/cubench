@@ -106,8 +106,7 @@ public final class AlgorithmVotes {
     }
     int only = -1;
     for (int i = 0; i < parts.size(); i++) {
-      String name = parts.get(i).getName();
-      if (name != null && name.endsWith(SolveReading.RESTART_PART_SUFFIX)) {
+      if (SolveReading.isRestart(parts.get(i))) {
         continue;
       }
       if (only >= 0) {
@@ -117,7 +116,7 @@ public final class AlgorithmVotes {
       only = i;
     }
     if (only >= 0 && only < turned.getGroups().size()
-        && caseCode.equals(CaseExecutions.caseOfPart(parts.get(only).getName()))) {
+        && caseCode.equals(CaseExecutions.caseOfPart(step, only))) {
       keep(answers, caseCode, turned.getPartMoves(only));
     }
   }

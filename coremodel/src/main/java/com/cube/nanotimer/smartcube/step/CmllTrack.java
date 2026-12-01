@@ -21,7 +21,6 @@ final class CmllTrack {
   private int slice;
   private boolean left;
   private boolean finished;
-  private boolean restarted;
 
   /**
    * @param position the corners the blocks handed over, as {@link CmllCases#position} reads them
@@ -52,7 +51,6 @@ final class CmllTrack {
     if (nowAt.equals(position)) {
       if (!sliceTurned) {
         parts.add(new Part(Kind.RESTART, timestampMs));
-        restarted = true;
       }
       return;
     }
@@ -71,6 +69,11 @@ final class CmllTrack {
     return permutes ? Kind.PERMUTE : Kind.ORIENT;
   }
 
+  /** The case the blocks handed over, without its prefix. */
+  String getHanded() {
+    return handed;
+  }
+
   boolean isFinished() {
     return finished;
   }
@@ -80,13 +83,14 @@ final class CmllTrack {
     return landings;
   }
 
-  /** How many algorithms a finished CMLL took, a listed one's halves being one and a restart none. */
+  /** How many algorithms a finished CMLL took: a listed one's halves are one, a restart is none. */
   int algorithms() {
     return CmllCases.isListed(handed, landings) ? 1 : landings.size() + 1;
   }
 
   /** The parts the step is in: none where they are only the halves of a listed algorithm. */
   List<Part> getParts() {
+    boolean restarted = parts.size() > landings.size() + 1;
     return finished && !restarted && CmllCases.isListed(handed, landings)
         ? Collections.<Part>emptyList() : parts;
   }

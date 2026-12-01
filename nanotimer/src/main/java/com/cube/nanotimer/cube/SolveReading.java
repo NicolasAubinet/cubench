@@ -57,7 +57,7 @@ public final class SolveReading {
    */
   public static final int VERSION = 18;
 
-  static final String RESTART_PART_SUFFIX = "restart";
+  private static final String RESTART_PART_SUFFIX = "restart";
 
   /** The F2L step, whose parts are read a pair at a time where a last layer step is read whole. */
   public static final String F2L = "f2l";
@@ -457,14 +457,19 @@ public final class SolveReading {
   }
 
   /** The parts that were algorithms: a false start ("ollrestart", "pllrestart") is not one. */
-  private static int algorithmsOf(SolveStep step) {
+  static int algorithmsOf(SolveStep step) {
     int algorithms = 0;
     for (SolveStep part : step.getSubSteps()) {
-      if (part.getName() == null || !part.getName().endsWith(RESTART_PART_SUFFIX)) {
+      if (!isRestart(part)) {
         algorithms++;
       }
     }
     return algorithms;
+  }
+
+  /** Whether the part is the moves that got back to where they started. */
+  static boolean isRestart(SolveStep part) {
+    return part.getName() != null && part.getName().endsWith(RESTART_PART_SUFFIX);
   }
 
   /** A pair that happened but can be set against nothing: it still counts as a pair. */

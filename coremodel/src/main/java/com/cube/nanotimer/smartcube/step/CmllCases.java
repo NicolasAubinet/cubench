@@ -312,7 +312,7 @@ public final class CmllCases {
         for (String way : ways) {
           String so = way.isEmpty() ? "" : way + " ";
           longer.add(so + (half ? face + " " + face : turn));
-          if (half && !"U".equals(face)) { // the layer's own turns never change the case
+          if (half) {
             longer.add(so + face + "' " + face + "'");
           }
         }

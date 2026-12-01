@@ -42,7 +42,7 @@ public final class RouxStepDetector implements StepDetector {
   private static final String PERMUTE_PART = "cmll_permute";
   private static final String RESTART_PART = "cmllrestart";
 
-  /** Step codes, localized when displayed. The blocks carry no parts, and CMLL's are its algorithms. */
+  /** Step codes, localized when displayed. The blocks have no parts; CMLL's are its algorithms. */
   private static final String[][] SUB_STEP_NAMES = {
     {},
     {},
@@ -58,9 +58,6 @@ public final class RouxStepDetector implements StepDetector {
 
   /** The two blocks' facelets, home positions, per orientation: [orientation][block][facelet]. */
   private static final int[][][] BLOCKS = new int[ORIENTATIONS][2][];
-
-  /** The four last-layer corner slots in the order a U turn moves them through. */
-  private static final int[][][] CORNER_SLOTS = new int[ORIENTATIONS][][];
 
   /** The six last edges, each written with its up- or down-facing facelet first. */
   private static final int[][][] EDGE_SLOTS = new int[ORIENTATIONS][][];
@@ -90,7 +87,6 @@ public final class RouxStepDetector implements StepDetector {
     for (int orientation = 0; orientation < ORIENTATIONS; orientation++) {
       BLOCKS[orientation][0] = mapAll(orientation, firstBlock);
       BLOCKS[orientation][1] = mapAll(orientation, secondBlock);
-      CORNER_SLOTS[orientation] = map(orientation, Arrays.copyOf(Cubies.CORNERS, 4));
       EDGE_SLOTS[orientation] = map(orientation, lastEdges);
       LAST_DOWN_EDGES[orientation] =
           mapAll(orientation, new int[][] {Cubies.EDGES[Cubies.DF], Cubies.EDGES[Cubies.DB]});
@@ -111,10 +107,7 @@ public final class RouxStepDetector implements StepDetector {
 
   private final int[] liveDrift = new int[ORIENTATIONS];
 
-  /** The state the second block was finished in, and the slice's turn then: what names the CMLL. */
-  private final String[] handedStates = new String[ORIENTATIONS];
-  private final int[] handedDrifts = new int[ORIENTATIONS];
-
+  /** The corners from the second block on, null until it is done. */
   private final CmllTrack[] corners = new CmllTrack[ORIENTATIONS];
 
   private Integer orientation; // provisional until the second block confirms it
@@ -129,7 +122,6 @@ public final class RouxStepDetector implements StepDetector {
       Arrays.fill(subGoalTimes[candidate], null);
       lastEdgesOutAtSecondBlock[candidate] = null;
       liveDrift[candidate] = FaceletRotations.IDENTITY;
-      handedStates[candidate] = null;
       corners[candidate] = null;
     }
     Arrays.fill(reported, null);
@@ -184,31 +176,23 @@ public final class RouxStepDetector implements StepDetector {
         continue;
       }
       liveDrift[candidate] = drift;
-      if (times[candidate][SB] == null) {
-        handedStates[candidate] = facelets;
-        handedDrifts[candidate] = drift;
-      }
       markStep(candidate, SB, true, timestampMs);
       if (lastEdgesOutAtSecondBlock[candidate] == null) {
         lastEdgesOutAtSecondBlock[candidate] =
             !inPlace(facelets, LAST_DOWN_EDGES[candidate], drift);
       }
 
-      // A sub-goal is only watched inside its own step, so one satisfied by chance earlier in the
-      // solve does not take the credit for a part the solver has not done yet.
-      boolean oriented = cornersOriented(facelets, candidate, drift);
-      boolean permuted = cornersPermuted(facelets, candidate, drift);
-      boolean cmll = oriented && permuted;
-      if (times[candidate][CMLL] == null) {
-        String position = CmllCases.position(facelets, candidate, drift);
-        if (corners[candidate] == null) {
-          corners[candidate] = new CmllTrack(position, drift);
-        } else {
-          corners[candidate].track(position, drift, timestampMs);
-        }
+      String position = CmllCases.position(facelets, candidate, drift);
+      if (corners[candidate] == null) {
+        corners[candidate] = new CmllTrack(position, drift);
+      } else {
+        corners[candidate].track(position, drift, timestampMs);
       }
+      boolean cmll = CmllCases.SKIP.equals(CmllCases.caseAt(position));
       markStep(candidate, CMLL, cmll, timestampMs);
 
+      // A sub-goal is only watched inside its own step, so one satisfied by chance earlier in the
+      // solve does not take the credit for a part the solver has not done yet.
       if (cmll) {
         boolean edgesOriented = edgesOriented(facelets, candidate, drift);
         markSubGoal(candidate, EO, edgesOriented, timestampMs);
@@ -279,26 +263,6 @@ public final class RouxStepDetector implements StepDetector {
       }
     }
     return true;
-  }
-
-  /** Every last-layer corner shows the up colour on top: the corners are oriented. */
-  private static boolean cornersOriented(String facelets, int candidate, int drift) {
-    for (int[] slot : CORNER_SLOTS[candidate]) {
-      if (facelets.charAt(FaceletRotations.apply(drift, slot[0])) != Cubies.SOLVED.charAt(slot[0])) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  /**
-   * The corners are permuted when one AUF would place them all — the U layer is left wherever the
-   * last algorithm ended, so the slots are read as a cycle rather than as fixed positions. Twists are
-   * ignored here: orienting them is the other half of the step, and a solver may do it either way
-   * round.
-   */
-  private static boolean cornersPermuted(String facelets, int candidate, int drift) {
-    return Cubies.placingTurns(facelets, CORNER_SLOTS[candidate], drift) != 0;
   }
 
   /**
@@ -379,9 +343,8 @@ public final class RouxStepDetector implements StepDetector {
    */
   @Override
   public String stepName(int index) {
-    if (index == CMLL && orientation != null && handedStates[orientation] != null) {
-      String handed = CmllCases.handed(handedStates[orientation], orientation,
-          handedDrifts[orientation]);
+    if (index == CMLL && orientation != null && corners[orientation] != null) {
+      String handed = corners[orientation].getHanded();
       return handed == null ? STEP_NAMES[index] : STEP_NAMES[index] + "_" + handed;
     }
     return STEP_NAMES[index];

@@ -877,7 +877,7 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
             : Collections.<List<SolveSolution.Token>>emptyList()),
             partMoveCountOf(solution, i, j));
         stepRows.partMoves.add(partMoves);
-        String partCase = CaseExecutions.caseOfPart(parts.get(j).getName());
+        String partCase = CaseExecutions.caseOfPart(step, j);
         markPart(partCase, partMovesOf(solution, i, j), partRow, bulb, i);
         if (isShownCase(partCase)) {
           partRow.setBackgroundColor(ColorUtils.setAlphaComponent(stepRows.color, 0x38));
@@ -1429,8 +1429,8 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
       if (parts.isEmpty()) {
         codes.add(CaseExecutions.caseOfStep(step.getName()));
       }
-      for (SolveStep part : parts) {
-        codes.add(CaseExecutions.caseOfPart(part.getName()));
+      for (int j = 0; j < parts.size(); j++) {
+        codes.add(CaseExecutions.caseOfPart(step, j));
       }
     }
     for (final String code : codes) {

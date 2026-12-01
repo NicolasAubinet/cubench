@@ -155,22 +155,32 @@ public class RouxStepDetectorTest {
     assertCornerParts();
   }
 
-  /** Whatever it passes through on the way: a listed algorithm's halves are one look. */
+  /** Whatever it passes through on the way, wides and half turns either way round included. */
   @Test
   public void doesNotSplitAListedAlgorithm() {
-    int read = 0;
     for (String code : CmllCases.codes()) {
       for (LastLayerCaseAlgorithms.Algorithm listed : LastLayerCaseAlgorithms.listed(code)) {
-        if (listed.getMoves().matches("[URFDLBM'2 ]+")) { // no wide or rotation to model
-          playCorners(listed.getMoves());
+        List<String> turns = new ArrayList<>();
+        for (List<String> token : AlgorithmForm.perToken(listed.getMoves().split(" "))) {
+          turns.addAll(token);
+        }
+        for (String half : new String[] {"", "'"}) {
+          List<String> quarters = new ArrayList<>();
+          for (String turn : turns) {
+            String quarter = turn.charAt(0) + half;
+            quarters.addAll(turn.endsWith("2") ? Arrays.asList(quarter, quarter)
+                : Arrays.asList(turn));
+          }
+          cube.fromFacelet(CubieCube.SOLVED_FACELET);
+          apply(invert(String.join(" ", quarters)));
+          detector.reset(state(), timestampMs);
+          play(quarters.toArray(new String[0]));
+          assertNotNull(detector.getStepTimestampMs(RouxStepDetector.CMLL));
           assertEquals(code, detector.stepName(RouxStepDetector.CMLL));
-          assertTrue(code + " " + listed.getMoves(),
-              detector.subStepCount(RouxStepDetector.CMLL) < 2);
-          read++;
+          assertCornerParts();
         }
       }
     }
-    assertTrue(read > 60);
   }
 
   /** Begun and taken back, as an OLL's: a part of its own. */
