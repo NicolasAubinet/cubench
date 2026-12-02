@@ -49,6 +49,7 @@ public class ScrambleFollower {
   private final Map<String, Integer> partStates = new HashMap<>(); // mid-token -> its index
   private final Map<String, Integer> halfStates = new HashMap<>(); // half turn one quarter in -> 1 or 3
   private final CubieCube tracked = new CubieCube();
+  private final String start; // facelets the scramble is turned from, solved unless given
   private final Deque<Deviation> wrongMoves = new ArrayDeque<>(); // newest first: undo order
 
   private int moveCount;
@@ -57,7 +58,14 @@ public class ScrambleFollower {
   private boolean lost;
 
   public ScrambleFollower(String[] scramble) {
-    this(parseOrThrow(scramble));
+    this(parseOrThrow(scramble), CubieCube.SOLVED_FACELET);
+  }
+
+  /** Follows {@code scramble} turned from {@code startFacelets} rather than from solved. */
+  public static ScrambleFollower from(String[] scramble, String startFacelets) {
+    ScrambleFollower follower = new ScrambleFollower(parseOrThrow(scramble), startFacelets);
+    follower.reset();
+    return follower;
   }
 
   /** Follows tokens already read as the outer turns each is made of: "R", "L'", "U2". */
@@ -70,7 +78,7 @@ public class ScrambleFollower {
       }
       tokens.add(steps);
     }
-    return new ScrambleFollower(tokens);
+    return new ScrambleFollower(tokens, CubieCube.SOLVED_FACELET);
   }
 
   private static List<List<Step>> parseOrThrow(String[] scramble) {
@@ -81,9 +89,11 @@ public class ScrambleFollower {
     return tokens;
   }
 
-  private ScrambleFollower(List<List<Step>> tokens) {
+  private ScrambleFollower(List<List<Step>> tokens, String start) {
+    this.start = start;
     tokens.removeIf(List::isEmpty); // a blank: skipping it tracks the same scramble
     CubieCube cube = new CubieCube();
+    cube.fromFacelet(start);
     fullStates.put(cube.toFaceCube(), 0);
     for (int i = 0; i < tokens.size(); i++) {
       List<Step> turns = tokens.get(i);
@@ -272,7 +282,7 @@ public class ScrambleFollower {
   }
 
   public void reset() {
-    tracked.fromFacelet(CubieCube.SOLVED_FACELET);
+    tracked.fromFacelet(start);
     wrongMoves.clear();
     doneCount = 0;
     halfLeft = 0;
@@ -329,6 +339,11 @@ public class ScrambleFollower {
 
   public boolean isWrong() {
     return !wrongMoves.isEmpty();
+  }
+
+  /** How many faces are off the path, each undone by one move of {@link #getReverseMoves}. */
+  public int getWrongCount() {
+    return wrongMoves.size();
   }
 
   /** The moves the user must execute to undo their wrong moves, e.g. "U' R2". Empty when on track. */
