@@ -38,9 +38,9 @@ public final class DrillSpec {
 
   /**
    * The newest spec this app can run. 5 added the learning drill, 6 the look-ahead drill, 7 the
-   * back-slot drill.
+   * back-slot drill, 8 the first-pair drill.
    */
-  public static final int VERSION = 7;
+  public static final int VERSION = 8;
 
   /** How the id of every drill the coach prescribes begins. */
   public static final String COACH_ID_PREFIX = "coach-";
@@ -68,6 +68,9 @@ public final class DrillSpec {
 
   /** The version a back-slot drill is written at, so an app that cannot deal one refuses it. */
   private static final int VERSION_7 = 7;
+
+  /** The version a first-pair drill is written at, so an app that cannot run one refuses it. */
+  private static final int VERSION_8 = 8;
 
   /**
    * What a rep is timed and judged on. The two case types are the same reps and only move the
@@ -99,7 +102,13 @@ public final class DrillSpec {
      * into back right and back left in turn; done when the pair is home and the cube was not turned
      * on the way, which needs a gyroscope to tell.
      */
-    F2L_BACK_SLOT;
+    F2L_BACK_SLOT,
+    /**
+     * A scramble followed on the real cube, then the cross and the first pair; judged on the time
+     * not turning against the solver's own solves. Dealt from no case list; its retiring count is
+     * clean reps, the target being the solver's own and worked out on the device.
+     */
+    F2L_FIRST_PAIR;
 
     public String code() {
       return name().toLowerCase(Locale.ROOT);
@@ -247,6 +256,16 @@ public final class DrillSpec {
         Collections.<String, String>emptyMap(), false, null);
   }
 
+  /**
+   * A first-pair drill: done after {@code cleanReps} clean reps, or at {@code reps} at the most.
+   */
+  public static DrillSpec firstPair(String id, int reps, int cleanReps, String label) {
+    return new DrillSpec(VERSION_8, id, DEFAULT_PUZZLE, DEFAULT_METHOD, Type.F2L_FIRST_PAIR,
+        Delivery.VIRTUAL, Collections.<String>emptyList(), Selection.ROUND_ROBIN, reps, 0,
+        Collections.<String, Long>emptyMap(), cleanReps, 0, label, null, 0, 0, false,
+        Collections.<String, String>emptyMap(), false, null);
+  }
+
   private DrillSpec(int specVersion, String id, String puzzle, String method, Type type,
       Delivery delivery, List<String> cases, Selection selection, int reps, long targetMs,
       Map<String, Long> caseTargetsMs, int winsToRetire, int minShowings, String label,
@@ -261,13 +280,14 @@ public final class DrillSpec {
       if (crossFace == null || FACES.indexOf(crossFace) < 0) {
         throw new IllegalArgumentException("A cross drill needs a face, not " + crossFace);
       }
-    } else if (type != Type.F2L_LOOKAHEAD && (cases == null || cases.isEmpty())) {
+    } else if (hasCases(type) && (cases == null || cases.isEmpty())) {
       throw new IllegalArgumentException("A drill needs at least one case");
     }
     if (reps <= 0) {
       throw new IllegalArgumentException("A drill needs at least one rep, not " + reps);
     }
-    this.specVersion = type == Type.F2L_BACK_SLOT ? Math.max(VERSION_7, specVersion) : specVersion;
+    this.specVersion = type == Type.F2L_BACK_SLOT ? Math.max(VERSION_7, specVersion)
+        : type == Type.F2L_FIRST_PAIR ? Math.max(VERSION_8, specVersion) : specVersion;
     this.id = id;
     this.puzzle = puzzle;
     this.method = method;
@@ -297,7 +317,7 @@ public final class DrillSpec {
           + type.code() + " drill has none");
     }
     // A learning drill retires on reps turned without looking, so a case needs no time to beat.
-    if (winsToRetire > 0 && !learning) {
+    if (winsToRetire > 0 && !learning && type != Type.F2L_FIRST_PAIR) {
       // A case with nothing to beat could never retire, so the drill would only ever hit its ceiling.
       if (!hasCases(type)) {
         throw new IllegalArgumentException("A " + type.code() + " drill does not retire cases");
@@ -426,7 +446,7 @@ public final class DrillSpec {
 
   /** Whether a type deals named cases, which retiring and learning are counted on. */
   private static boolean hasCases(Type type) {
-    return type != Type.CROSS && type != Type.F2L_LOOKAHEAD;
+    return type != Type.CROSS && type != Type.F2L_LOOKAHEAD && type != Type.F2L_FIRST_PAIR;
   }
 
   /** Empty rather than fatal when absent: whether a type may go without cases is the type's rule. */
@@ -558,7 +578,12 @@ public final class DrillSpec {
   }
 
   public boolean retiresCases() {
-    return winsToRetire > 0;
+    return winsToRetire > 0 && hasCases(type);
+  }
+
+  /** The clean reps a first-pair drill ends after, its retiring count; 0 for any other drill. */
+  public int getCleanReps() {
+    return type == Type.F2L_FIRST_PAIR ? winsToRetire : 0;
   }
 
   /**

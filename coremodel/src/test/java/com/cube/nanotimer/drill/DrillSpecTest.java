@@ -281,6 +281,26 @@ public class DrillSpecTest {
         + " \"reps\": 10, \"retire_after_wins\": 3, \"learn\": true}", "learning");
   }
 
+  /** Written at 8, so an app at 7, which has no first-pair screen, refuses it. */
+  @Test
+  public void writesAFirstPairDrillAtEightWithItsCleanReps() {
+    DrillSpec read = DrillSpec.fromJson(DrillSpec.firstPair("coach-first", 20, 5, "First pair")
+        .toJson());
+    assertEquals(8, read.getSpecVersion());
+    assertEquals(DrillSpec.Type.F2L_FIRST_PAIR, read.getType());
+    assertTrue(read.getCases().isEmpty());
+    assertEquals(20, read.getReps());
+    assertEquals(5, read.getCleanReps());
+    assertFalse(read.retiresCases());
+  }
+
+  @Test
+  public void refusesASpecNewerThanEight() {
+    refuses("{\"spec_version\": 9, \"type\": \"f2l_first_pair\", \"delivery\": \"virtual\","
+        + " \"reps\": 20}", "newer");
+    assertEquals(0, DrillSpec.lookAhead("x", 10, null).getCleanReps());
+  }
+
   /** Written at 7, so an app at 6, which deals pairs only into front right, refuses it. */
   @Test
   public void writesABackSlotLearningDrillAtSeven() {
