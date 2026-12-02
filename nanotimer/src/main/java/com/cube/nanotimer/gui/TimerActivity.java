@@ -95,8 +95,7 @@ import com.cube.nanotimer.util.view.InspectionRingView;
 import com.cube.nanotimer.util.view.ParticleView;
 import com.cube.nanotimer.util.view.PuzzleIcons;
 import com.cube.nanotimer.util.view.ScalingLinearLayout;
-import com.cube.nanotimer.util.view.HalfTurnHint;
-import com.cube.nanotimer.util.view.ScrambleFollowAnimator;
+import com.cube.nanotimer.util.view.FollowedScramble;
 import com.cube.nanotimer.util.view.ScrambleStatePreview;
 import com.cube.nanotimer.util.view.SessionBarsView;
 import com.cube.nanotimer.util.view.SolveStepBars;
@@ -219,8 +218,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
   private ParticleView particleView; // full-screen confetti overlay, fired on a personal best
   private InspectionRingView inspectionRing; // full-screen overlay, drawn only while inspecting
   private FocusTransition focusTransition; // the ring leaving and the digits arriving, as one move
-  private ScrambleFollowAnimator scrambleAnimator; // subtle per-move zoom during a cube follow
-  private HalfTurnHint halfTurnHint;
+  private FollowedScramble followedScramble; // the scramble's text, as a cube follows it
   private boolean oversteppedInspection = false;
   private boolean reviewRequested = false; // at most one review request per timer session
 
@@ -428,45 +426,29 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
 
   private void renderScramble() {
     if (currentScramble == null) {
-      scrambleAnimator.reset();
-      tvScramble.setText("");
+      followedScramble.showText("");
       showScrambleLoading(true);
       return;
     }
     showScrambleLoading(false);
     switch (solveController.getFollowMode()) {
       case NEEDS_SOLVE:
-        scrambleAnimator.reset();
-        tvScramble.setText(R.string.smart_cube_solve_first);
+        followedScramble.showText(R.string.smart_cube_solve_first);
         break;
       case SOLVING:
-        scrambleAnimator.reset();
-        tvScramble.setText(R.string.smart_cube_solving);
+        followedScramble.showText(R.string.smart_cube_solving);
         break;
       case FOLLOWING:
         if (solveController.isReadyToSolve()) {
-          scrambleAnimator.reset();
           // A blind attempt is opened by the tap alone, so the prompt has to ask for one.
-          tvScramble.setText(solveType.isBlind()
+          followedScramble.showText(solveType.isBlind()
               ? R.string.smart_cube_ready_to_memo : R.string.smart_cube_ready_to_solve);
-        } else if (solveController.isWrong()) {
-          scrambleAnimator.reset();
-          tvScramble.setText(ScrambleFormatterService.INSTANCE.formatReverseMoves(
-              getString(R.string.smart_cube_undo), solveController.getReverseMoves()));
         } else {
-          // The animator owns the per-move zoom; it sets the (already coloured) progress text itself.
-          int doneCount = solveController.getDoneCount();
-          int halfLeft = solveController.getHalfTurnLeft();
-          boolean hint = halfTurnHint.ready(halfLeft == 0 ? null : doneCount + ":" + halfLeft);
-          String[] shown = ScrambleFollower.withHalfTurnLeft(currentScramble, doneCount,
-              hint ? halfLeft : 0);
-          scrambleAnimator.show(ScrambleFormatterService.INSTANCE.formatScrambleWithProgress(
-              shown, cubeType, currentOrientation, doneCount), doneCount);
+          followedScramble.show(currentScramble, solveController, cubeType, currentOrientation);
         }
         break;
       default:
-        scrambleAnimator.reset();
-        tvScramble.setText(ScrambleFormatterService.INSTANCE.formatToColoredScramble(
+        followedScramble.showText(ScrambleFormatterService.INSTANCE.formatToColoredScramble(
             currentScramble, cubeType, currentOrientation));
         break;
     }
@@ -560,8 +542,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     stepBreakdown = findViewById(R.id.stepBreakdown);
     stepSplits = (StepSplitsView) findViewById(R.id.stepSplits);
     tvSolveStats = (TextView) findViewById(R.id.tvSolveStats); // absent in landscape, so always null-check
-    scrambleAnimator = new ScrambleFollowAnimator(tvScramble);
-    halfTurnHint = new HalfTurnHint(tvScramble, this::renderScramble);
+    followedScramble = new FollowedScramble(tvScramble, this::renderScramble);
 
     if (currentOrientation == Configuration.ORIENTATION_PORTRAIT && cubeType == CubeType.SEVEN_BY_SEVEN
         && tvTimer instanceof DigitalTextView) {

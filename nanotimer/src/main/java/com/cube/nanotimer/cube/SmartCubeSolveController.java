@@ -33,7 +33,8 @@ import java.util.List;
  * scramble from the getters whenever {@link Listener#onScrambleFollowChanged()} fires. Tap
  * start/stop keeps working at every point.
  */
-public class SmartCubeSolveController implements CubeStateListener, CubeMoveListener {
+public class SmartCubeSolveController
+    implements CubeStateListener, CubeMoveListener, ScrambleFollowProgress {
 
   /** What the timer screen should show for the scramble. */
   public enum FollowMode { INACTIVE, NEEDS_SOLVE, FOLLOWING, SOLVING }

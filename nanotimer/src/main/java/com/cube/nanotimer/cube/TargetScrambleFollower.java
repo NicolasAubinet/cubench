@@ -16,7 +16,7 @@ import java.util.List;
  * thread whenever {@link #needsPath} is true and hands the result to {@link #setPath}. Moves made
  * meanwhile are kept and replayed onto the new path.
  */
-public class TargetScrambleFollower {
+public class TargetScrambleFollower implements ScrambleFollowProgress {
 
   /** Faces off the path still shown as an undo; one more and a new path is found instead. */
   static final int MAX_UNDO = 3;
