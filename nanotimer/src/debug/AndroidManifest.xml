@@ -6,6 +6,9 @@
   <application
      android:label="Cubench (debug)"
      android:usesCleartextTraffic="true"
-     tools:replace="android:label"/>
+     tools:replace="android:label">
+    <!-- Opens the first-pair drill without a coach plan, from adb. -->
+    <activity android:name=".gui.DebugFirstPairLauncher" android:exported="true"/>
+  </application>
 
 </manifest>
