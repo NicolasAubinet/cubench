@@ -99,7 +99,6 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
   private View resultBlock;
   private TextView tvHero;
   private TextView tvVerdict;
-  private TextView tvLongest;
   private TextView tvTurns;
   private TextView tvHint;
   private Button btSkip;
@@ -123,7 +122,6 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
     resultBlock = findViewById(R.id.llFirstPairResult);
     tvHero = findViewById(R.id.tvFirstPairHero);
     tvVerdict = findViewById(R.id.tvFirstPairVerdict);
-    tvLongest = findViewById(R.id.tvFirstPairLongest);
     tvTurns = findViewById(R.id.tvFirstPairTurns);
     tvHint = findViewById(R.id.tvFirstPairHint);
     btSkip = findViewById(R.id.btFirstPairSkip);
@@ -369,7 +367,6 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
     tvHero.setTextColor(ContextCompat.getColor(this, R.color.gray600));
     tvVerdict.setText("");
     stepBar.setSteps(steps(1, 1), stepNames(), 0);
-    tvLongest.setVisibility(View.INVISIBLE);
     tvTurns.setVisibility(View.INVISIBLE);
   }
 
@@ -408,7 +405,6 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
     tvHero.setTextColor(ContextCompat.getColor(this, R.color.gray600));
     tvVerdict.setText(getText(R.string.drill_first_pair_plan));
     stepBar.setSteps(steps(1, 1), stepNames(), 0);
-    tvLongest.setVisibility(View.INVISIBLE);
     tvTurns.setVisibility(View.INVISIBLE);
   }
 
@@ -431,34 +427,11 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
     long crossMs = done.getCrossMs();
     List<long[]> pauses = done.pauses(baseline.getTurnMs());
     stepBar.setSteps(steps(crossMs, done.getDurationMs() - crossMs), stepNames(), 2, pauses);
-    showLongest(pauses, done.getDurationMs());
 
     int crossMoves = done.getCrossMoves();
     tvTurns.setVisibility(View.VISIBLE);
     tvTurns.setText(getString(R.string.drill_first_pair_turns, done.getMoveCount(), crossMoves,
         done.getMoveCount() - crossMoves));
-  }
-
-  /** The largest stretch not turning gets its time, under its mark; the others get none. */
-  private void showLongest(List<long[]> pauses, final long durationMs) {
-    long[] longest = null;
-    for (long[] pause : pauses) {
-      if (longest == null || pause[1] - pause[0] > longest[1] - longest[0]) {
-        longest = pause;
-      }
-    }
-    if (longest == null || durationMs <= 0) {
-      tvLongest.setVisibility(View.INVISIBLE);
-      return;
-    }
-    final long[] mark = longest;
-    tvLongest.setText(secondsText(mark[1] - mark[0]));
-    tvLongest.setVisibility(View.VISIBLE);
-    tvLongest.post(() -> {
-      float centre = stepBar.getWidth() * (mark[0] + mark[1]) / 2f / durationMs;
-      float x = centre - tvLongest.getWidth() / 2f;
-      tvLongest.setTranslationX(Math.max(0, Math.min(x, stepBar.getWidth() - tvLongest.getWidth())));
-    });
   }
 
   private List<SolveStep> steps(long crossMs, long pairMs) {
