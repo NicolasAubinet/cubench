@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The first-pair drill: a scramble the real cube follows from wherever it is, inspection as long
+     as the solver likes, then the cross and the first pair, scored on the time not turning. The top
+     is the timer's own pieces (scramble text, step bar) in its px scale, the cube is the timer's live
+     mirror, and the card under it is the drill card every drill shares. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+   xmlns:app="http://schemas.android.com/apk/res-auto"
+   android:fitsSystemWindows="true"
+   android:layout_width="match_parent"
+   android:layout_height="match_parent">
+
+  <LinearLayout
+     android:id="@+id/drillRunning"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+     android:orientation="vertical"
+     android:paddingLeft="12dp"
+     android:paddingRight="12dp"
+     android:paddingTop="6dp"
+     android:paddingBottom="10dp">
+
+    <com.cube.nanotimer.util.view.ScalingLinearLayout
+       android:layout_width="match_parent"
+       android:layout_height="wrap_content"
+       android:orientation="vertical">
+
+      <!-- The rep just finished, or the empty one being inspected. -->
+      <LinearLayout
+         android:id="@+id/llFirstPairResult"
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+         android:gravity="center_horizontal"
+         android:orientation="vertical"
+         android:paddingLeft="10px"
+         android:paddingRight="10px"
+         android:visibility="gone">
+
+        <TextView
+           android:id="@+id/tvFirstPairHero"
+           android:layout_width="wrap_content"
+           android:layout_height="wrap_content"
+           android:includeFontPadding="false"
+           android:fontFamily="@font/roboto_medium"
+           android:fontFeatureSettings="tnum"
+           android:textSize="64px"/>
+
+        <TextView
+           android:id="@+id/tvFirstPairVerdict"
+           android:layout_width="wrap_content"
+           android:layout_height="wrap_content"
+           android:layout_marginTop="6px"
+           android:gravity="center_horizontal"
+           android:textColor="@color/secondary_text"
+           android:textSize="13px"/>
+
+        <com.cube.nanotimer.gui.widget.SolveStepBar
+           android:id="@+id/solveStepBar"
+           android:layout_width="match_parent"
+           android:layout_height="wrap_content"
+           android:layout_marginTop="10px"/>
+
+        <!-- The largest stretch not turning, under its mark. Placed from code. -->
+        <FrameLayout
+           android:layout_width="match_parent"
+           android:layout_height="wrap_content">
+          <TextView
+             android:id="@+id/tvFirstPairLongest"
+             android:layout_width="wrap_content"
+             android:layout_height="wrap_content"
+             android:textColor="@color/secondary_text"
+             android:textSize="10px"
+             android:visibility="invisible"/>
+        </FrameLayout>
+
+        <TextView
+           android:id="@+id/tvFirstPairTurns"
+           android:layout_width="wrap_content"
+           android:layout_height="wrap_content"
+           android:layout_marginTop="2px"
+           android:textColor="@color/secondary_text"
+           android:textSize="11px"/>
+      </LinearLayout>
+
+      <TextView
+         android:id="@+id/tvFirstPairScrambleLabel"
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+         android:layout_marginTop="12px"
+         android:gravity="center_horizontal"
+         android:letterSpacing="0.15"
+         android:textAllCaps="true"
+         android:textColor="@color/secondary_text"
+         android:textSize="10px"/>
+
+      <com.cube.nanotimer.util.view.FontFitTextView
+         android:id="@+id/tvScramble"
+         android:layout_width="wrap_content"
+         android:layout_height="wrap_content"
+         android:layout_gravity="center_horizontal"
+         android:layout_marginTop="6px"
+         android:paddingLeft="10px"
+         android:paddingRight="10px"
+         android:lineSpacingMultiplier="0.88"
+         app:myfont="SCRAMBLE"
+         style="@style/ScrambleTextFieldPx"/>
+    </com.cube.nanotimer.util.view.ScalingLinearLayout>
+
+    <!-- The cube in the hand, mirrored as on the timer. -->
+    <FrameLayout
+       android:layout_width="match_parent"
+       android:layout_height="0dp"
+       android:layout_weight="1"
+       android:minHeight="120dp">
+
+      <ViewStub
+         android:id="@+id/stubLiveCube"
+         android:layout="@layout/timer_live_cube"
+         android:layout_width="match_parent"
+         android:layout_height="match_parent"/>
+
+      <ProgressBar
+         android:id="@+id/pbDrillCube"
+         style="?android:attr/progressBarStyle"
+         android:layout_width="wrap_content"
+         android:layout_height="wrap_content"
+         android:layout_gravity="center"
+         android:visibility="gone"/>
+
+      <include layout="@layout/drill_gyro_chip"/>
+      <include layout="@layout/drill_cube_away"/>
+    </FrameLayout>
+
+    <TextView
+       android:id="@+id/tvFirstPairHint"
+       android:layout_width="match_parent"
+       android:layout_height="wrap_content"
+       android:gravity="center_horizontal"
+       android:paddingLeft="16dp"
+       android:paddingRight="16dp"
+       android:textColor="@color/secondary_text"
+       android:textSize="15sp"/>
+
+    <include layout="@layout/drill_card"/>
+  </LinearLayout>
+
+  <!-- What the drill leaves behind: the card. Done stays outside the scroll, as on the others. -->
+  <LinearLayout
+     android:id="@+id/drillSummary"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+     android:background="@color/graybg"
+     android:orientation="vertical"
+     android:visibility="gone">
+
+    <ScrollView
+       android:layout_width="match_parent"
+       android:layout_height="0dp"
+       android:layout_weight="1"
+       android:fillViewport="true">
+
+      <LinearLayout
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+         android:orientation="vertical"
+         android:paddingLeft="@dimen/space_m"
+         android:paddingRight="@dimen/space_m"
+         android:paddingTop="@dimen/space_xs"
+         android:paddingBottom="@dimen/space_l">
+
+        <include layout="@layout/drill_summary_card"/>
+      </LinearLayout>
+    </ScrollView>
+
+    <include layout="@layout/drill_summary_actions"/>
+  </LinearLayout>
+
+  <TextView
+     android:id="@+id/tvDrillUnavailable"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+     android:background="@color/graybg"
+     android:gravity="center"
+     android:padding="32dp"
+     android:textColor="@color/secondary_text"
+     android:textSize="16sp"
+     android:visibility="gone"/>
+
+</FrameLayout>

@@ -57,6 +57,7 @@ import com.cube.nanotimer.step.F2lPairCases;
 import com.cube.nanotimer.vo.SolveType;
 import com.cube.nanotimer.gui.CrossDrillActivity;
 import com.cube.nanotimer.gui.DrillActivity;
+import com.cube.nanotimer.gui.FirstPairDrillActivity;
 import com.cube.nanotimer.gui.DrillScreenActivity;
 import com.cube.nanotimer.gui.DrillSetupActivity;
 import com.cube.nanotimer.gui.widget.cases.CaseSheet;
@@ -1160,6 +1161,7 @@ public class CoachPlanView {
     button.setText(withPlay(button, spec.getType() == DrillSpec.Type.CROSS
         ? R.string.drill_cross_title
         : spec.getType() == DrillSpec.Type.F2L_LOOKAHEAD ? R.string.coach_drill_lookahead
+        : spec.getType() == DrillSpec.Type.F2L_FIRST_PAIR ? R.string.coach_drill_first_pair
         : spec.getType() == DrillSpec.Type.F2L_BACK_SLOT
             ? (dealsAFrontSlot(spec) ? R.string.coach_drill_slots : R.string.coach_drill_back_slots)
         : spec.isLearning() ? R.string.coach_learn_cases
@@ -1232,6 +1234,10 @@ public class CoachPlanView {
       intent = new Intent(activity, CrossDrillActivity.class);
       intent.putExtra(CrossDrillActivity.EXTRA_SPEC, DrillSpec.cross(spec.getId(), face,
           spec.getReps(), 0, spec.getLabel()).toJson());
+    } else if (spec.getType() == DrillSpec.Type.F2L_FIRST_PAIR) {
+      intent = new Intent(activity, FirstPairDrillActivity.class);
+      intent.putExtra(FirstPairDrillActivity.EXTRA_SPEC, spec.toJson());
+      intent.putExtra(FirstPairDrillActivity.EXTRA_SOLVE_TYPE, solveType);
     } else {
       intent = new Intent(activity, DrillActivity.class);
       intent.putExtra(DrillActivity.EXTRA_SPEC, spec.toJson());

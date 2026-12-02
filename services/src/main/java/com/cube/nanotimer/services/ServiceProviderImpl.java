@@ -84,11 +84,13 @@ public class ServiceProviderImpl implements ServiceProvider {
       + " - s." + DB.COL_SMARTCUBE_SOLVESTEP_FINAL_AUF + ")";
 
   /**
-   * Keeps look-ahead and back-slot reps out of the per-case figures: two pairs are not a case, and
-   * a pair dealt into a back slot is timed on an algorithm no solve turns.
+   * Keeps look-ahead, first-pair and back-slot reps out of the per-case figures: two pairs, or a
+   * cross and a pair, are not a case, and a pair dealt into a back slot is timed on an algorithm no
+   * solve turns.
    */
   private static String perCaseRep(String alias) {
     return "(" + alias + DB.COL_DRILL_REP_CASE + " <> '" + DB.DRILL_REP_LOOKAHEAD_CASE + "' AND "
+        + alias + DB.COL_DRILL_REP_CASE + " <> '" + DB.DRILL_REP_FIRST_PAIR_CASE + "' AND "
         + alias + DB.COL_DRILL_REP_CASE + " NOT LIKE 'pair\\_%\\_b_' ESCAPE '\\')";
   }
 
@@ -2423,9 +2425,11 @@ public class ServiceProviderImpl implements ServiceProvider {
       return null;
     }
     boolean cross = spec.getType() == DrillSpec.Type.CROSS;
-    // Every look-ahead rep is stored, and tallied, under the one code
+    // Every look-ahead or first-pair rep is stored, and tallied, under the one code
     List<String> cases = spec.getType() == DrillSpec.Type.F2L_LOOKAHEAD
-        ? Collections.singletonList(DB.DRILL_REP_LOOKAHEAD_CASE) : spec.getCases();
+        ? Collections.singletonList(DB.DRILL_REP_LOOKAHEAD_CASE)
+        : spec.getType() == DrillSpec.Type.F2L_FIRST_PAIR
+            ? Collections.singletonList(DB.DRILL_REP_FIRST_PAIR_CASE) : spec.getCases();
     if (spec.getType() == DrillSpec.Type.F2L_BACK_SLOT) {
       // Stored under each slot's code; a bare one (a payload 13 plan) means both back slots.
       List<String> slotted = new ArrayList<String>();

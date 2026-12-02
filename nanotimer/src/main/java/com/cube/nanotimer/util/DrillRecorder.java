@@ -6,6 +6,7 @@ import com.cube.nanotimer.services.db.DataCallback;
 import com.cube.nanotimer.smartcube.drill.CrossDrillRep;
 import com.cube.nanotimer.smartcube.drill.DrillRep;
 import com.cube.nanotimer.drill.DrillSpec;
+import com.cube.nanotimer.smartcube.model.CubeMove;
 import com.cube.nanotimer.vo.drill.DrillCaseRep;
 import com.cube.nanotimer.vo.drill.DrillCrossRep;
 import com.cube.nanotimer.vo.drill.DrillEnd;
@@ -101,6 +102,31 @@ public class DrillRecorder {
         rep.getExecutionMs(), rep.getMoveCount(), rep.getResetCount(),
         rep.wasRevealed(), rep.isAbandoned(), rep.isPractice())
         .withPairTimes(rep.getPairOneMs(), rep.getPauseMs()));
+  }
+
+  /**
+   * A first-pair rep, under the drill type's own code: execution is the first turn to the pair in,
+   * recognition the untimed inspection before it, and the pair columns hold the cross's part and
+   * the time not turning.
+   *
+   * @param startMs the cube's stamp of the first turn, which the moves are offset from
+   */
+  public synchronized void recordFirstPair(String scramble, List<CubeMove> moves, long startMs,
+      long inspectionMs, long durationMs, long crossMs, long hesitationMs) {
+    String code = DrillSpec.Type.F2L_FIRST_PAIR.code();
+    if (!recording) {
+      int at = position++;
+      drillRepPositions.add(at);
+      writes.addTally(startedAtMs, at, spec.getType().code(), code);
+      return;
+    }
+    if (ended) {
+      return;
+    }
+    drillRepPositions.add(position);
+    store(new DrillCaseRep(position++, code, scramble, SolveMovesFormat.format(moves, startMs),
+        inspectionMs, durationMs, moves.size(), 0, false, false, false)
+        .withPairTimes(crossMs, hesitationMs));
   }
 
   public synchronized void record(CrossDrillRep rep) {

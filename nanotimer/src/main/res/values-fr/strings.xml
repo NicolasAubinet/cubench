@@ -1646,6 +1646,26 @@
   </plurals>
   <string name="coach_learn_cases">Apprendre ces cas</string>
   <string name="coach_drill_lookahead">Drill de look-ahead</string>
+  <string name="coach_drill_first_pair">Drill de première paire</string>
+  <string name="drill_first_pair">Première paire</string>
+  <string name="drill_first_pair_cross">Croix</string>
+  <string name="drill_first_pair_scramble">Mélange</string>
+  <string name="drill_first_pair_next_scramble">Mélange suivant</string>
+  <string name="drill_first_pair_finding">Recherche d\'un mélange depuis l\'état de votre cube…</string>
+  <string name="drill_first_pair_anywhere">Inutile de résoudre le cube d\'abord : ce mélange part de là où il est.</string>
+  <string name="drill_first_pair_plan">Planifiez votre croix <b>et</b> votre première paire</string>
+  <string name="drill_first_pair_take_time">Prenez votre temps. La rep commence à votre premier mouvement.</string>
+  <string name="drill_first_pair_under">sous votre habitude</string>
+  <string name="drill_first_pair_over">au-dessus de votre habitude</string>
+  <string name="drill_first_pair_not_turning">%1$s sans tourner</string>
+  <string name="drill_first_pair_turns">%1$d mouvements · %2$d + %3$d</string>
+  <string name="drill_first_pair_done_after">Fini après %1$d reps propres, %2$d au plus</string>
+  <string name="drill_first_pair_usual">Habituel</string>
+  <string name="drill_first_pair_no_solves">Ce drill vous compare à vos propres résolutions au smart cube, et il lui en faut au moins %1$d dans ce type de résolution.</string>
+  <string name="drill_first_pair_clean_unit">reps propres</string>
+  <string name="drill_first_pair_summary_note">Temps sans tourner de votre premier mouvement à votre première paire, contre %1$s dans vos résolutions.</string>
+  <string name="drill_clean_reps_so_far">%1$d reps propres sur %2$d</string>
+  <string name="drill_progress_open">Rep %1$d</string>
   <string name="coach_drill_back_slots">Slots arrière sans rotation</string>
   <string name="coach_drill_slots">F2L sans rotation</string>
   <string name="coach_practice_title">Pratique libre</string>

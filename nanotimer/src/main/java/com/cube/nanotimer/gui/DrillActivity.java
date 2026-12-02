@@ -1458,7 +1458,7 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
   /** Practice counts no case, so the drill's progress steps aside until it is over. */
   private void setPracticing(boolean on) {
     boolean retiring = session.getSpec().retiresCases();
-    casePips.setVisibility(!on && retiring ? View.VISIBLE : View.GONE);
+    findViewById(R.id.llDrillPips).setVisibility(!on && retiring ? View.VISIBLE : View.GONE);
     findViewById(R.id.tvDrillProgress).setVisibility(View.VISIBLE); // the card's heading
     findViewById(R.id.vDrillRepStrip).setVisibility(!on && !retiring ? View.VISIBLE : View.GONE);
     // A learning drill's fade may still be running, and would hide the practised algorithm.
@@ -1763,7 +1763,7 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
   /** A coach drill counts cases, not reps: a bar per case takes the rep count's meter's place. */
   private void useCaseProgress() {
     findViewById(R.id.vDrillRepStrip).setVisibility(View.GONE);
-    casePips.setVisibility(View.VISIBLE);
+    findViewById(R.id.llDrillPips).setVisibility(View.VISIBLE);
     refreshCaseProgress();
   }
 

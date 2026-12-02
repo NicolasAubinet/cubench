@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The drill so far, on the app's own card: where it has got, the mode it cannot leave, and
+     the figures the summary will open on. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+   android:id="@+id/llDrillCard"
+   android:layout_width="match_parent"
+   android:layout_height="wrap_content"
+   android:layout_marginTop="10dp"
+   android:background="@drawable/analysis_card"
+   android:orientation="vertical"
+   android:paddingLeft="12dp"
+   android:paddingRight="12dp"
+   android:paddingTop="10dp"
+   android:paddingBottom="13dp">
+
+  <LinearLayout
+     android:layout_width="match_parent"
+     android:layout_height="wrap_content"
+     android:gravity="center_vertical"
+     android:orientation="horizontal">
+
+    <TextView
+       android:id="@+id/tvDrillProgress"
+       android:layout_width="0dp"
+       android:layout_height="wrap_content"
+       android:layout_weight="1"
+       android:singleLine="true"
+       android:ellipsize="end"
+       android:textColor="@color/secondary_text"
+       android:textSize="16sp"
+       android:fontFeatureSettings="tnum"/>
+
+    <!-- The mode picked before the drill started, shown because it cannot be changed now. -->
+    <TextView
+       android:id="@+id/tvDrillMode"
+       android:layout_width="wrap_content"
+       android:layout_height="wrap_content"
+       android:background="@drawable/smart_cube_pill"
+       android:backgroundTint="@color/white_wash_10"
+       android:paddingLeft="10dp"
+       android:paddingRight="10dp"
+       android:paddingTop="3dp"
+       android:paddingBottom="3dp"
+       android:textColor="@color/secondary_text"
+       android:textSize="12sp"/>
+  </LinearLayout>
+
+  <!-- A coach drill's progress, a bar per case, in place of the rep count's meter. A drill counted
+       in clean reps puts what ends it beside its one group. -->
+  <LinearLayout
+     android:id="@+id/llDrillPips"
+     android:layout_width="match_parent"
+     android:layout_height="wrap_content"
+     android:layout_marginTop="10dp"
+     android:baselineAligned="false"
+     android:gravity="center_vertical"
+     android:orientation="horizontal"
+     android:visibility="gone">
+
+    <com.cube.nanotimer.gui.widget.DrillCasePips
+       android:id="@+id/vDrillCasePips"
+       android:layout_width="match_parent"
+       android:layout_height="wrap_content"/>
+
+    <TextView
+       android:id="@+id/tvDrillPipsCaption"
+       android:layout_width="0dp"
+       android:layout_height="wrap_content"
+       android:layout_weight="1"
+       android:layout_marginLeft="12dp"
+       android:singleLine="true"
+       android:ellipsize="end"
+       android:textColor="@color/secondary_text"
+       android:textSize="13sp"
+       android:visibility="gone"/>
+  </LinearLayout>
+
+  <!-- One segment per rep, coloured against the drill's mean so far; the rep in hand ringed. -->
+  <com.cube.nanotimer.gui.widget.DrillOutcomeStrip
+     android:id="@+id/vDrillRepStrip"
+     android:layout_width="match_parent"
+     android:layout_height="12dp"
+     android:layout_marginTop="8dp"/>
+
+  <include
+     layout="@layout/drill_live_cells"
+     android:layout_width="match_parent"
+     android:layout_height="wrap_content"
+     android:layout_marginTop="12dp"/>
+</LinearLayout>

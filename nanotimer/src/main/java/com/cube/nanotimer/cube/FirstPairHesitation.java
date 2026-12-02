@@ -25,7 +25,7 @@ public final class FirstPairHesitation {
   public static final double TARGET_SHARE = 0.8;
 
   /** Solves needed before a baseline means anything. */
-  static final int MIN_SOLVES = 10;
+  public static final int MIN_SOLVES = 10;
 
   private static final Face[] FACES = Face.values();
 
@@ -144,7 +144,8 @@ public final class FirstPairHesitation {
     return new Baseline(turnMs, median(hesitations), segments.size());
   }
 
-  static boolean firstPairIn(String facelets) {
+  /** Whether a cross of any colour stands with a pair beside it. */
+  public static boolean firstPairIn(String facelets) {
     for (Face face : FACES) {
       if (CFOPStepDetector.isCrossDone(facelets, face)
           && CFOPStepDetector.slotsDoneCount(facelets, face) > 0) {

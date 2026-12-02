@@ -1699,6 +1699,26 @@
   </plurals>
   <string name="coach_learn_cases">Learn these cases</string>
   <string name="coach_drill_lookahead">Look-ahead drill</string>
+  <string name="coach_drill_first_pair">First pair drill</string>
+  <string name="drill_first_pair">First pair</string>
+  <string name="drill_first_pair_cross">Cross</string>
+  <string name="drill_first_pair_scramble">Scramble</string>
+  <string name="drill_first_pair_next_scramble">Next scramble</string>
+  <string name="drill_first_pair_finding">Finding a scramble from where your cube is…</string>
+  <string name="drill_first_pair_anywhere">No need to solve the cube first: this scramble starts from where it is.</string>
+  <string name="drill_first_pair_plan">Plan your cross <b>and</b> your first pair</string>
+  <string name="drill_first_pair_take_time">Take your time. The rep starts on your first turn.</string>
+  <string name="drill_first_pair_under">under your usual</string>
+  <string name="drill_first_pair_over">over your usual</string>
+  <string name="drill_first_pair_not_turning">%1$s not turning</string>
+  <string name="drill_first_pair_turns">%1$d turns · %2$d + %3$d</string>
+  <string name="drill_first_pair_done_after">Done after %1$d clean reps, %2$d at most</string>
+  <string name="drill_first_pair_usual">Usual</string>
+  <string name="drill_first_pair_no_solves">This drill compares you with your own smart cube solves, and needs at least %1$d of them in this solve type.</string>
+  <string name="drill_first_pair_clean_unit">clean reps</string>
+  <string name="drill_first_pair_summary_note">Time not turning from your first turn to your first pair, against %1$s in your solves.</string>
+  <string name="drill_clean_reps_so_far">%1$d of %2$d clean reps</string>
+  <string name="drill_progress_open">Rep %1$d</string>
   <string name="coach_drill_back_slots">Back slots without rotating</string>
   <string name="coach_drill_slots">F2L without rotating</string>
   <string name="coach_practice_title">Practice any time</string>

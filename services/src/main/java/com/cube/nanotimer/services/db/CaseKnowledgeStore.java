@@ -232,13 +232,13 @@ public final class CaseKnowledgeStore {
 
   /**
    * A step naming no case, or one already solved on arrival, is evidence about nothing; nor is a
-   * look-ahead rep, whose code reads like an F2L case and is two pairs. An F2L pair gets no standing
+   * look-ahead or first-pair rep, whose code reads like an F2L case and is no case. An F2L pair gets no standing
    * at all: it can be put in any way, so "known" would only mean "met" (owner, 2026-11-16).
    */
   private static boolean namesACase(String code) {
     String caseName = code == null ? null : MethodStatistics.caseOf(code);
     return caseName != null && !SKIPPED.equals(caseName)
-        && !DB.DRILL_REP_LOOKAHEAD_CASE.equals(code)
+        && !DB.DRILL_REP_LOOKAHEAD_CASE.equals(code) && !DB.DRILL_REP_FIRST_PAIR_CASE.equals(code)
         && !PAIR_FAMILY.equals(MethodStatistics.familyOf(code));
   }
 

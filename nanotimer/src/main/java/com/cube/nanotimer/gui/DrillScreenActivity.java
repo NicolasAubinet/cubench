@@ -14,6 +14,7 @@ import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewStub;
 import android.webkit.WebView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -27,6 +28,7 @@ import com.cube.nanotimer.App;
 import com.cube.nanotimer.Options;
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.cube.GyroReferenceListener;
+import com.cube.nanotimer.cube.LiveCubeView;
 import com.cube.nanotimer.cube.SmartCubeChip;
 import com.cube.nanotimer.cube.SmartCubeManager;
 import com.cube.nanotimer.cube.VirtualCube;
@@ -118,6 +120,8 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
   private static final float REP_VALUE_QUIET_MAX_SP = 22;
 
   protected VirtualCube cube;
+  /** The cube in the hand mirrored as on the timer, for a drill that {@link #mirrorsCube}. */
+  private LiveCubeView liveCube;
 
   protected View runningLayout;
   protected View summaryLayout;
@@ -312,6 +316,13 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
    * @return false when this device cannot draw one, having already said so in place of the drill
    */
   private boolean createCube() {
+    if (mirrorsCube()) {
+      liveCube = new LiveCubeView(null);
+      liveCube.bind((ViewStub) findViewById(R.id.stubLiveCube));
+      liveCube.start(); // called from a connection replayed in onResume, or after it
+      cubeReady = true;
+      return true;
+    }
     webView = findViewById(R.id.wvDrillCube);
     try {
       // Null touch listener: a press on the cube does nothing here. This is not the timer, where a
@@ -347,6 +358,15 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
   }
 
   /**
+   * Whether the screen shows the cube in the hand as the timer does ({@link LiveCubeView}, inflated
+   * into {@code stubLiveCube}) rather than a case drawn from the drill's own turns. Such a drill is
+   * ready as soon as it starts, and has no {@link #cube} and no gyro chip.
+   */
+  protected boolean mirrorsCube() {
+    return false;
+  }
+
+  /**
    * Whether the cube stands on the screen's bare ground in a pool of shadow, as the timer's does,
    * rather than in a lit well of its own.
    */
@@ -376,7 +396,7 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
       cube.setGyroFollowing(followGyro);
     }
     gyroChip.setSelected(followGyro);
-    boolean gripped = SmartCubeManager.INSTANCE.getGyroReference().isSet();
+    boolean gripped = SmartCubeManager.INSTANCE.getGyroReference().isSet() && !mirrorsCube();
     gyroChip.setVisibility(gripped ? View.VISIBLE : View.GONE);
     if (straightenItem != null) {
       straightenItem.setVisible(gripped && followGyro && straightenUpFace() != 0);
@@ -455,6 +475,9 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
     if (cube != null) {
       cube.onResume();
     }
+    if (liveCube != null) {
+      liveCube.start();
+    }
     // Subscribed whether or not there is a cube yet: a drill held at the door has no cube of its
     // own, and this is what tells it one has arrived.
     SmartCubeManager.INSTANCE.addMoveListener(this);
@@ -476,6 +499,9 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
     if (cube != null) {
       cube.onPause();
     }
+    if (liveCube != null) {
+      liveCube.stop();
+    }
   }
 
   @Override
@@ -483,6 +509,9 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
     super.onDestroy();
     if (cube != null) {
       cube.destroy();
+    }
+    if (liveCube != null) {
+      liveCube.destroy();
     }
   }
 
@@ -612,7 +641,15 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
    * total quiet. The strip under it is {@link #setRepStrip}.
    */
   protected void setProgress(int rep, int total) {
-    String text = getString(R.string.drill_progress, rep, total);
+    setProgressLine(getString(R.string.drill_progress, rep, total), rep);
+  }
+
+  /** The rep number alone, for a drill whose end the card says another way. */
+  protected void setRepNumber(int rep) {
+    setProgressLine(getString(R.string.drill_progress_open, rep), rep);
+  }
+
+  private void setProgressLine(String text, int rep) {
     SpannableStringBuilder line = new SpannableStringBuilder(text);
     String number = String.valueOf(rep);
     int at = text.indexOf(number);

@@ -15,6 +15,7 @@ import android.preference.PreferenceManager;
 import android.util.Log;
 import com.cube.nanotimer.App;
 import com.cube.nanotimer.R;
+import com.cube.nanotimer.drill.DrillSpec;
 import com.cube.nanotimer.cube.SolveBreakdown;
 import com.cube.nanotimer.smartcube.drill.DrillSession;
 import com.cube.nanotimer.smartcube.step.AlgorithmSlots;
@@ -414,6 +415,9 @@ public class Utils {
     }
     if (DrillSession.isLookAheadCase(code)) {
       return context.getString(R.string.drill_lookahead);
+    }
+    if (DrillSpec.Type.F2L_FIRST_PAIR.code().equals(code)) {
+      return context.getString(R.string.drill_first_pair);
     }
     if (isAlgorithmCode(code)) {
       return toSmartCubeStepLocalizedName(context, code, 0); // already names its own case

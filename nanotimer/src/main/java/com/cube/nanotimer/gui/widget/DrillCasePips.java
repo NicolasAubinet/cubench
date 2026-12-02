@@ -132,6 +132,23 @@ public class DrillCasePips extends View {
     invalidate();
   }
 
+  /**
+   * One group for a drill counted in clean reps rather than cases (the first-pair drill).
+   *
+   * @param ringed whether to ring it for the rep just finished, green when that rep was clean
+   */
+  public void showOne(int wins, int winsToClear, boolean ringed, boolean won) {
+    groups.clear();
+    groups.add(Math.min(wins, winsToClear));
+    dotsPerGroup = Math.max(1, winsToClear);
+    marked = ringed ? 0 : -1;
+    markedWon = won;
+    setContentDescription(getContext().getString(R.string.drill_clean_reps_so_far, wins,
+        winsToClear));
+    requestLayout();
+    invalidate();
+  }
+
   private float groupWidth() {
     return (dotsPerGroup * DOT_DP + (dotsPerGroup - 1) * DOT_GAP_DP) * density;
   }
@@ -172,7 +189,15 @@ public class DrillCasePips extends View {
     float centreY = getPaddingTop() + (getHeight() - getPaddingTop() - getPaddingBottom()) / 2f;
     float dot = DOT_DP * density;
     float x = getPaddingLeft();
-    for (int wins : groups) {
+    for (int g = 0; g < groups.size(); g++) {
+      int wins = groups.get(g);
+      if (g == marked) {
+        mark.setColor(markedWon ? markWon : markNeutral);
+        float pad = DOT_GAP_DP * density;
+        float half = CHECK_HEIGHT_DP * density / 2;
+        capsule.set(x - pad, centreY - half, x + groupWidth() + pad, centreY + half);
+        canvas.drawRoundRect(capsule, half, half, mark);
+      }
       if (wins < 0) {
         drawCheck(canvas, x, groupWidth(), centreY);
       } else {

@@ -1645,6 +1645,26 @@
   </plurals>
   <string name="coach_learn_cases">Aprender estos casos</string>
   <string name="coach_drill_lookahead">Drill de look-ahead</string>
+  <string name="coach_drill_first_pair">Drill del primer par</string>
+  <string name="drill_first_pair">Primer par</string>
+  <string name="drill_first_pair_cross">Cruz</string>
+  <string name="drill_first_pair_scramble">Mezcla</string>
+  <string name="drill_first_pair_next_scramble">Siguiente mezcla</string>
+  <string name="drill_first_pair_finding">Buscando una mezcla desde donde está tu cubo…</string>
+  <string name="drill_first_pair_anywhere">No hace falta resolver el cubo antes: esta mezcla parte de donde está.</string>
+  <string name="drill_first_pair_plan">Planea tu cruz <b>y</b> tu primer par</string>
+  <string name="drill_first_pair_take_time">Tómate tu tiempo. La repetición empieza con tu primer giro.</string>
+  <string name="drill_first_pair_under">por debajo de lo habitual</string>
+  <string name="drill_first_pair_over">por encima de lo habitual</string>
+  <string name="drill_first_pair_not_turning">%1$s sin girar</string>
+  <string name="drill_first_pair_turns">%1$d giros · %2$d + %3$d</string>
+  <string name="drill_first_pair_done_after">Termina tras %1$d repeticiones limpias, %2$d como máximo</string>
+  <string name="drill_first_pair_usual">Habitual</string>
+  <string name="drill_first_pair_no_solves">Este drill te compara con tus propias resoluciones con smart cube, y necesita al menos %1$d en este tipo de resolución.</string>
+  <string name="drill_first_pair_clean_unit">repeticiones limpias</string>
+  <string name="drill_first_pair_summary_note">Tiempo sin girar desde tu primer giro hasta tu primer par, frente a %1$s en tus resoluciones.</string>
+  <string name="drill_clean_reps_so_far">%1$d de %2$d repeticiones limpias</string>
+  <string name="drill_progress_open">Repetición %1$d</string>
   <string name="coach_drill_back_slots">Slots traseros sin rotar</string>
   <string name="coach_drill_slots">F2L sin rotar</string>
   <string name="coach_practice_title">Práctica libre</string>
