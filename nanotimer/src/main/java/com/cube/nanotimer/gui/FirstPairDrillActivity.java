@@ -5,6 +5,7 @@ import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
+import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -13,6 +14,7 @@ import android.widget.TextView;
 import androidx.core.content.ContextCompat;
 
 import com.cube.nanotimer.App;
+import com.cube.nanotimer.Options;
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.cube.CubePath;
 import com.cube.nanotimer.cube.FirstPairHesitation;
@@ -33,6 +35,7 @@ import com.cube.nanotimer.util.view.DrillControlLabels;
 import com.cube.nanotimer.util.view.FollowedScramble;
 import com.cube.nanotimer.util.view.ScrambleStatePreview;
 import com.cube.nanotimer.util.view.SolveStepBars;
+import com.cube.nanotimer.util.view.TimerFont;
 import com.cube.nanotimer.vo.CubeType;
 import com.cube.nanotimer.vo.SolveStep;
 import com.cube.nanotimer.vo.SolveTime;
@@ -123,6 +126,9 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
     followedScramble = new FollowedScramble(tvScramble, this::render);
     resultBlock = findViewById(R.id.llFirstPairResult);
     tvHero = findViewById(R.id.tvFirstPairHero);
+    TimerFont font = Options.INSTANCE.getTimerFont(); // the timer's own digits
+    font.applyTo(tvHero);
+    tvHero.setTextSize(TypedValue.COMPLEX_UNIT_PX, tvHero.getTextSize() * font.getSizeScale());
     tvVerdict = findViewById(R.id.tvFirstPairVerdict);
     tvTurns = findViewById(R.id.tvFirstPairTurns);
     tvHint = findViewById(R.id.tvFirstPairHint);
