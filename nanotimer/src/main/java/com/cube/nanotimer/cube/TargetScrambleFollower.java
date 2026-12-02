@@ -53,7 +53,7 @@ public class TargetScrambleFollower implements ScrambleFollowProgress {
    * true when it was taken.
    */
   public boolean setPath(CubieCube from, String[] path) {
-    if (from != askedFrom || path == null) {
+    if (from != askedFrom || follower != null || path == null) { // a second answer to one ask
       return false;
     }
     scramble = path;

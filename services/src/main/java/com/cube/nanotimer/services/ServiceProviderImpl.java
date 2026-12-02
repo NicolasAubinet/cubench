@@ -83,11 +83,7 @@ public class ServiceProviderImpl implements ServiceProvider {
   private static final String CASE_TIME = "(s." + DB.COL_SMARTCUBE_SOLVESTEP_TIME
       + " - s." + DB.COL_SMARTCUBE_SOLVESTEP_FINAL_AUF + ")";
 
-  /**
-   * Keeps look-ahead, first-pair and back-slot reps out of the per-case figures: two pairs, or a
-   * cross and a pair, are not a case, and a pair dealt into a back slot is timed on an algorithm no
-   * solve turns.
-   */
+  /** Keeps look-ahead, first-pair and back-slot reps out of the per-case figures: none is a case. */
   private static String perCaseRep(String alias) {
     return "(" + alias + DB.COL_DRILL_REP_CASE + " <> '" + DB.DRILL_REP_LOOKAHEAD_CASE + "' AND "
         + alias + DB.COL_DRILL_REP_CASE + " <> '" + DB.DRILL_REP_FIRST_PAIR_CASE + "' AND "

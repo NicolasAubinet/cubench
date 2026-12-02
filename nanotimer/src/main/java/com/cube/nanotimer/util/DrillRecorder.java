@@ -132,8 +132,11 @@ public class DrillRecorder {
   /** A first-pair rep given up before the pair went in: it spends the rep, with no time. */
   public synchronized void recordFirstPairSkipped(String scramble, List<CubeMove> moves,
       long startMs, long inspectionMs) {
-    if (!recording || ended) {
-      position++;
+    if (!recording) {
+      drillRepPositions.add(position++);
+      return;
+    }
+    if (ended) {
       return;
     }
     drillRepPositions.add(position);

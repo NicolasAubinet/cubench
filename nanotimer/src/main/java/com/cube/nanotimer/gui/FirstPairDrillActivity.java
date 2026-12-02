@@ -92,6 +92,8 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
   private int cleanCount;
   /** Which deal a background scramble or path belongs to, so a late one is dropped. */
   private int dealSeq;
+  /** The start the running path search is for, so one search runs per ask. */
+  private CubieCube pathAskedFrom;
 
   private FollowedScramble followedScramble;
   private TextView tvScramble;
@@ -236,8 +238,16 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
         }
         CubeState state = SmartCubeManager.INSTANCE.getCurrentState();
         CubieCube target = drawn == null ? null : scrambled(drawn);
-        if (target == null || state == null) {
-          showSummary(); // nothing to deal from ends the drill where it stands
+        if (target == null) {
+          showSummary(); // nothing to deal ends the drill where it stands
+          return;
+        }
+        if (state == null) { // the cube has not reported yet, or is away: try again shortly
+          tvScramble.postDelayed(() -> {
+            if (seq == dealSeq && !finished) {
+              deal(attempt);
+            }
+          }, 500);
           return;
         }
         if (FirstPairHesitation.firstPairIn(target.toFaceCube()) && attempt < MAX_DEAL_ATTEMPTS) {
@@ -255,6 +265,10 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
   private void askPath() {
     final TargetScrambleFollower asking = follower;
     final CubieCube from = asking.getPathFrom();
+    if (from == pathAskedFrom) {
+      return;
+    }
+    pathAskedFrom = from;
     final int seq = dealSeq;
     new Thread(() -> {
       final String[] path = CubePath.between(from, asking.getTarget());
@@ -313,6 +327,14 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
         break;
       default:
         break;
+    }
+  }
+
+  /** Turns made while the cube was away are lost, so the rep under way is void: deal again. */
+  @Override
+  protected void onCubeBack() {
+    if (phase == Phase.INSPECTING || phase == Phase.TURNING) {
+      deal(0);
     }
   }
 
@@ -522,9 +544,9 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
         return null;
       }
       Face face = Face.valueOf(move.substring(0, 1));
-      int turns = move.endsWith("2") ? 2 : 1;
-      for (int i = 0; i < turns; i++) {
-        cube.applyMove(face, move.endsWith("'"));
+      boolean half = move.length() > 1 && move.charAt(1) == '2';
+      for (int i = 0; i < (half ? 2 : 1); i++) {
+        cube.applyMove(face, !half && move.endsWith("'"));
       }
     }
     return cube;

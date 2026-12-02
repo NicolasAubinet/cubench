@@ -42,6 +42,19 @@ public class TargetScrambleFollowerTest {
   }
 
   @Test
+  public void aSecondAnswerToOneAskIsRefused() {
+    Random random = new Random(11);
+    TargetScrambleFollower follower =
+        new TargetScrambleFollower(randomCube(random).toFaceCube(), randomCube(random));
+    CubieCube from = follower.getPathFrom();
+    String[] path = CubePath.between(from, follower.getTarget());
+    assertTrue(follower.setPath(from, path));
+    String first = follower.getScramble()[0];
+    follower.onMove(new CubeMove(Face.valueOf(first.substring(0, 1)), first.endsWith("'"), 0L));
+    assertFalse(follower.setPath(from, path)); // a late search would undo the move just followed
+  }
+
+  @Test
   public void wanderingOffAsksForANewPathAndKeepsTheMovesMeanwhile() {
     Random random = new Random(9);
     TargetScrambleFollower follower = started(random);
