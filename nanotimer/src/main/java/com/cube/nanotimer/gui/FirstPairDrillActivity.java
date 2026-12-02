@@ -7,6 +7,7 @@ import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
@@ -28,6 +29,7 @@ import com.cube.nanotimer.smartcube.model.CubeMove;
 import com.cube.nanotimer.smartcube.model.CubeState;
 import com.cube.nanotimer.smartcube.model.Face;
 import com.cube.nanotimer.util.ScaleUtils;
+import com.cube.nanotimer.util.view.DrillControlLabels;
 import com.cube.nanotimer.util.view.FollowedScramble;
 import com.cube.nanotimer.util.view.ScrambleStatePreview;
 import com.cube.nanotimer.util.view.SolveStepBars;
@@ -64,12 +66,16 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
 
   /** A rep's figures, for the card and the summary. */
   private static final class Result {
-    final long hesitationMs;
+    final long hesitationMs; // -1 for a skipped rep
     final boolean clean;
 
     Result(long hesitationMs, boolean clean) {
       this.hesitationMs = hesitationMs;
       this.clean = clean;
+    }
+
+    boolean skipped() {
+      return hesitationMs < 0;
     }
   }
 
@@ -96,6 +102,7 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
   private TextView tvLongest;
   private TextView tvTurns;
   private TextView tvHint;
+  private Button btSkip;
   private SolveStepBar stepBar;
   private DrillCasePips pips;
   private int[] stepColors;
@@ -119,6 +126,10 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
     tvLongest = findViewById(R.id.tvFirstPairLongest);
     tvTurns = findViewById(R.id.tvFirstPairTurns);
     tvHint = findViewById(R.id.tvFirstPairHint);
+    btSkip = findViewById(R.id.btFirstPairSkip);
+    DrillControlLabels.apply(new Button[] {btSkip}, new int[] {R.drawable.ic_drill_skip},
+        new int[] {R.string.drill_skip});
+    btSkip.setOnClickListener(v -> skipRep());
     stepBar = findViewById(R.id.solveStepBar);
     stepColors = SolveStepBars.stepColors(this);
     setTitle(R.string.drill_first_pair);
@@ -335,6 +346,33 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
     deal(0); // the next scramble goes up under the result, from where the cube now is
   }
 
+  /** A botched rep given up: it spends the rep, unscored, and the next scramble goes up. */
+  private void skipRep() {
+    if (phase != Phase.TURNING || finished) {
+      return;
+    }
+    if (recorder != null) {
+      recorder.recordFirstPairSkipped(scramble, rep.getMoves(), rep.getStartMs(), inspectionMs);
+    }
+    results.add(new Result(-1, false));
+    showSkipped();
+    refreshCard(true);
+    if (results.size() >= spec.getReps()) {
+      showSummary();
+      return;
+    }
+    deal(0);
+  }
+
+  private void showSkipped() {
+    tvHero.setText(getText(R.string.drill_rep_skipped));
+    tvHero.setTextColor(ContextCompat.getColor(this, R.color.gray600));
+    tvVerdict.setText("");
+    stepBar.setSteps(steps(1, 1), stepNames(), 0);
+    tvLongest.setVisibility(View.INVISIBLE);
+    tvTurns.setVisibility(View.INVISIBLE);
+  }
+
   /** The scramble while it is followed, nothing while the rep is inspected and turned. */
   private void render() {
     if (finished) {
@@ -360,6 +398,7 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
     int hint = phase == Phase.INSPECTING ? R.string.drill_first_pair_take_time
         : scrambling && results.isEmpty() ? R.string.drill_first_pair_anywhere : 0;
     tvHint.setText(hint == 0 ? "" : getText(hint));
+    btSkip.setVisibility(phase == Phase.TURNING ? View.VISIBLE : View.GONE);
     setRepNumber(Math.min(results.size() + 1, spec.getReps()));
   }
 
@@ -437,12 +476,7 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
 
   /** Best, usual and target, and the group of clean reps ringed for the rep just finished. */
   private void refreshCard(boolean ringLast) {
-    long best = -1;
-    for (Result result : results) {
-      if (best < 0 || result.hesitationMs < best) {
-        best = result.hesitationMs;
-      }
-    }
+    long best = best();
     ((TextView) findViewById(R.id.tvDrillLiveMean)).setText(best < 0
         ? getString(R.string.drill_case_no_time) : plainSeconds(best));
     ((TextView) findViewById(R.id.tvDrillLiveRecognition)).setText(baseline == null
@@ -469,17 +503,22 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
           secondsText(baseline.getHesitationMs())));
     }
     findViewById(R.id.llDrillSummarySplit).setVisibility(View.GONE);
-    long best = -1;
-    for (Result result : results) {
-      if (best < 0 || result.hesitationMs < best) {
-        best = result.hesitationMs;
-      }
-    }
+    long best = best();
     setSummaryCell(0, getString(R.string.drill_summary_cell_best),
         best < 0 ? getString(R.string.drill_case_no_time) : secondsText(best), null);
     setSummaryCell(1, getString(R.string.drill_targets_column_target),
         baseline == null ? getString(R.string.drill_case_no_time)
             : secondsText(baseline.getTargetMs()), null);
+  }
+
+  private long best() {
+    long best = -1;
+    for (Result result : results) {
+      if (!result.skipped() && (best < 0 || result.hesitationMs < best)) {
+        best = result.hesitationMs;
+      }
+    }
+    return best;
   }
 
   /** The hero's figure, signed for a result, with a small "s". */

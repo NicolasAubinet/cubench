@@ -129,6 +129,19 @@ public class DrillRecorder {
         .withPairTimes(crossMs, hesitationMs));
   }
 
+  /** A first-pair rep given up before the pair went in: it spends the rep, with no time. */
+  public synchronized void recordFirstPairSkipped(String scramble, List<CubeMove> moves,
+      long startMs, long inspectionMs) {
+    if (!recording || ended) {
+      position++;
+      return;
+    }
+    drillRepPositions.add(position);
+    store(new DrillCaseRep(position++, DrillSpec.Type.F2L_FIRST_PAIR.code(), scramble,
+        SolveMovesFormat.format(moves, startMs), inspectionMs, 0, moves.size(), 0, false, true,
+        false));
+  }
+
   public synchronized void record(CrossDrillRep rep) {
     if (!recording) {
       int at = position++;

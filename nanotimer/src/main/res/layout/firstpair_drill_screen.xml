@@ -141,6 +141,18 @@
        android:textColor="@color/secondary_text"
        android:textSize="15sp"/>
 
+    <!-- Gives up a botched rep (a cross built wrong): it spends the rep, as on the case drill. -->
+    <Button
+       android:id="@+id/btFirstPairSkip"
+       style="@style/DrillGhostButton"
+       android:layout_width="wrap_content"
+       android:layout_gravity="center_horizontal"
+       android:layout_marginTop="8dp"
+       android:paddingLeft="24dp"
+       android:paddingRight="24dp"
+       android:text="@string/drill_skip"
+       android:visibility="gone"/>
+
     <Space
        android:layout_width="match_parent"
        android:layout_height="0dp"
