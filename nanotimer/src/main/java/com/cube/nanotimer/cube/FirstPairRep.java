@@ -64,16 +64,19 @@ public final class FirstPairRep {
     return moves.isEmpty() ? 0 : offset(moves.size() - 1);
   }
 
-  /** The turns up to the cross the pair went in beside, standing from then on. */
+  /**
+   * The turns up to the first time the cross the pair went in beside was built: an insert such as
+   * L U L' takes a cross edge out and back, so the cross need not stand until the end.
+   */
   public int getCrossMoves() {
     if (face == null) {
       return 0;
     }
-    int from = states.size();
-    while (from > 0 && CFOPStepDetector.isCrossDone(states.get(from - 1), face)) {
-      from--;
+    int i = 0;
+    while (!CFOPStepDetector.isCrossDone(states.get(i), face)) {
+      i++;
     }
-    return from + 1;
+    return i + 1;
   }
 
   /** First turn to that cross built. */

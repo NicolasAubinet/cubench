@@ -48,6 +48,27 @@ public class FirstPairRepTest {
   }
 
   @Test
+  public void anInsertThatLiftsACrossEdgeKeepsTheCrossTime() {
+    // The owner's phone rep: the pair goes in with D L D' L', L lifting the DL cross edge.
+    String scramble = "R2 U L2 D F2 L2 D' B2 L2 D' B2 R2 B U' B' L B' U F' R' B2";
+    String[] turns = "U' F D B R' D' R' B R D D F D' F' D L D' L'".split(" ");
+    CubieCube start = new CubieCube();
+    for (String move : scramble.split(" ")) {
+      int times = move.endsWith("2") ? 2 : 1;
+      for (int t = 0; t < times; t++) {
+        start.applyMove(Face.valueOf(move.substring(0, 1)), move.endsWith("'"));
+      }
+    }
+    FirstPairRep rep = new FirstPairRep(start.toFaceCube());
+    for (int i = 0; i < turns.length; i++) {
+      rep.onMove(move(turns[i], i * 400L));
+    }
+    assertTrue(rep.isDone());
+    assertTrue(rep.getCrossMoves() < turns.length - 1);
+    assertTrue(rep.getCrossMs() < rep.getDurationMs());
+  }
+
+  @Test
   public void thePausesAddUpToTheHesitationAndSitInTheirGaps() {
     Random random = new Random(8);
     String start = randomState(random);

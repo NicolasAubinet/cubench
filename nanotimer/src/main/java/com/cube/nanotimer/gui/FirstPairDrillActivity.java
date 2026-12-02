@@ -27,7 +27,9 @@ import com.cube.nanotimer.smartcube.cube.CubieCube;
 import com.cube.nanotimer.smartcube.model.CubeMove;
 import com.cube.nanotimer.smartcube.model.CubeState;
 import com.cube.nanotimer.smartcube.model.Face;
+import com.cube.nanotimer.util.ScaleUtils;
 import com.cube.nanotimer.util.view.FollowedScramble;
+import com.cube.nanotimer.util.view.ScrambleStatePreview;
 import com.cube.nanotimer.util.view.SolveStepBars;
 import com.cube.nanotimer.vo.CubeType;
 import com.cube.nanotimer.vo.SolveStep;
@@ -104,6 +106,9 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
     setContentView(R.layout.firstpair_drill_screen);
     bindDrillScreen();
     findViewById(R.id.btDrillDone).setOnClickListener(v -> finish());
+    View cubeCell = findViewById(R.id.flFirstPairCube);
+    cubeCell.getLayoutParams().height =
+        Math.round(ScrambleStatePreview.PICTURE_PX * ScaleUtils.getScale(this));
 
     tvScramble = findViewById(R.id.tvScramble);
     tvScrambleLabel = findViewById(R.id.tvFirstPairScrambleLabel);

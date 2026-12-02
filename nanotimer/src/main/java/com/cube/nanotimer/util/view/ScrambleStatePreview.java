@@ -88,7 +88,7 @@ public class ScrambleStatePreview {
    * gets this and a 7x7 or a megaminx gets the bottom rung. A 1080x2400 480dpi phone pays for this
    * at every puzzle, a 360x640dp one for no rung at any.
    */
-  private static final int PICTURE_PX = 222;
+  public static final int PICTURE_PX = 222;
 
   /**
    * The smallest the picture is drawn at, in the same px, below which the box is left empty. The

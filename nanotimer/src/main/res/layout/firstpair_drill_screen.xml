@@ -42,7 +42,7 @@
            android:includeFontPadding="false"
            android:fontFamily="@font/roboto_medium"
            android:fontFeatureSettings="tnum"
-           android:textSize="64px"/>
+           android:textSize="85px"/>
 
         <TextView
            android:id="@+id/tvFirstPairVerdict"
@@ -51,7 +51,7 @@
            android:layout_marginTop="6px"
            android:gravity="center_horizontal"
            android:textColor="@color/secondary_text"
-           android:textSize="13px"/>
+           android:textSize="19px"/>
 
         <com.cube.nanotimer.gui.widget.SolveStepBar
            android:id="@+id/solveStepBar"
@@ -68,7 +68,7 @@
              android:layout_width="wrap_content"
              android:layout_height="wrap_content"
              android:textColor="@color/secondary_text"
-             android:textSize="10px"
+             android:textSize="16px"
              android:visibility="invisible"/>
         </FrameLayout>
 
@@ -78,7 +78,7 @@
            android:layout_height="wrap_content"
            android:layout_marginTop="2px"
            android:textColor="@color/secondary_text"
-           android:textSize="11px"/>
+           android:textSize="17px"/>
       </LinearLayout>
 
       <TextView
@@ -90,7 +90,7 @@
          android:letterSpacing="0.15"
          android:textAllCaps="true"
          android:textColor="@color/secondary_text"
-         android:textSize="10px"/>
+         android:textSize="15px"/>
 
       <com.cube.nanotimer.util.view.FontFitTextView
          android:id="@+id/tvScramble"
@@ -101,16 +101,17 @@
          android:paddingLeft="10px"
          android:paddingRight="10px"
          android:lineSpacingMultiplier="0.88"
+         android:textSize="22px"
          app:myfont="SCRAMBLE"
          style="@style/ScrambleTextFieldPx"/>
     </com.cube.nanotimer.util.view.ScalingLinearLayout>
 
-    <!-- The cube in the hand, mirrored as on the timer. -->
+    <!-- The cube in the hand, mirrored at the timer's size: the height is set from code. -->
     <FrameLayout
+       android:id="@+id/flFirstPairCube"
        android:layout_width="match_parent"
-       android:layout_height="0dp"
-       android:layout_weight="1"
-       android:minHeight="120dp">
+       android:layout_height="120dp"
+       android:layout_marginTop="8dp">
 
       <ViewStub
          android:id="@+id/stubLiveCube"
@@ -139,6 +140,11 @@
        android:paddingRight="16dp"
        android:textColor="@color/secondary_text"
        android:textSize="15sp"/>
+
+    <Space
+       android:layout_width="match_parent"
+       android:layout_height="0dp"
+       android:layout_weight="1"/>
 
     <include layout="@layout/drill_card"/>
   </LinearLayout>
