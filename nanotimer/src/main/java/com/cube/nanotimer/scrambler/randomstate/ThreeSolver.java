@@ -260,9 +260,18 @@ public class ThreeSolver {
     return solution;
   }
 
+  private static volatile boolean tablesReady;
+
+  /** Blocks until every table is built: the scramble threads and the drill's paths both call it. */
   public static void genTables() {
-    if (StateTables.transitCornerPermutation == null) {
-      StateTables.generateTables(moves1, moves2);
+    if (tablesReady) {
+      return;
+    }
+    synchronized (ThreeSolver.class) {
+      if (!tablesReady) {
+        StateTables.generateTables(moves1, moves2);
+        tablesReady = true;
+      }
     }
   }
 
