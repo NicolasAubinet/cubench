@@ -231,6 +231,20 @@ public class CrossDrillSessionTest {
     assertFalse(session.nextRep("U D"));
   }
 
+  /** A solve's cross looked at again: the cross it built stands, and no rep is spent on it. */
+  @Test
+  public void aReviewStandsOnTheTurnsAndRewindsToTheScramble() {
+    CrossDrillSession session = session("D", 1);
+    session.review("U D", "D'");
+    assertTrue(session.isCrossBuilt());
+    assertFalse(session.isRunning());
+    assertTrue(session.getReps().isEmpty());
+
+    session.resetToStart();
+    assertFalse("back on the scramble", session.isCrossBuilt());
+    assertTrue("and the drill still has its rep", session.nextRep("U D"));
+  }
+
   @Test(expected = IllegalArgumentException.class)
   public void aCaseDrillIsNotRunHere() {
     new CrossDrillSession(new DrillSpec("t", DrillSpec.Type.CASE_EXECUTION,

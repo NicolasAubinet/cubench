@@ -38,6 +38,7 @@ import com.cube.nanotimer.R;
 import com.cube.nanotimer.cube.CaseBotches;
 import com.cube.nanotimer.cube.CaseExecutions;
 import com.cube.nanotimer.cube.CaseFlags;
+import com.cube.nanotimer.cube.CrossMoves;
 import com.cube.nanotimer.cube.SolveBreakdown;
 import com.cube.nanotimer.cube.SolveMovesFormat;
 import com.cube.nanotimer.cube.SolveSolution;
@@ -92,6 +93,8 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
   private static final String ARG_SOLVETIME = "solvetime";
   private static final String ARG_CUBETYPE = "cubetype";
   private static final String ARG_CASE = "case";
+  /** The step a CFOP solve opens on, the only one the cross solver has anything to say about. */
+  private static final String CROSS_STEP = "cross";
 
   private TimeChangedHandler handler;
   private SolveNavigator navigator;
@@ -359,6 +362,7 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
     breakdownSolution = null;
     breakdownPauses = null;
     breakdownMoves = null;
+    crossBulb = null;
     breakdownReadMethod = null;
     breakdownUserSteps = null;
     blindHold = null; // or the solve swiped to keeps the last one's hold line
@@ -620,9 +624,7 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
       });
     }
 
-    ScrambleType scrambleType = solveTime.getSolveType().getScrambleType();
-    boolean crossSolverAvailable = cubeType == CubeType.THREE_BY_THREE
-        && (scrambleType == null || scrambleType.isDefault()); // null scramble type means the default full scramble
+    boolean crossSolverAvailable = isCrossSolvable(solveTime, cubeType);
     buCrossSolver.setVisibility(crossSolverAvailable ? View.VISIBLE : View.GONE);
     if (crossSolverAvailable) {
       buCrossSolver.setOnClickListener(new OnClickListener() {
@@ -633,6 +635,64 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
         }
       });
     }
+  }
+
+  /** A full 3x3 scramble, which is the only one the cross solver reads. */
+  private static boolean isCrossSolvable(SolveTime solveTime, CubeType cubeType) {
+    ScrambleType scrambleType = solveTime.getSolveType().getScrambleType();
+    return solveTime.getScramble() != null && cubeType == CubeType.THREE_BY_THREE
+        && (scrambleType == null || scrambleType.isDefault()); // null scramble type means the default full scramble
+  }
+
+  /**
+   * Lights the cross row's bulb when the solve's cross took two moves or more over the shortest on
+   * its face, and points it at the cross solver. Read off the UI thread: it replays the solve.
+   */
+  private void readCross(final List<SolveStep> steps, final ImageView bulb) {
+    final SolveTime solve = solveTime;
+    final String moves = breakdownMoves;
+    if (moves == null || !isCrossSolvable(solve, cubeType)) {
+      return;
+    }
+    final String scramble = ScrambleFormatterService.INSTANCE.formatScrambleAsSingleLine(
+        ScrambleFormatterService.INSTANCE.parseStringScrambleToArray(solve.getScramble(), cubeType),
+        cubeType);
+    final Activity activity = getActivity();
+    if (activity == null) {
+      return;
+    }
+    new Thread(new Runnable() {
+      @Override
+      public void run() {
+        CrossMoves.Built read;
+        try {
+          read = CrossMoves.built(scramble, moves, steps);
+        } catch (RuntimeException e) {
+          read = null; // a solve the cross solver cannot read keeps its row as it is
+        }
+        final CrossMoves.Built cross = read;
+        if (cross == null || !cross.isWorthPointingOut()) {
+          return;
+        }
+        activity.runOnUiThread(new Runnable() {
+          @Override
+          public void run() {
+            if (solve != solveTime || !isAdded()) {
+              return; // swiped on, or closed, while the solve was read
+            }
+            bulb.setVisibility(View.VISIBLE);
+            bulb.setContentDescription(getString(R.string.cross_shorter_open));
+            bulb.setOnClickListener(new OnClickListener() {
+              @Override
+              public void onClick(View view) {
+                DialogUtils.showFragment(getActivity(), CrossSolverDialog.newInstance(scramble,
+                    cross.getFace(), cross.getTurns(), cross.getOptimal()));
+              }
+            });
+          }
+        });
+      }
+    }).start();
   }
 
   /**
@@ -895,6 +955,9 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
       }
     }
     addTotalRow(table, steps, split);
+    if (crossBulb != null) {
+      readCross(steps, crossBulb);
+    }
     loadUsualSpellings(steps);
     setUpBarPicking(v);
     buildMovesSwitch(v, solution, label, method);
@@ -1108,6 +1171,10 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
       String turned = hasParts || stoppedIn != null ? null : partMovesOf(solution, index, 0);
       line.addView(caseChip(caseName, caseCode, turned, index), pillParams());
     }
+    if (userSteps == null && index == 0 && CROSS_STEP.equals(step.getName())) {
+      crossBulb = bulbButton();
+      line.addView(crossBulb, pillParams());
+    }
     if (hasParts) {
       stepRows.rolled = rolledBulbs(v, index);
       line.addView(stepRows.rolled, pillParams());
@@ -1239,6 +1306,8 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
   private final Map<String, String> usualSpellings = new HashMap<String, String>();
   private ArrayList<long[]> breakdownPauses; // the stops the bar pales, for the replay's bar
   private String breakdownMoves; // what the breakdown was read from: re-read, or as stored
+  /** The cross row's bulb, hidden until the solve's cross is read as worth pointing out. */
+  private ImageView crossBulb;
   private CubeRotation blindHold; // the hold this solve's names were read in, null unless blind
   private boolean showMoves;
 

@@ -2,10 +2,13 @@ package com.cube.nanotimer.gui;
 
 import android.graphics.drawable.GradientDrawable;
 import android.content.res.Configuration;
+import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.LayoutInflater;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
@@ -25,6 +28,7 @@ import com.cube.nanotimer.scrambler.cross.CrossFace;
 import com.cube.nanotimer.scrambler.cross.CrossFormatter;
 import com.cube.nanotimer.scrambler.cross.CrossSolvers;
 import com.cube.nanotimer.scrambler.cross.CrossSolvers.FaceSolutions;
+import com.cube.nanotimer.cube.SmartCubeManager;
 import com.cube.nanotimer.smartcube.drill.CrossDrillRep;
 import com.cube.nanotimer.smartcube.drill.CrossDrillSession;
 import com.cube.nanotimer.drill.DrillSpec;
@@ -39,6 +43,8 @@ import com.cube.nanotimer.util.view.DrillSplitBarView;
 import com.cube.nanotimer.util.view.StepPalette;
 import com.cube.nanotimer.vo.CubeType;
 
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -72,6 +78,10 @@ public class CrossDrillActivity extends DrillScreenActivity {
 
   /** The drill to run, as its JSON text. */
   public static final String EXTRA_SPEC = "drillSpec";
+  /** A scramble to look at before the first rep, its shortest crosses walkable. */
+  public static final String EXTRA_REVIEW_SCRAMBLE = "reviewScramble";
+  /** The cross a solve turned on that scramble, in the cube's own frame, or absent for none. */
+  public static final String EXTRA_REVIEW_TURNS = "reviewTurns";
 
   /**
    * What a finished rep came to. Named as one thing because the screen has to say it in three places
@@ -157,6 +167,30 @@ public class CrossDrillActivity extends DrillScreenActivity {
   /** Between reps: the cube stands finished and the button takes the next scramble. */
   private boolean betweenReps;
 
+  /** The scramble the drill opens on for looking at, or null for one that deals at once. */
+  private String reviewScramble;
+  private String reviewTurns;
+  /** On the opening review, which is no rep and spends none. */
+  private boolean reviewing;
+  /** The drill was asked for from the review, and waits for a cube or its connect sheet. */
+  private boolean startAsked;
+
+  /**
+   * Opens on a scramble already turned, standing on the cross {@code turns} built, with the
+   * shortest ways under it; the drill set up as last time follows. Needs no cube until then.
+   *
+   * @param turns the cross as turned, in the cube's own frame, or null for none
+   */
+  public static Intent review(Context context, CrossFace face, String scramble,
+      List<String> turns) {
+    Intent intent = DrillSetupActivity.crossDrill(context, face);
+    intent.putExtra(EXTRA_REVIEW_SCRAMBLE, scramble);
+    if (turns != null && !turns.isEmpty()) {
+      intent.putExtra(EXTRA_REVIEW_TURNS, TextUtils.join(" ", turns));
+    }
+    return intent;
+  }
+
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
@@ -176,7 +210,9 @@ public class CrossDrillActivity extends DrillScreenActivity {
     btDone.setOnClickListener(new View.OnClickListener() {
       @Override
       public void onClick(View v) {
-        if (betweenReps) {
+        if (reviewing) {
+          askToStart();
+        } else if (betweenReps) {
           nextRep();
         } else {
           declareFinished();
@@ -219,13 +255,95 @@ public class CrossDrillActivity extends DrillScreenActivity {
     label = spec.getLabel() == null ? getString(R.string.drill_cross_title) : spec.getLabel();
     setTitle(label);
     initRecording(spec);
+    reviewScramble = getIntent().getStringExtra(EXTRA_REVIEW_SCRAMBLE);
+    reviewTurns = getIntent().getStringExtra(EXTRA_REVIEW_TURNS);
 
     startWhenCubeConnected();
   }
 
   @Override
   protected void startDrill() {
+    if (reviewScramble != null) {
+      showReview();
+    } else {
+      nextRep();
+    }
+  }
+
+  @Override
+  protected boolean opensWithoutCube() {
+    return reviewScramble != null;
+  }
+
+  /**
+   * A solve's scramble shown as a rep's end is: the cube standing on the cross the solve built, its
+   * moves and the shortest ways under it, walkable. Nothing is timed and no rep is spent.
+   */
+  private void showReview() {
+    reviewing = true;
+    betweenReps = true;
+    session.review(reviewScramble, reviewTurns);
+    cube.setState(CubePatternFormat.format(session.getFacelets()));
+    cube.setStickering(CubeStickering.crossAndCentres(session.getCrossEdges()));
+    ((TextView) findViewById(R.id.tvDrillProgress)).setText(R.string.drill_cross_review_progress);
+    setRepStrip(new int[0], session.getSpec().getReps(), -1);
+    statusPill.setVisibility(View.GONE);
+    lastRepRow.setVisibility(View.GONE); // until the shortest is known to set the solve against
+    panel.setYourMoves(reviewTurnList());
+    btDone.setText(R.string.drill_start);
+    solveInBackground(reviewScramble, ++repSeq);
+  }
+
+  private List<String> reviewTurnList() {
+    return reviewTurns == null ? Collections.<String>emptyList()
+        : Arrays.asList(reviewTurns.trim().split("\\s+"));
+  }
+
+  /** The solve's cross against the shortest, the way a rep's own line reads. */
+  private void showReviewLine(int optimal) {
+    int turned = reviewTurnList().size();
+    if (turned == 0 || optimal <= 0) {
+      return;
+    }
+    int extra = turned - optimal;
+    lastRepRow.setVisibility(View.VISIBLE);
+    setLastRep(extra <= 0 ? getString(R.string.drill_cross_verdict_optimal)
+            : getString(R.string.drill_cross_verdict_extra, extra),
+        extra <= 0 ? R.color.green_soft : R.color.warning,
+        getString(R.string.drill_cross_rep_moves, turned), R.color.white, false,
+        getString(R.string.drill_cross_review_yours));
+    fitCountToRow();
+  }
+
+  /** The drill proper, which needs a cube: one not there is connected first. */
+  private void askToStart() {
+    startAsked = true;
+    if (SmartCubeManager.INSTANCE.isConnected()) {
+      startAfterReview();
+    } else {
+      openSmartCubeConnect();
+    }
+  }
+
+  /** Dealt once the connect sheet is gone, so the planning is not timed behind it. */
+  private void startAfterReview() {
+    if (!reviewing || !startAsked || finished || !SmartCubeManager.INSTANCE.isConnected()
+        || !hasWindowFocus()) {
+      return;
+    }
+    reviewing = false;
+    // Drill again runs the drill, not the review it opened on.
+    getIntent().removeExtra(EXTRA_REVIEW_SCRAMBLE);
+    getIntent().removeExtra(EXTRA_REVIEW_TURNS);
     nextRep();
+  }
+
+  @Override
+  public void onWindowFocusChanged(boolean hasFocus) {
+    super.onWindowFocusChanged(hasFocus);
+    if (hasFocus) {
+      startAfterReview();
+    }
   }
 
   @Override
@@ -285,6 +403,10 @@ public class CrossDrillActivity extends DrillScreenActivity {
   /** An untouched scramble was in view the whole pause, so a fresh one is dealt to plan. */
   @Override
   protected void onCubeBack() {
+    if (reviewing) {
+      startAfterReview();
+      return;
+    }
     if (cubeReady && !betweenReps && session.isRunning() && session.getMoveCount() == 0) {
       showStatus(getString(R.string.drill_cross_dealing));
       dealScramble(0);
@@ -518,6 +640,11 @@ public class CrossDrillActivity extends DrillScreenActivity {
             }
             solutions = found;
             session.setOptimalLength(found.length);
+            if (reviewing) {
+              showReviewLine(found.length);
+              panel.showSolutions(found.solutions, found.length);
+              return;
+            }
             if (betweenReps && !session.getReps().isEmpty()) {
               // Landed after its own rep ended, so the line it belongs under is already up, and so
               // is the row it belongs in.

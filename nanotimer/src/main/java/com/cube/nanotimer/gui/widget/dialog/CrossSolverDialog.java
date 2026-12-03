@@ -2,6 +2,7 @@ package com.cube.nanotimer.gui.widget.dialog;
 
 import android.app.AlertDialog;
 import android.app.Dialog;
+import android.content.DialogInterface;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -16,6 +17,7 @@ import androidx.core.content.ContextCompat;
 import com.cube.nanotimer.Options;
 import com.cube.nanotimer.Options.CrossNeutrality;
 import com.cube.nanotimer.R;
+import com.cube.nanotimer.gui.CrossDrillActivity;
 import com.cube.nanotimer.gui.widget.CrossHelpDialog;
 import com.cube.nanotimer.util.helper.DialogUtils;
 import com.cube.nanotimer.gui.widget.CrossFaceSwatches;
@@ -28,16 +30,21 @@ import com.cube.nanotimer.scrambler.cross.CrossSolvers.FaceSolutions;
 import com.cube.nanotimer.util.helper.GUIUtils;
 import com.cube.nanotimer.util.helper.Utils;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Shows the optimal CFOP cross solution(s) for the current 3x3 scramble. Read-only study aid; see
- * the cross solver plan. The BFS lookup is sub-millisecond but the per-face tables are built lazily
- * on a worker thread, so solving runs off the UI thread.
+ * Shows the optimal CFOP cross solution(s) for the current 3x3 scramble, and opens them in the cross
+ * drill to be walked on the cube. Opened from a solve's cross, it sets that cross above them. The
+ * BFS lookup is sub-millisecond but the per-face tables are built lazily on a worker thread, so
+ * solving runs off the UI thread.
  */
 public class CrossSolverDialog extends NanoTimerDialogFragment {
 
   private static final String ARG_SCRAMBLE = "scramble";
+  private static final String ARG_FACE = "face";
+  private static final String ARG_TURNS = "turns";
+  private static final String ARG_OPTIMAL = "optimal";
 
   // How many optimal solutions to show per face before the "Show all" toggle (the set can be large).
   private static final int INITIAL_SOLUTIONS_SHOWN = 6;
@@ -57,11 +64,28 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
   // Increments on each solve request so stale worker results (after a quick spinner change) are ignored.
   private int requestId;
 
+  /** The solve's own cross, when opened from it: face, turns in the cube's frame, shortest. */
+  private CrossFace solveFace;
+  private List<String> solveTurns;
+  private int solveOptimal;
+  /** The shortest face of what is shown, which the drill opens on. */
+  private CrossFace shownFace;
+
   public static CrossSolverDialog newInstance(String scramble) {
     CrossSolverDialog frag = new CrossSolverDialog();
     Bundle args = new Bundle();
     args.putString(ARG_SCRAMBLE, scramble);
     frag.setArguments(args);
+    return frag;
+  }
+
+  /** Opened on a solve's own cross: its face picked, and its turns set above the shortest. */
+  public static CrossSolverDialog newInstance(String scramble, CrossFace face, List<String> turns,
+      int optimal) {
+    CrossSolverDialog frag = newInstance(scramble);
+    frag.getArguments().putString(ARG_FACE, face.name());
+    frag.getArguments().putStringArrayList(ARG_TURNS, new ArrayList<String>(turns));
+    frag.getArguments().putInt(ARG_OPTIMAL, optimal);
     return frag;
   }
 
@@ -77,6 +101,16 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
 
     neutrality = Options.INSTANCE.getCrossNeutrality();
     face = CrossFace.values()[Options.INSTANCE.getCrossFaceIndex(CrossFace.D.ordinal())];
+    String solveFaceName = getArguments().getString(ARG_FACE);
+    if (solveFaceName != null) {
+      // The solve's own cross is the question, so its face is shown alone; the saved choice stays.
+      solveFace = CrossFace.valueOf(solveFaceName);
+      solveTurns = getArguments().getStringArrayList(ARG_TURNS);
+      solveOptimal = getArguments().getInt(ARG_OPTIMAL);
+      neutrality = CrossNeutrality.SPECIFIC;
+      face = solveFace;
+    }
+    shownFace = face;
 
     buildModeSegments(view);
     LinearLayout swatchRow = view.findViewById(R.id.llCrossSwatches);
@@ -100,6 +134,12 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
         .setTitle(R.string.cross_solver)
         .setView(view)
         .setPositiveButton(R.string.close, null)
+        .setNeutralButton(R.string.drill_cross_title, new DialogInterface.OnClickListener() {
+          @Override
+          public void onClick(DialogInterface d, int which) {
+            openDrill();
+          }
+        })
         .create();
 
     solve();
@@ -170,8 +210,18 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
     }).start();
   }
 
+  /** The shown face's ways, walkable in the cross drill, with the solve's turns on its own face. */
+  private void openDrill() {
+    List<String> turns = shownFace == solveFace ? solveTurns : null;
+    startActivity(CrossDrillActivity.review(getActivity(), shownFace, scramble, turns));
+  }
+
   private void render(CrossNeutrality mode, List<FaceSolutions> results) {
     llResults.removeAllViews();
+    shownFace = results.isEmpty() ? face : results.get(0).face;
+    if (solveFace != null && solveTurns != null && !solveTurns.isEmpty()) {
+      addYoursCard();
+    }
     if (mode == CrossNeutrality.SPECIFIC) {
       // Single face: a card that is always expanded, no chevron.
       addSectionCard(results.get(0), false, false, true);
@@ -281,6 +331,50 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
       }
     }
 
+    llResults.addView(card);
+  }
+
+  /** The solve's own cross, on the section cards' pattern, above the shortest ones. */
+  private void addYoursCard() {
+    LinearLayout card = new LinearLayout(getActivity());
+    card.setOrientation(LinearLayout.VERTICAL);
+    card.setBackgroundResource(R.drawable.cross_section_card);
+    card.setPadding(dp(12), dp(10), dp(12), dp(10));
+    LinearLayout.LayoutParams cardLp =
+        new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+    cardLp.bottomMargin = dp(8);
+    card.setLayoutParams(cardLp);
+
+    LinearLayout header = new LinearLayout(getActivity());
+    header.setOrientation(LinearLayout.HORIZONTAL);
+    header.setGravity(Gravity.CENTER_VERTICAL);
+    header.addView(makeFaceDot(solveFace));
+
+    LinearLayout titleBlock = new LinearLayout(getActivity());
+    titleBlock.setOrientation(LinearLayout.VERTICAL);
+    titleBlock.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+    TextView title = new TextView(getActivity());
+    title.setText(getString(R.string.cross_yours_title, solveTurns.size()));
+    title.setTextColor(color(R.color.white));
+    GUIUtils.setWeight(title, Typeface.BOLD);
+    title.setTextSize(16);
+    titleBlock.addView(title);
+
+    int extra = solveTurns.size() - solveOptimal;
+    if (solveOptimal > 0 && extra > 0) {
+      TextView subtext = GUIUtils.newTextView(getActivity());
+      subtext.setTextColor(color(R.color.warning));
+      subtext.setTextSize(13);
+      subtext.setText(getString(R.string.cross_yours_extra, extra));
+      titleBlock.addView(subtext);
+    }
+    header.addView(titleBlock);
+    card.addView(header);
+
+    card.addView(makeDivider());
+    card.addView(makeSolutionLine(CrossFormatter.toCrossOnBottom(solveFace,
+        solveTurns.toArray(new String[0]))));
     llResults.addView(card);
   }
 

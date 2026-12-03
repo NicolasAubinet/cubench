@@ -440,6 +440,9 @@
   <string name="cross_subtext_solved">déjà résolue</string>
   <string name="cross_show_all">Afficher les %1$d</string>
   <string name="cross_show_fewer">Afficher moins</string>
+  <string name="cross_yours_title">Votre croix · %1$d mouvements</string>
+  <string name="cross_yours_extra">%1$d de plus que la plus courte</string>
+  <string name="cross_shorter_open">Il y avait une croix plus courte</string>
   <string name="invalid_integer_value">Valeur invalide. Entrez un nombre entier.</string>
   <string name="invalid_value_for_field">Valeur invalide pour %1$s</string>
   <string name="please_set_a_value">Spécifiez une valeur</string>
@@ -1227,6 +1230,8 @@
   <string name="drill_cross_rep_moves">%d mouvements</string>
   <string name="drill_cross_verdict_optimal">Optimal</string>
   <string name="drill_cross_verdict_extra">%d en trop</string>
+  <string name="drill_cross_review_progress">Depuis votre résolution</string>
+  <string name="drill_cross_review_yours">Votre croix dans cette résolution</string>
   <string name="drill_cross_badge_optimal">Croix optimale</string>
   <string name="drill_cross_rep_missed">Ce n\'était pas la croix</string>
   <string name="drill_cross_summary_found">ont trouvé la solution la plus courte</string>

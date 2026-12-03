@@ -442,6 +442,9 @@
   <string name="cross_subtext_solved">já resolvida</string>
   <string name="cross_show_all">Mostrar as %1$d</string>
   <string name="cross_show_fewer">Mostrar menos</string>
+  <string name="cross_yours_title">Sua cruz · %1$d movimentos</string>
+  <string name="cross_yours_extra">%1$d a mais que a mais curta</string>
+  <string name="cross_shorter_open">Havia uma cruz mais curta</string>
   <string name="invalid_integer_value">Valor inválido. Digite um número inteiro.</string>
   <string name="invalid_value_for_field">Valor inválido para %1$s</string>
   <string name="please_set_a_value">Especifique um valor</string>
@@ -1229,6 +1232,8 @@
   <string name="drill_cross_rep_moves">%d movimentos</string>
   <string name="drill_cross_verdict_optimal">Ótimo</string>
   <string name="drill_cross_verdict_extra">%d a mais</string>
+  <string name="drill_cross_review_progress">Da sua resolução</string>
+  <string name="drill_cross_review_yours">Sua cruz nessa resolução</string>
   <string name="drill_cross_badge_optimal">Cruz ótima</string>
   <string name="drill_cross_rep_missed">Isso não era a cruz</string>
   <string name="drill_cross_summary_found">encontraram a forma mais curta</string>

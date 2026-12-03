@@ -65,6 +65,42 @@ public class CrossMovesTest {
     assertEquals(1, kept.getCross().getSolveId());
   }
 
+  private static CrossMoves.Built builtOf(String moves) {
+    SolveTime solve = CaseExecutionsTest.solves(moves).get(0);
+    CaseExecutions.Replay replay = CaseExecutions.replay(solve);
+    assertNotNull(replay);
+    return CrossMoves.built(solve.getScramble(), replay.getMoves(), replay.getSteps());
+  }
+
+  @Test
+  public void pointsOutACrossTwoMovesOverTheShortest() {
+    // U U' undoes itself, so the cross is F R turned in four.
+    CrossMoves.Built cross = builtOf("U U' F R " + PAIRS + " " + LAST_LAYER);
+
+    assertNotNull(cross);
+    assertEquals("D", cross.getFace().name());
+    assertEquals(Arrays.asList("U", "U'", "F", "R"), cross.getTurns());
+    assertEquals(2, cross.getOptimal());
+    assertTrue(cross.isWorthPointingOut());
+  }
+
+  @Test
+  public void leavesACrossOneMoveOverTheShortestAlone() {
+    // The U moves no D edge, so the shortest is F R.
+    CrossMoves.Built cross = builtOf("U F R " + PAIRS + " " + LAST_LAYER);
+
+    assertNotNull(cross);
+    assertEquals(3, cross.getMoveCount());
+    assertEquals(2, cross.getOptimal());
+    assertFalse(cross.isWorthPointingOut());
+  }
+
+  @Test
+  public void writesAQuarterTurnPairAsTheHalfTurnItWas() {
+    assertEquals(Arrays.asList("R2", "U", "F2"),
+        CrossMoves.fold(Arrays.asList("R", "R", "U", "F'", "F'")));
+  }
+
   @Test
   public void foldsAQuarterTurnPairIntoAHalfTurnAndNothingElse() {
     assertEquals(1, CrossMoves.htm(Arrays.asList("R", "R")));

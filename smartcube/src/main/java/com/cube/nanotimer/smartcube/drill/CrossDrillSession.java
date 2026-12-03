@@ -114,6 +114,22 @@ public final class CrossDrillSession {
   }
 
   /**
+   * Stands a scramble up for looking at rather than as a rep: the cube as {@code turns} left it,
+   * nothing timed or counted, and {@link #resetToStart} going back to the scramble.
+   *
+   * @param turns moves already made on it, in the cube's own frame, or null for the bare scramble
+   */
+  public void review(String scramble, String turns) {
+    cube = new CubieCube();
+    FaceTurns.apply(cube, scramble);
+    FaceTurns.apply(cube, turns);
+    currentScramble = scramble;
+    running = false;
+    moves.clear();
+    optimalLength = 0;
+  }
+
+  /**
    * The scramble is now in front of the user, which is where the planning time runs from. A host
    * wall-clock timestamp, converted where it is read: a move is stamped on the cube's own clock,
    * and the two sit as far apart as that clock's fit to host time is out. See

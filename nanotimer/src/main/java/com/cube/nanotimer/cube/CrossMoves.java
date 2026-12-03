@@ -43,6 +43,61 @@ public final class CrossMoves {
         CFOPStepDetector.slotsDoneCount(replayed.atCross, replayed.face));
   }
 
+  /**
+   * The cross a solve built, for the solve details to set beside the shortest one.
+   *
+   * @param steps the solve's steps from its start, cross first
+   * @return the cross, or null where the solve has no cross and F2L to read one from
+   */
+  public static Built built(String scramble, String storedMoves, List<SolveStep> steps) {
+    Replayed replayed = replay(scramble, storedMoves, steps);
+    if (replayed == null || replayed.face == null) {
+      return null;
+    }
+    CrossFace face = CrossFace.valueOf(replayed.face.name());
+    return new Built(face, fold(replayed.crossTurns), SOLVERS.optimalLength(face, scramble));
+  }
+
+  /** A solve's cross: its face, its turns in the cube's own frame, and the fewest there were. */
+  public static final class Built {
+    /**
+     * How many moves over the shortest a cross has to be before it is pointed out. One is not
+     * enough: HTM counts a turn taken back ({@code U U'}) as two.
+     */
+    private static final int EXTRA_WORTH_POINTING_OUT = 2;
+
+    private final CrossFace face;
+    private final List<String> turns;
+    private final int optimal;
+
+    Built(CrossFace face, List<String> turns, int optimal) {
+      this.face = face;
+      this.turns = turns;
+      this.optimal = optimal;
+    }
+
+    public CrossFace getFace() {
+      return face;
+    }
+
+    /** The turns as the drill writes them: an identical pair of quarter turns is one half turn. */
+    public List<String> getTurns() {
+      return turns;
+    }
+
+    public int getMoveCount() {
+      return turns.size();
+    }
+
+    public int getOptimal() {
+      return optimal;
+    }
+
+    public boolean isWorthPointingOut() {
+      return optimal > 0 && turns.size() - optimal >= EXTRA_WORTH_POINTING_OUT;
+    }
+  }
+
   /** The face the cross was built on, or null where the solve has no cross and F2L to read. */
   static Face face(String scramble, String storedMoves, List<SolveStep> steps) {
     Replayed replayed = replay(scramble, storedMoves, steps);
@@ -111,15 +166,21 @@ public final class CrossMoves {
 
   /** Face turns in HTM: a written half turn is one, and so is an identical pair of quarter turns. */
   static int htm(List<String> turns) {
-    int count = 0;
+    return fold(turns).size();
+  }
+
+  /** The turns with each identical pair of quarter turns written as the half turn it was. */
+  static List<String> fold(List<String> turns) {
+    List<String> folded = new ArrayList<String>();
     for (int i = 0; i < turns.size(); i++) {
       String turn = turns.get(i);
       if (!turn.endsWith("2") && i + 1 < turns.size() && turn.equals(turns.get(i + 1))) {
         i++;
+        turn = turn.substring(0, 1) + "2";
       }
-      count++;
+      folded.add(turn);
     }
-    return count;
+    return folded;
   }
 
   private static void apply(CubieCube cube, String token) {
