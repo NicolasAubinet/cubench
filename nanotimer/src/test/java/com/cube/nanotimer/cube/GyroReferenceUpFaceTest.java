@@ -80,6 +80,22 @@ public class GyroReferenceUpFaceTest {
     }
   }
 
+  /**
+   * All 24 grips, not half turns only: a half turn cannot tell a turn from its inverse, which once
+   * left {@code upFace} naming the opposite face for half of the side grips.
+   */
+  @Test
+  public void gravityAndTheFrameAgreeOnWhichFaceIsUp() {
+    for (double zero : new double[] {0, 21, 90, -130}) {
+      for (CubeRotation grip : CubeRotation.all()) {
+        CubeOrientation reading = aboutU(zero).multiply(inGyroAxes(grip.quaternion()));
+        assertEquals(grip.getNotation() + " zero " + zero,
+            grip.faceAt('U'), CubeRotation.upFace(reading));
+        assertEquals(0, CubeRotation.upright(reading).angleToDegrees(reading), 1e-4);
+      }
+    }
+  }
+
   private static CubeOrientation tipped(CubeOrientation grip, double degrees) {
     double half = Math.toRadians(degrees) / 2;
     return grip.multiply(new CubeOrientation(Math.cos(half), Math.sin(half), 0, 0));

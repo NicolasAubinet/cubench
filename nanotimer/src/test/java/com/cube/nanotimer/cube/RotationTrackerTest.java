@@ -18,6 +18,8 @@ public class RotationTrackerTest {
   private static final CubeOrientation AFTER_Y = new CubeOrientation(0.73423, -0.00566, -0.00588, -0.67894);
   private static final CubeOrientation AFTER_Y_X = new CubeOrientation(0.48876, -0.51064, -0.51134, -0.48876);
 
+  private static final CubeOrientation SQUARE = new CubeOrientation(1, 0, 0, 0);
+
   /** A gyro-frame quaternion for a turn about the cube's U axis, per the measured axis map. */
   private static CubeOrientation aboutCubeU(double degrees) {
     double half = Math.toRadians(degrees) / 2;
@@ -129,6 +131,107 @@ public class RotationTrackerTest {
     RotationTracker tracker = anchoredAt(grip);
     tracker.onMove(turnedFrom(grip, aboutCubeU(-40)), 100);
     assertTrue(tracker.getRotations().isEmpty());
+  }
+
+  @Test
+  public void aTiltPastHalfAQuarterTurnIsNotARotationEither() {
+    GyroReference reference = new GyroReference();
+    reference.anchor(SQUARE);
+    RotationTracker tracker = tracking(reference);
+    tracker.onMove(SQUARE, 100);
+    tracker.onMove(turnedFrom(SQUARE, aboutCubeR(-55)), 200);
+    tracker.onMove(SQUARE, 300);
+    assertTrue(tracker.getRotations().isEmpty());
+  }
+
+  @Test
+  public void aTurnWellPastATiltIsARotation() {
+    GyroReference reference = new GyroReference();
+    reference.anchor(SQUARE);
+    RotationTracker tracker = tracking(reference);
+    tracker.onMove(SQUARE, 100);
+    tracker.onMove(turnedFrom(SQUARE, aboutCubeR(-70)), 200);
+    assertEquals(Arrays.asList("x@200"), tokens(tracker.getRotations()));
+  }
+
+  /** A slice turns the core, so what it left up is what the next tilt is held against. */
+  @Test
+  public void aTiltAfterASliceIsHeldAgainstWhatTheSliceLeftUp() {
+    GyroReference reference = new GyroReference();
+    reference.anchor(SQUARE);
+    RotationTracker tracker = tracking(reference);
+    tracker.onMove(SQUARE, 100);
+    tracker.onMove(turnedFrom(SQUARE, aboutCubeR(-35)), 400); // 55 degrees short of the x it stands in
+    assertEquals(Arrays.asList("x@200"), tokens(tracker.getRotations(spins("x", 200))));
+  }
+
+  @Test
+  public void aMoveLongAfterAWideIsNotReadAsItsLag() {
+    GyroReference reference = new GyroReference();
+    reference.anchor(SQUARE);
+    RotationTracker tracker = tracking(reference);
+    tracker.onMove(SQUARE, 100);
+    tracker.onMove(SQUARE, 200);
+    tracker.onMove(SQUARE, 1500); // the swing never came: the wide was a tilt
+    RotationTracker.Rotation wide = wideX(null);
+    assertEquals(Arrays.asList("x@199", "x'@1500"),
+        tokens(tracker.getRotations(Arrays.asList(wide))));
+  }
+
+  /** A reading part way round a wide fits the grip on both sides of it, so it confirms nothing. */
+  @Test
+  public void aWideReadPartWayRoundIsStillOwedItsSwing() {
+    GyroReference reference = new GyroReference();
+    reference.anchor(SQUARE);
+    RotationTracker tracker = tracking(reference);
+    tracker.onMove(SQUARE, 100);
+    tracker.onMove(turnedFrom(SQUARE, aboutCubeR(-32)), 200);
+    tracker.onMove(turnedFrom(SQUARE, aboutCubeR(-28)), 240); // the hands give a little back
+    tracker.onMove(turnedFrom(SQUARE, aboutCubeR(-80)), 400);
+    RotationTracker.Rotation wide = wideX(null);
+    assertEquals(Arrays.asList("x@199"), tokens(tracker.getRotations(Arrays.asList(wide))));
+  }
+
+  @Test
+  public void aWristRolledAcrossTheTopFaceIsNotAWide() {
+    GyroReference reference = new GyroReference();
+    reference.anchor(SQUARE);
+    RotationTracker tracker = tracking(reference);
+    tracker.onMove(turnedFrom(SQUARE, aboutCubeR(40)), 100);
+    tracker.onMove(SQUARE, 200);
+    tracker.onMove(turnedFrom(SQUARE, aboutCubeR(-40)), 400);
+    tracker.onMove(turnedFrom(SQUARE, aboutCubeR(-20)), 600);
+    assertTrue(tracker.getRotations(Arrays.asList(wideX(turnedFrom(SQUARE, aboutCubeR(-40)))))
+        .isEmpty());
+  }
+
+  /** Two faces as near the vertical as each other: the moves after the turn say which is up. */
+  @Test
+  public void aRollSettlingLevelBetweenTwoFacesIsLeftToTheNextMoves() {
+    GyroReference reference = new GyroReference();
+    reference.anchor(SQUARE);
+    RotationTracker tracker = tracking(reference);
+    tracker.onMove(turnedFrom(SQUARE, aboutCubeR(40)), 100);
+    tracker.onMove(SQUARE, 200);
+    tracker.onMove(turnedFrom(SQUARE, aboutCubeR(-20)), 700);
+    assertTrue(tracker.getRotations(Arrays.asList(wideX(turnedFrom(SQUARE, aboutCubeR(-46)))))
+        .isEmpty());
+    assertEquals(Arrays.asList("x@199", "x'@700"), tokens(
+        tracker.getRotations(Arrays.asList(wideX(turnedFrom(SQUARE, aboutCubeR(-60)))))));
+  }
+
+  /** A real wide can settle short of its new face too, but the moves after it are made there. */
+  @Test
+  public void aWideSettlingShortIsKeptWhereTheNextMovesStandInIt() {
+    GyroReference reference = new GyroReference();
+    reference.anchor(SQUARE);
+    RotationTracker tracker = tracking(reference);
+    tracker.onMove(SQUARE, 100);
+    tracker.onMove(SQUARE, 200);
+    tracker.onMove(turnedFrom(SQUARE, aboutCubeR(-70)), 450);
+    tracker.onMove(turnedFrom(SQUARE, aboutCubeR(-85)), 600);
+    assertEquals(Arrays.asList("x@199"),
+        tokens(tracker.getRotations(Arrays.asList(wideX(turnedFrom(SQUARE, aboutCubeR(-40)))))));
   }
 
   /**
@@ -392,6 +495,11 @@ public class RotationTrackerTest {
       long pairFromMs) {
     return new ArrayList<RotationTracker.Rotation>(
         Arrays.asList(new RotationTracker.Rotation(notation, timestampMs, pairFromMs)));
+  }
+
+  /** The spin of a wide made at 200 ms, with the reading it settled at. */
+  private static RotationTracker.Rotation wideX(CubeOrientation settled) {
+    return new RotationTracker.Rotation("x", 199, 199, true, settled);
   }
 
   private static List<String> tokens(List<RotationTracker.Rotation> rotations) {

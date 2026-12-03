@@ -29,6 +29,18 @@ public class CubeRotationGravityTest {
     assertEquals('F', CubeRotation.upFace(GREEN_UP));
   }
 
+  @Test
+  public void keepsTheHeldFaceUpUntilAnotherIsClearlyNearer() {
+    CubeOrientation square = new CubeOrientation(1, 0, 0, 0);
+    char nearest = CubeRotation.upFace(tiltedBy(square, 55));
+
+    assertTrue(nearest != 'U');
+    assertEquals('U', CubeRotation.upFace(tiltedBy(square, 55), 'U'));
+    assertEquals(nearest, CubeRotation.upFace(tiltedBy(square, 65), 'U'));
+    assertEquals(nearest, CubeRotation.upFace(tiltedBy(square, 35), nearest));
+    assertEquals('U', CubeRotation.upFace(tiltedBy(square, 25), nearest));
+  }
+
   /** A grip is a cube orientation plus however far off square it is held; gravity removes the tilt. */
   @Test
   public void takesTheTiltOutOfAGripAndLeavesTheYawAlone() {

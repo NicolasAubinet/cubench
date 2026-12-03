@@ -25,7 +25,7 @@ public class GyroTrackFormatTest {
     OrientationHistory history = new OrientationHistory();
     history.onSample(REST, 1000);
     history.onSample(aboutU(90), 1200);
-    String stored = GyroTrackFormat.format(history.between(0, 9999), REST, 1000);
+    String stored = GyroTrackFormat.format(history.between(0, 9999), REST, 1000, 0);
 
     GyroTrackFormat.GyroTrack track = GyroTrackFormat.parse(stored);
     assertNotNull(track);
@@ -42,7 +42,7 @@ public class GyroTrackFormatTest {
     CubeOrientation odd = aboutU(37.4);
     history.onSample(odd, 0);
     GyroTrackFormat.GyroTrack track =
-        GyroTrackFormat.parse(GyroTrackFormat.format(history.between(0, 1), REST, 0));
+        GyroTrackFormat.parse(GyroTrackFormat.format(history.between(0, 1), REST, 0, 0));
     assertTrue(track.getKeyframes().get(0).getOrientation().angleToDegrees(odd) < 0.01);
   }
 
@@ -53,7 +53,7 @@ public class GyroTrackFormatTest {
     history.onSample(REST, 0);
     CubeOrientation reference = aboutU(90);
     GyroTrackFormat.GyroTrack track =
-        GyroTrackFormat.parse(GyroTrackFormat.format(history.between(0, 1), reference, 0));
+        GyroTrackFormat.parse(GyroTrackFormat.format(history.between(0, 1), reference, 0, 0));
     assertTrue(track.getReference().angleToDegrees(reference) < 0.01);
     assertTrue(track.getKeyframes().get(0).getOrientation().angleToDegrees(REST) < 0.01);
   }
@@ -62,12 +62,12 @@ public class GyroTrackFormatTest {
   @Test
   public void noReadingsMeansNoTrackAndNoReferenceIsStillATrack() {
     OrientationHistory empty = new OrientationHistory();
-    assertNull(GyroTrackFormat.format(empty.between(0, 1000), REST, 0));
+    assertNull(GyroTrackFormat.format(empty.between(0, 1000), REST, 0, 0));
 
     OrientationHistory history = new OrientationHistory();
     history.onSample(REST, 0);
     GyroTrackFormat.GyroTrack track =
-        GyroTrackFormat.parse(GyroTrackFormat.format(history.between(0, 1), null, 0));
+        GyroTrackFormat.parse(GyroTrackFormat.format(history.between(0, 1), null, 0, 0));
     assertNull(track.getReference());
     assertEquals(1, track.getKeyframes().size());
   }
@@ -83,7 +83,7 @@ public class GyroTrackFormatTest {
       history.onSample(REST, at);
     }
     GyroTrackFormat.GyroTrack track =
-        GyroTrackFormat.parse(GyroTrackFormat.format(history.between(0, 10_000), REST, 0));
+        GyroTrackFormat.parse(GyroTrackFormat.format(history.between(0, 10_000), REST, 0, 0));
     assertEquals(2, track.getKeyframes().size());
     assertEquals(10_000, track.getKeyframes().get(1).getOffsetMs());
   }
@@ -95,7 +95,7 @@ public class GyroTrackFormatTest {
     history.onSample(REST, 0);
     history.onSample(REST, 200_000);
     GyroTrackFormat.GyroTrack track =
-        GyroTrackFormat.parse(GyroTrackFormat.format(history.between(0, 200_000), REST, 0));
+        GyroTrackFormat.parse(GyroTrackFormat.format(history.between(0, 200_000), REST, 0, 0));
     List<GyroTrackFormat.Keyframe> keyframes = track.getKeyframes();
     assertEquals(200_000, keyframes.get(keyframes.size() - 1).getOffsetMs());
   }
@@ -105,6 +105,32 @@ public class GyroTrackFormatTest {
   public void onlyMotionPastTheThresholdIsKept() {
     assertEquals(2, keyframesTurning(0.5, 4)); // a 4° drift, in steps of noise: just the two ends
     assertEquals(5, keyframesTurning(20, 90)); // 0/20/40/60/80: every step is past the threshold
+  }
+
+  /** Samples and moves are on two clocks: the keyframes come out on the moves'. */
+  @Test
+  public void theClockOffsetIsTakenOutOfTheKeyframesAndKept() {
+    for (long offset : new long[] {1900, -325, 70_000}) {
+      OrientationHistory history = new OrientationHistory();
+      history.onSample(REST, 100_000 + offset);
+      history.onSample(aboutU(90), 100_200 + offset);
+      GyroTrackFormat.GyroTrack track = GyroTrackFormat.parse(
+          GyroTrackFormat.format(history.between(0, 999_999), REST, 100_000, offset));
+      assertEquals(offset, track.getClockOffsetMs());
+      assertEquals(0, track.getKeyframes().get(0).getOffsetMs());
+      assertEquals(200, track.getKeyframes().get(1).getOffsetMs());
+    }
+  }
+
+  /** An identity reference and one keyframe 7 ms in, as the first version stored them. */
+  @Test
+  public void aTrackStoredWithoutAnOffsetStillReads() {
+    GyroTrackFormat.GyroTrack track = GyroTrackFormat.parse("AX//AAAAAAAAAAd//wAAAAAAAA");
+    assertEquals(0, track.getClockOffsetMs());
+    assertEquals(1, track.getKeyframes().size());
+    assertEquals(7, track.getKeyframes().get(0).getOffsetMs());
+    assertTrue(track.getReference().angleToDegrees(REST) < 0.01);
+    assertTrue(track.getKeyframes().get(0).getOrientation().angleToDegrees(REST) < 0.01);
   }
 
   /** Nothing that is not a track may read as one, or the assertions above prove nothing. */
@@ -118,7 +144,7 @@ public class GyroTrackFormatTest {
 
     OrientationHistory history = new OrientationHistory();
     history.onSample(REST, 0);
-    String stored = GyroTrackFormat.format(history.between(0, 1), REST, 0);
+    String stored = GyroTrackFormat.format(history.between(0, 1), REST, 0, 0);
     assertNull(GyroTrackFormat.parse(stored.substring(0, stored.length() - 3))); // truncated
     assertNull(GyroTrackFormat.parse("B" + stored.substring(1))); // another version's byte
   }
@@ -136,7 +162,7 @@ public class GyroTrackFormatTest {
     history.onSample(reference, 0);
     history.onSample(turnedBy(reference, aboutGyroU(-90)), 500);
     List<GyroTrackFormat.Keyframe> poses =
-        GyroTrackFormat.posesOf(GyroTrackFormat.format(history.between(0, 999), reference, 0));
+        GyroTrackFormat.posesOf(GyroTrackFormat.format(history.between(0, 999), reference, 0, 0));
 
     assertEquals(2, poses.size());
     assertCarries(poses.get(0).getOrientation(), F, F); // the reference itself is square
@@ -153,7 +179,7 @@ public class GyroTrackFormatTest {
     history.onSample(odd, 0);
     history.onSample(turnedBy(odd, aboutGyroU(-90)), 500);
     List<GyroTrackFormat.Keyframe> poses =
-        GyroTrackFormat.posesOf(GyroTrackFormat.format(history.between(0, 999), null, 0));
+        GyroTrackFormat.posesOf(GyroTrackFormat.format(history.between(0, 999), null, 0, 0));
 
     assertCarries(poses.get(0).getOrientation(), F, F);
     assertCarries(poses.get(1).getOrientation(), F, L);
@@ -184,7 +210,7 @@ public class GyroTrackFormatTest {
     for (int i = 0; i * stepDegrees <= totalDegrees; i++) {
       history.onSample(aboutU(i * stepDegrees), i * 50);
     }
-    return GyroTrackFormat.parse(GyroTrackFormat.format(history.between(0, 99_999), REST, 0))
+    return GyroTrackFormat.parse(GyroTrackFormat.format(history.between(0, 99_999), REST, 0, 0))
         .getKeyframes().size();
   }
 

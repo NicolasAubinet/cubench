@@ -93,7 +93,7 @@ public class GyroTrackResidualTest {
       // The same reference the tracker anchors on, uprighted the way GyroReference stores it.
       storedMoves = new RecordedGyroReplay(fixture).getStoredMoves();
       track = GyroTrackFormat.format(history.between(0, lastMs),
-          com.cube.nanotimer.smartcube.model.CubeRotation.upright(reference), 0);
+          com.cube.nanotimer.smartcube.model.CubeRotation.upright(reference), 0, 0);
       assertNotNull(track);
     }
   }

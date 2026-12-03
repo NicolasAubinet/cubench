@@ -32,9 +32,10 @@ import java.util.List;
  * already captured. Yaw drift is real and unmeasured; nothing here tries to correct it.
  *
  * <p>Binary rather than the readable text {@link SolveMovesFormat} uses, because a thousand
- * quaternions are not readable at any encoding: a version byte, the reference, then one record per
- * keyframe, base64'd. Encoded here rather than through {@code android.util.Base64} so the format
- * can be exercised by a plain unit test, and {@code java.util.Base64} is API 26 against minSdk 21.
+ * quaternions are not readable at any encoding: a version byte, the reference, the clock offset
+ * (absent from the first version), then one record per keyframe, base64'd. Encoded here rather than
+ * through {@code android.util.Base64} so the format can be exercised by a plain unit test, and
+ * {@code java.util.Base64} is API 26 against minSdk 21.
  */
 public final class GyroTrackFormat {
 
@@ -53,8 +54,11 @@ public final class GyroTrackFormat {
 
   /** One record: a uint16 gap from the previous keyframe, then w, x, y, z as int16. */
   private static final int RECORD_BYTES = 10;
-  private static final int HEADER_BYTES = 1 + 8; // version, then the reference quaternion
-  private static final byte VERSION = 1;
+  private static final int CLOCK_OFFSET_AT = 1 + 8; // past the version and the reference quaternion
+  private static final int HEADER_BYTES = CLOCK_OFFSET_AT + 4;
+  private static final byte VERSION = 2;
+  /** Tracks stored before the clock offset was measured: the same, without it. */
+  private static final byte VERSION_NO_OFFSET = 1;
   private static final int MAX_GAP_MS = 0xFFFF;
   private static final double SCALE = 32767;
 
@@ -77,16 +81,16 @@ public final class GyroTrackFormat {
    * Keyframes {@code samples} and encodes them, or returns null where there is nothing worth
    * storing — no gyro on the cube, or a window that has already fallen out of the sample buffer.
    *
-   * @param solveStartMs the moment offsets are measured from, the same origin
-   *     {@link SolveMovesFormat} gives the moves, so a keyframe and a turn can be read against each
-   *     other directly. Samples are filed under the host clock and moves under the cube's own,
-   *     fitted to it — the same near-identity the slice and pick-up reads already rely on.
    * @param reference the grip the solve's frames are measured from
    *     ({@link GyroReference#get()}), or null where the session never anchored one
+   * @param solveStartMs the moment offsets are measured from, on the moves' clock: the same origin
+   *     {@link SolveMovesFormat} gives the moves, so a keyframe and a turn can be read against each
+   *     other directly
+   * @param clockOffsetMs how far the samples' clock is ahead of the moves' ({@link GyroClock})
    */
   public static String format(List<OrientationHistory.Sample> samples, CubeOrientation reference,
-      long solveStartMs) {
-    List<Keyframe> keyframes = keyframes(samples, solveStartMs);
+      long solveStartMs, long clockOffsetMs) {
+    List<Keyframe> keyframes = keyframes(samples, solveStartMs + clockOffsetMs);
     if (keyframes.isEmpty()) {
       return null;
     }
@@ -94,6 +98,8 @@ public final class GyroTrackFormat {
     bytes[0] = VERSION;
     // An absent reference goes in as four zeros, which no unit quaternion can be.
     putQuaternion(bytes, 1, reference);
+    putUint16(bytes, CLOCK_OFFSET_AT, (int) (clockOffsetMs >> 16));
+    putUint16(bytes, CLOCK_OFFSET_AT + 2, (int) clockOffsetMs);
     int at = HEADER_BYTES;
     long previousMs = 0;
     for (Keyframe keyframe : keyframes) {
@@ -282,19 +288,26 @@ public final class GyroTrackFormat {
   /** Reads a stored track back, or null for anything it cannot read as one. */
   public static GyroTrack parse(String stored) {
     byte[] bytes = unbase64(stored);
-    if (bytes == null || bytes.length < HEADER_BYTES + RECORD_BYTES
-        || bytes[0] != VERSION
-        || (bytes.length - HEADER_BYTES) % RECORD_BYTES != 0) {
+    if (bytes == null || bytes.length == 0
+        || (bytes[0] != VERSION && bytes[0] != VERSION_NO_OFFSET)) {
+      return null;
+    }
+    boolean hasOffset = bytes[0] == VERSION;
+    int headerBytes = hasOffset ? HEADER_BYTES : CLOCK_OFFSET_AT;
+    if (bytes.length < headerBytes + RECORD_BYTES
+        || (bytes.length - headerBytes) % RECORD_BYTES != 0) {
       return null;
     }
     CubeOrientation reference = getQuaternion(bytes, 1);
+    long clockOffsetMs = hasOffset
+        ? getUint16(bytes, CLOCK_OFFSET_AT) << 16 | getUint16(bytes, CLOCK_OFFSET_AT + 2) : 0;
     List<Keyframe> keyframes = new ArrayList<Keyframe>();
     long offsetMs = 0;
-    for (int at = HEADER_BYTES; at < bytes.length; at += RECORD_BYTES) {
+    for (int at = headerBytes; at < bytes.length; at += RECORD_BYTES) {
       offsetMs += getUint16(bytes, at);
       keyframes.add(new Keyframe(offsetMs, getQuaternion(bytes, at + 2)));
     }
-    return new GyroTrack(reference, keyframes);
+    return new GyroTrack(reference, clockOffsetMs, keyframes);
   }
 
   /**
@@ -302,7 +315,7 @@ public final class GyroTrackFormat {
    * spans the window it was cut from and playback has a pose to start and end on.
    */
   private static List<Keyframe> keyframes(List<OrientationHistory.Sample> samples,
-      long solveStartMs) {
+      long originMs) {
     List<Keyframe> keyframes = new ArrayList<Keyframe>();
     if (samples == null || samples.isEmpty()) {
       return keyframes;
@@ -316,7 +329,7 @@ public final class GyroTrackFormat {
       moving = step >= STILL_DEGREES;
       if (kept == null || stopped || i == samples.size() - 1
           || reading.angleToDegrees(kept) >= KEYFRAME_DEGREES) {
-        add(keyframes, samples.get(i).getTimestampMs() - solveStartMs, reading);
+        add(keyframes, samples.get(i).getTimestampMs() - originMs, reading);
         kept = reading;
       }
     }
@@ -343,16 +356,26 @@ public final class GyroTrackFormat {
   public static final class GyroTrack {
 
     private final CubeOrientation reference;
+    private final long clockOffsetMs;
     private final List<Keyframe> keyframes;
 
-    private GyroTrack(CubeOrientation reference, List<Keyframe> keyframes) {
+    private GyroTrack(CubeOrientation reference, long clockOffsetMs, List<Keyframe> keyframes) {
       this.reference = reference;
+      this.clockOffsetMs = clockOffsetMs;
       this.keyframes = keyframes;
     }
 
     /** The grip the solve's frames are measured from, or null where none was anchored. */
     public CubeOrientation getReference() {
       return reference;
+    }
+
+    /**
+     * How far the cube's clock was behind the host's, already taken out of the keyframes. Nothing in
+     * the app reads it: it is there to judge a reported solve by. 0 where it was never measured.
+     */
+    public long getClockOffsetMs() {
+      return clockOffsetMs;
     }
 
     public List<Keyframe> getKeyframes() {
