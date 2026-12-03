@@ -443,6 +443,7 @@
   <string name="cross_yours_title">Votre croix · %1$d mouvements</string>
   <string name="cross_yours_extra">%1$d de plus que la plus courte</string>
   <string name="cross_shorter_open">Il y avait une croix plus courte</string>
+  <string name="cross_view_on_cube">Voir sur le cube</string>
   <string name="invalid_integer_value">Valeur invalide. Entrez un nombre entier.</string>
   <string name="invalid_value_for_field">Valeur invalide pour %1$s</string>
   <string name="please_set_a_value">Spécifiez une valeur</string>
@@ -1230,7 +1231,6 @@
   <string name="drill_cross_rep_moves">%d mouvements</string>
   <string name="drill_cross_verdict_optimal">Optimal</string>
   <string name="drill_cross_verdict_extra">%d en trop</string>
-  <string name="drill_cross_review_progress">Depuis votre résolution</string>
   <string name="drill_cross_review_yours">Votre croix dans cette résolution</string>
   <string name="drill_cross_badge_optimal">Croix optimale</string>
   <string name="drill_cross_rep_missed">Ce n\'était pas la croix</string>

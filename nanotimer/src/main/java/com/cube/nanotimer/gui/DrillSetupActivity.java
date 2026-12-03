@@ -660,10 +660,13 @@ public class DrillSetupActivity extends NanoTimerActivity
     Intent intent;
     if (chosenPractice() == PRACTICE_CROSS) {
       CrossFace crossFace = layerFace().opposite(); // the cross is built under the last layer
+      int repCount = REP_COUNTS[reps.getSelection()];
       intent = new Intent(this, CrossDrillActivity.class);
-      intent.putExtra(CrossDrillActivity.EXTRA_SPEC,
-          crossSpec(this, crossFace, REP_COUNTS[reps.getSelection()],
-              swPlanning.isChecked() ? planningSecondsValue * 1000L : 0).toJson());
+      intent.putExtra(CrossDrillActivity.EXTRA_SPEC, DrillSpec
+          .cross("local-cross-" + crossFace.name().toLowerCase(Locale.ROOT), crossFace.name(),
+              repCount, swPlanning.isChecked() ? planningSecondsValue * 1000L : 0,
+              getString(R.string.drill_cross_title))
+          .toJson());
     } else if (chosenPractice() == PRACTICE_F2L) {
       intent = new Intent(this, DrillActivity.class);
       intent.putExtra(DrillActivity.EXTRA_LAYER_FACE, layerFace().name());
@@ -689,30 +692,6 @@ public class DrillSetupActivity extends NanoTimerActivity
     }
     intent.putExtra(DrillScreenActivity.EXTRA_RECORDING, isRecording());
     startActivity(intent);
-  }
-
-  private static DrillSpec crossSpec(Context context, CrossFace crossFace, int reps,
-      long planningMs) {
-    return DrillSpec.cross("local-cross-" + crossFace.name().toLowerCase(Locale.ROOT),
-        crossFace.name(), reps, planningMs, context.getString(R.string.drill_cross_title));
-  }
-
-  /**
-   * A cross drill on {@code crossFace} as this screen last set one up, for a screen that opens one
-   * without coming through here.
-   */
-  public static Intent crossDrill(Context context, CrossFace crossFace) {
-    int repChoice = Options.INSTANCE.getDrillChoice(KEY_REPS, DEFAULT_REP_CHOICE);
-    int reps = REP_COUNTS[repChoice < REP_COUNTS.length ? repChoice : DEFAULT_REP_CHOICE];
-    long planningMs = Options.INSTANCE.getDrillChoice(KEY_PLANNING_ON, 0) == 1
-        ? Options.INSTANCE.getDrillChoice(KEY_PLANNING_SECONDS, DEFAULT_PLANNING_SECONDS) * 1000L
-        : 0;
-    Intent intent = new Intent(context, CrossDrillActivity.class);
-    intent.putExtra(CrossDrillActivity.EXTRA_SPEC,
-        crossSpec(context, crossFace, reps, planningMs).toJson());
-    intent.putExtra(DrillScreenActivity.EXTRA_RECORDING,
-        Options.INSTANCE.getDrillChoice(KEY_RECORDING, 1) == 1);
-    return intent;
   }
 
   private List<String> pickedPairs() {

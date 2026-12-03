@@ -247,6 +247,7 @@
 
     <!-- Which rep this is and whether it counts, on its own line above the strip and the button. -->
     <LinearLayout
+       android:id="@+id/llDrillCrossProgress"
        android:layout_width="match_parent"
        android:layout_height="wrap_content"
        android:layout_marginTop="12dp"

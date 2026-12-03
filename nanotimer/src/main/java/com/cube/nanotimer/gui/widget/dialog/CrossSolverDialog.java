@@ -34,8 +34,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Shows the optimal CFOP cross solution(s) for the current 3x3 scramble, and opens them in the cross
- * drill to be walked on the cube. Opened from a solve's cross, it sets that cross above them. The
+ * Shows the optimal CFOP cross solution(s) for the current 3x3 scramble, and shows them on a cube to
+ * be stepped through. Opened from a solve's cross, it sets that cross above them. The
  * BFS lookup is sub-millisecond but the per-face tables are built lazily on a worker thread, so
  * solving runs off the UI thread.
  */
@@ -134,7 +134,7 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
         .setTitle(R.string.cross_solver)
         .setView(view)
         .setPositiveButton(R.string.close, null)
-        .setNeutralButton(R.string.drill_cross_title, new DialogInterface.OnClickListener() {
+        .setNeutralButton(R.string.cross_view_on_cube, new DialogInterface.OnClickListener() {
           @Override
           public void onClick(DialogInterface d, int which) {
             openDrill();
@@ -210,7 +210,7 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
     }).start();
   }
 
-  /** The shown face's ways, walkable in the cross drill, with the solve's turns on its own face. */
+  /** The shown face's ways, stepped through on a cube, with the solve's turns on its own face. */
   private void openDrill() {
     List<String> turns = shownFace == solveFace ? solveTurns : null;
     startActivity(CrossDrillActivity.review(getActivity(), shownFace, scramble, turns));

@@ -458,6 +458,7 @@
   <string name="cross_yours_title">Your cross · %1$d moves</string>
   <string name="cross_yours_extra">%1$d more than the shortest</string>
   <string name="cross_shorter_open">A shorter cross was there</string>
+  <string name="cross_view_on_cube">View on the cube</string>
   <string name="invalid_integer_value">Invalid value. Please enter an integer number.</string>
   <string name="invalid_value_for_field">Invalid value for %1$s</string>
   <string name="please_set_a_value">Please specify a value</string>
@@ -1279,7 +1280,6 @@
   <string name="drill_cross_rep_moves">%d moves</string>
   <string name="drill_cross_verdict_optimal">Optimal</string>
   <string name="drill_cross_verdict_extra">%d extra</string>
-  <string name="drill_cross_review_progress">From your solve</string>
   <string name="drill_cross_review_yours">Your cross in that solve</string>
   <string name="drill_cross_badge_optimal">Optimal cross</string>
   <string name="drill_cross_rep_missed">That was not the cross</string>

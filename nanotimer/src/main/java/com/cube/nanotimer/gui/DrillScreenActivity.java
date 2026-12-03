@@ -282,8 +282,6 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
     }
     if (!SmartCubeManager.INSTANCE.isConnected()) {
       if (opensWithoutCube()) {
-        // Counted as away from the start, so the cube arriving reaches onCubeBack.
-        cubeAway = true;
         hideUnavailable();
         if (createCube()) {
           started = true;
@@ -367,10 +365,7 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
     return true;
   }
 
-  /**
-   * Whether the screen opens on something to look at before its first rep, which needs no cube: the
-   * drill itself still waits for one, as it does for a cube that went away.
-   */
+  /** Whether the screen is only something to look at, which needs no cube to open. */
   protected boolean opensWithoutCube() {
     return false;
   }
@@ -482,7 +477,7 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
     return super.onCreateOptionsMenu(menu);
   }
 
-  protected void openSmartCubeConnect() {
+  private void openSmartCubeConnect() {
     DialogUtils.showFragment(this, new SmartCubeConnectDialog());
   }
 
