@@ -364,7 +364,7 @@
   <string name="breakdown_total">Total</string>
   <string name="breakdown_moves">Mvts</string>
   <string name="solve_replay">Rejouer</string>
-  <string name="solve_replay_unavailable">Aucun mouvement enregistré pour ce résolu.</string>
+  <string name="solve_replay_unavailable">Aucun mouvement enregistré pour cette résolution.</string>
   <string name="replay_play">Lecture</string>
   <string name="replay_pause">Pause</string>
   <string name="replay_speed">%1$sx</string>
@@ -485,7 +485,22 @@
 
   <string name="release_notes_features_html">
     <![CDATA[
-    <u><b>v2.2.0 <i>(Nouvelle version)</i></b></u><br/>
+    <u><b>v2.2.1 <i>(Nouvelle version)</i></b></u><br/>
+    <b>Smart cubes</b>
+    <ul>
+      <li>Le replay 3D affiche maintenant les mouvements sous le cube, qui s\'allument à mesure qu\'ils sont joués</li>
+      <li>Les mouvements des smart cubes sont lus plus précisément</li>
+      <li>Un mouvement coupé par un changement de prise compte maintenant pour un seul, donc le nombre de mouvements et le TPS peuvent baisser un peu</li>
+      <li>Un CMLL fait avec deux algorithmes compte maintenant comme un 2-look</li>
+      <li>Une résolution arrêtée pendant l\'OLL ou la PLL indique maintenant son cas</li>
+      <li>Coach : nouveau drill « première paire de F2L »</li>
+      <li>Petites corrections dans les fiches des cas</li>
+    </ul>
+    <b>Autres changements</b>
+    <ul>
+      <li>Petites corrections dans l\'historique et les sessions</li>
+    </ul>
+    <u><b>v2.2.0</b></u><br/>
     <b>Smart cubes</b>
     <ul>
       <li>Cubench se connecte maintenant aux smart cubes Bluetooth GAN, MoYu et QiYi</li>

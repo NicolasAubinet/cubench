@@ -504,7 +504,22 @@
 
   <string name="release_notes_features_html">
     <![CDATA[
-    <u><b>v2.2.0 <i>(New version)</i></b></u><br/>
+    <u><b>v2.2.1 <i>(New version)</i></b></u><br/>
+    <b>Smart cubes</b>
+    <ul>
+      <li>The 3D replay now shows the moves under the cube, lit as they are played</li>
+      <li>Smart cube moves are read more accurately</li>
+      <li>A turn split by a regrip now counts as one move, so move counts and TPS can read slightly lower</li>
+      <li>A CMLL done with two algorithms now counts as a 2-look</li>
+      <li>A solve stopped during OLL or PLL now names its case</li>
+      <li>Coach: new \"first F2L pair\" drill</li>
+      <li>Small fixes in the case screens</li>
+    </ul>
+    <b>Other changes</b>
+    <ul>
+      <li>Small fixes in the history and sessions</li>
+    </ul>
+    <u><b>v2.2.0</b></u><br/>
     <b>Smart cubes</b>
     <ul>
       <li>Cubench now connects to GAN, MoYu and QiYi Bluetooth smart cubes</li>
