@@ -693,8 +693,8 @@ public final class LastLayerCaseAlgorithms {
 
   /**
    * An execution written as the spelling of the algorithm it turned, where that spelling needs
-   * fewer rotations than the recording: the turn of the cube before it and the alignment on either
-   * side kept. Null where the recording already reads as well, and for a mirror, a fumble or
+   * fewer rotations inside the algorithm than the recording (then fewer in all): the turn of the
+   * cube before it and the alignment on either side kept, an overshot one as recorded. Null where the recording already reads as well, and for a mirror, a fumble or
    * anything else that is not exactly one of the case's algorithms.
    *
    * <p>For the solve breakdown. A recorded execution names each move in the frame the gyro read for
@@ -741,22 +741,64 @@ public final class LastLayerCaseAlgorithms {
       spelling = usual;
     }
     String best = null;
-    int fewest = rotationsIn(moves);
-    for (String before : ALIGNMENTS) {
-      for (String after : ALIGNMENTS) {
+    int fewest = flicker(moves);
+    for (String before : alignments(moves, true)) {
+      for (String after : alignments(moves, false)) {
         String spelled = join(before, join(spelling, after));
         String standing = stood.get(AlgorithmForm.of(spelled));
         if (standing == null) {
           continue;
         }
         String written = shortRotations(closed(join(inverse(standing), spelled), ends));
-        if (rotationsIn(written) < fewest) {
+        if (flicker(written) < fewest) {
           best = written;
-          fewest = rotationsIn(written);
+          fewest = flicker(written);
         }
       }
     }
     return best;
+  }
+
+  /** The recording's own run of U turns at that end (an overshot AUF too), then the four. */
+  private static List<String> alignments(String moves, boolean leading) {
+    List<String> tokens = Arrays.asList(moves.trim().split("\\s+"));
+    int from = leading ? 0 : tokens.size();
+    int to = from;
+    if (leading) {
+      while (to < tokens.size() && tokens.get(to).charAt(0) == 'U') {
+        to++;
+      }
+    } else {
+      while (from > 0 && tokens.get(from - 1).charAt(0) == 'U') {
+        from--;
+      }
+    }
+    List<String> alignments = new ArrayList<String>();
+    alignments.add(String.join(" ", tokens.subList(from, to))); // first, so it wins a tie
+    for (String alignment : ALIGNMENTS) {
+      if (!alignments.contains(alignment)) {
+        alignments.add(alignment);
+      }
+    }
+    return alignments;
+  }
+
+  /** Rotations between the first and last turn off the layer weigh most; the grip and close after. */
+  private static int flicker(String moves) {
+    String[] tokens = moves.trim().split("\\s+");
+    int first = -1;
+    int last = -1;
+    for (int i = 0; i < tokens.length; i++) {
+      if (!isRotation(tokens[i]) && tokens[i].charAt(0) != 'U') {
+        first = first < 0 ? i : first;
+        last = i;
+      }
+    }
+    int inside = 0;
+    for (int i = first + 1; i < last; i++) {
+      inside += isRotation(tokens[i]) ? 1 : 0;
+    }
+    return inside * 100 + rotationsIn(moves);
   }
 
   private static int rotationsIn(String moves) {

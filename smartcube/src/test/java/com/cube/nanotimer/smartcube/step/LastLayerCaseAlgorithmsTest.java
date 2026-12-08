@@ -718,6 +718,23 @@ public class LastLayerCaseAlgorithmsTest {
     assertNull(LastLayerCaseAlgorithms.asListedExecution("oll_44", "y F U R U' R' F'"));
   }
 
+  /** Ja 6865: fake wides and a y pair inside; the clean one needs a grip and a close instead. */
+  @Test
+  public void rotationsInsideTheAlgorithmWeighMoreThanAGrip() {
+    String recorded = "U f' B' R y R F' R y' U2 b' U b U2";
+    String spelled = LastLayerCaseAlgorithms.asListedExecution("pll_ja", recorded);
+    assertEquals("y U x R2 F R F' R U2 r' U r U2 y'", spelled);
+    assertEquals(AlgorithmForm.of(recorded), AlgorithmForm.of(spelled));
+  }
+
+  /** Ja 6836 ends on an overshot AUF, kept as turned so the row counts the same moves. */
+  @Test
+  public void anOvershotAlignmentStaysAsRecorded() {
+    String recorded = "y R' x R' y L F L' y' R U2 x' L' U L x U2 x' U U2";
+    String spelled = LastLayerCaseAlgorithms.asListedExecution("pll_ja", recorded);
+    assertEquals("z' y R2 F R F' R U2 r' U r U2 x' U U2", spelled);
+  }
+
   @Test
   public void endsInTheFrameTheRecordedMovesEndedIn() {
     String recorded = NOV_20 + " y";
