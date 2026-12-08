@@ -119,14 +119,8 @@ public final class AlgorithmForm {
 
   private static final String[] SLICES = {"M", "M'", "M2", "E", "E'", "E2", "S", "S'", "S2"};
 
-  /**
-   * A recorded execution's turns lettered from one frame, the one {@code standing} leaves the cube
-   * in, one token per turn: rotations dropped, a wide written as the outer face it turns, a slice kept
-   * as a slice (or as its two faces, without {@code keepSlices}). For an execution the gyro frame
-   * flickered through, whose rotations turned nothing.
-   *
-   * @throws IllegalArgumentException if a token is not a turn
-   */
+  /** A recording lettered from the frame {@code standing} leaves, one token per turn: rotations
+   * dropped, wides as faces, slices kept unless {@code !keepSlices}. */
   static List<String> inOneFrame(String moves, String standing, boolean keepSlices) {
     char[] recorded = FACES.clone();
     char[] shown = frameAfter(standing);

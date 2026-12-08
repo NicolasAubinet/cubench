@@ -588,11 +588,7 @@ public final class LastLayerCaseAlgorithms {
     }
   }
 
-  /**
-   * Of the standings whose one-frame writing solves the case, the one with most turns on R, L and
-   * U, then keeping most of the recording's letters: a flicker can outlast the real grip, so letters
-   * alone put a Ja on F and B.
-   */
+  /** Of the standings that solve the case, most turns on R, L and U, then most letters kept. */
   private static String standingFor(String caseCode, String moves, boolean keepSlices) {
     List<String> recorded = new ArrayList<String>();
     for (String token : moves.trim().split("\\s+")) {
@@ -630,7 +626,8 @@ public final class LastLayerCaseAlgorithms {
     String[] tokens = AlgorithmForm.withoutOpeningGrip(moves).split("\\s+");
     for (int i = 0; i < tokens.length; i++) {
       char letter = tokens[i].isEmpty() ? ' ' : tokens[i].charAt(0);
-      if (isRotation(tokens[i]) && i < tokens.length - 1 || "rludfb".indexOf(letter) >= 0) {
+      boolean wide = "rludfb".indexOf(letter) >= 0 || tokens[i].indexOf('w') > 0;
+      if (isRotation(tokens[i]) && i < tokens.length - 1 || wide) {
         return true;
       }
     }
