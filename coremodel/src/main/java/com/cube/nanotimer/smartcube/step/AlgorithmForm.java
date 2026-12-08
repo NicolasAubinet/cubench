@@ -2,6 +2,7 @@ package com.cube.nanotimer.smartcube.step;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -114,6 +115,82 @@ public final class AlgorithmForm {
       }
     }
     return folded(held);
+  }
+
+  private static final String[] SLICES = {"M", "M'", "M2", "E", "E'", "E2", "S", "S'", "S2"};
+
+  /**
+   * A recorded execution's turns lettered from one frame, the one {@code standing} leaves the cube
+   * in, one token per turn: rotations dropped, a wide written as the outer face it turns, a slice kept
+   * as a slice (or as its two faces, without {@code keepSlices}). For an execution the gyro frame
+   * flickered through, whose rotations turned nothing.
+   *
+   * @throws IllegalArgumentException if a token is not a turn
+   */
+  static List<String> inOneFrame(String moves, String standing, boolean keepSlices) {
+    char[] recorded = FACES.clone();
+    char[] shown = frameAfter(standing);
+    List<String> out = new ArrayList<String>();
+    for (String token : moves.trim().split("\\s+")) {
+      if (token.isEmpty()) {
+        continue;
+      }
+      List<String> turns = new ArrayList<String>(2);
+      char[] next = read(token, recorded, turns);
+      if (turns.size() == 1) {
+        out.add(lettered(shown, turns.get(0)));
+      } else if (turns.size() == 2 && keepSlices) {
+        shown = slice(shown, turns, out);
+      } else {
+        for (String turn : turns) {
+          out.add(lettered(shown, turn));
+        }
+      }
+      recorded = next;
+    }
+    return out;
+  }
+
+  /** Adds the slice that turns {@code turns} from {@code shown}, and returns the frame it leaves. */
+  private static char[] slice(char[] shown, List<String> turns, List<String> out) {
+    List<String> wanted = new ArrayList<String>(turns);
+    Collections.sort(wanted);
+    for (String slice : SLICES) {
+      List<String> made = new ArrayList<String>(2);
+      char[] after = read(slice, shown, made);
+      Collections.sort(made);
+      if (made.equals(wanted)) {
+        out.add(slice);
+        return after;
+      }
+    }
+    throw new IllegalArgumentException("Not a slice: " + turns);
+  }
+
+  private static String lettered(char[] named, String turn) {
+    for (int i = 0; i < named.length; i++) {
+      if (named[i] == turn.charAt(0)) {
+        return FACES[i] + turn.substring(1);
+      }
+    }
+    throw new IllegalArgumentException("Not a face: " + turn);
+  }
+
+  /** Neighbouring tokens of one letter added up, the ones adding up to nothing dropped. */
+  static List<String> sameLettersJoined(List<String> tokens) {
+    List<String> joined = new ArrayList<String>();
+    for (String token : tokens) {
+      int last = joined.size() - 1;
+      if (last >= 0 && joined.get(last).charAt(0) == token.charAt(0)) {
+        int quarters = quartersOf(joined.remove(last)) + quartersOf(token);
+        if ((quarters % 4 + 4) % 4 != 0) {
+          joined.add(write(token.charAt(0), quarters));
+        }
+      } else {
+        joined.add(token);
+      }
+    }
+    return joined;
   }
 
   /** The frame each token leaves behind, read as a spelling would be: {@code frames.get(0)} is none. */
