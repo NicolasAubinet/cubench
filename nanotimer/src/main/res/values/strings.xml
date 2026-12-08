@@ -1870,6 +1870,11 @@
   <string name="coach_fb_stars_held">Rating unlocks your next weekly plan.</string>
   <string name="coach_fb_stars_free">Your answers help me make the coach better.</string>
   <string name="coach_fb_anything_else">Anything else? (optional)</string>
+  <string name="coach_fb_five_hint">What would make it a 5? (optional)</string>
+  <string name="coach_fb_five_title">What would make it a 5?</string>
+  <string name="coach_fb_five_body">I read every comment, and they\'re what I use to make the coach better. Even one line helps.</string>
+  <string name="coach_fb_five_field">What\'s missing?</string>
+  <string name="coach_fb_no_thanks">No thanks</string>
   <string name="coach_fb_send">Send</string>
   <string name="coach_fb_send_failed">I couldn\'t send it. Try again in a moment.</string>
   <string name="coach_fb_answer_one">Please answer \"%1$s\"</string>

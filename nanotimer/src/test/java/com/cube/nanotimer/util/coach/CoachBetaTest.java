@@ -200,6 +200,25 @@ public class CoachBetaTest {
     Assert.assertNotEquals(sent, feedback.answers(plan()));
   }
 
+  /** Words in any box count, blanks and picks don't: that's what holds back the "make it a 5" ask. */
+  @Test
+  public void wordsAnywhereCountAsWords() {
+    CoachPlanFeedback feedback = new CoachPlanFeedback();
+    feedback.rate(4, NOW);
+    feedback.answer(0, CoachPlanFeedback.Answer.YES);
+    feedback.setLastWeek(CoachPlanFeedback.LastWeek.MOSTLY);
+    feedback.setText("   ");
+    Assert.assertFalse(feedback.hasWords());
+
+    feedback.setFocusText(0, "spot on");
+    Assert.assertTrue(feedback.hasWords());
+
+    CoachPlanFeedback lastWeek = new CoachPlanFeedback();
+    lastWeek.setLastWeek(CoachPlanFeedback.LastWeek.A_BIT);
+    lastWeek.setLastWeekText("exams");
+    Assert.assertTrue(lastWeek.hasWords());
+  }
+
   @Test
   public void aYesDropsTheReasonsButKeepsTheWords() {
     CoachPlanFeedback feedback = new CoachPlanFeedback();

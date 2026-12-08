@@ -139,6 +139,19 @@ public final class CoachPlanFeedback {
     lastWeekText = clean(text);
   }
 
+  /** Whether the solver wrote anything anywhere: the plan's note, a focus's, or last week's. */
+  public boolean hasWords() {
+    if (text != null || lastWeekText != null) {
+      return true;
+    }
+    for (FocusAnswer focus : focuses.values()) {
+      if (focus.text != null) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /** Picks the one thing off with a focus, in place of any picked before. */
   public void pickReason(int focusIndex, Reason reason) {
     FocusAnswer focus = focus(focusIndex);

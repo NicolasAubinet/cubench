@@ -1813,6 +1813,11 @@
   <string name="coach_fb_stars_held">Noter débloque votre plan de la semaine suivante.</string>
   <string name="coach_fb_stars_free">Vos réponses m\'aident à améliorer le coach.</string>
   <string name="coach_fb_anything_else">Autre chose ? (facultatif)</string>
+  <string name="coach_fb_five_hint">Qu\'est-ce qui en ferait un 5 ? (facultatif)</string>
+  <string name="coach_fb_five_title">Qu\'est-ce qui en ferait un 5 ?</string>
+  <string name="coach_fb_five_body">Je lis chaque commentaire, c\'est avec eux que j\'améliore le coach. Même une ligne m\'aide.</string>
+  <string name="coach_fb_five_field">Qu\'est-ce qui manque ?</string>
+  <string name="coach_fb_no_thanks">Non merci</string>
   <string name="coach_fb_send">Envoyer</string>
   <string name="coach_fb_send_failed">Je n\'ai pas pu l\'envoyer. Réessayez dans un instant.</string>
   <string name="coach_fb_answer_one">Merci de répondre à « %1$s »</string>

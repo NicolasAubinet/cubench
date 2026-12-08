@@ -1812,6 +1812,11 @@
   <string name="coach_fb_stars_held">Valorarlo desbloquea tu siguiente plan semanal.</string>
   <string name="coach_fb_stars_free">Tus respuestas me ayudan a mejorar el coach.</string>
   <string name="coach_fb_anything_else">¿Algo más? (opcional)</string>
+  <string name="coach_fb_five_hint">¿Qué lo haría un 5? (opcional)</string>
+  <string name="coach_fb_five_title">¿Qué lo haría un 5?</string>
+  <string name="coach_fb_five_body">Leo cada comentario, y son lo que uso para mejorar el coach. Incluso una línea ayuda.</string>
+  <string name="coach_fb_five_field">¿Qué le falta?</string>
+  <string name="coach_fb_no_thanks">No, gracias</string>
   <string name="coach_fb_send">Enviar</string>
   <string name="coach_fb_send_failed">No pude enviarlo. Inténtalo de nuevo en un momento.</string>
   <string name="coach_fb_answer_one">Por favor, responde a \"%1$s\"</string>
