@@ -889,7 +889,8 @@ public final class LastLayerCaseAlgorithms {
    *
    * <p>An OLL is solved when the layer is one colour and a PLL when the cube is: that is all each
    * claims to do, and holding an OLL algorithm to a solved cube would reject every correct one but
-   * the particular one the case was scrambled with.
+   * the particular one the case was scrambled with. Either has to leave the first two layers solved,
+   * and a PLL the layer oriented.
    */
   public static boolean solves(String caseCode, String algorithm) {
     if (caseCode == null || algorithm == null || algorithm.trim().isEmpty()) {
@@ -900,7 +901,12 @@ public final class LastLayerCaseAlgorithms {
     }
     try {
       String state = Notation.caseState(algorithm);
-      String name = caseCode.startsWith("oll_") ? LastLayerCases.orientation(state, Cubies.D)
+      boolean oll = caseCode.startsWith("oll_");
+      // The keys read only the layer: F2L kept, and a PLL's orientation, are checked here.
+      if (!AlgorithmTrack.resting(state, Cubies.D, !oll)) {
+        return false;
+      }
+      String name = oll ? LastLayerCases.orientation(state, Cubies.D)
           : LastLayerCases.permutation(state, Cubies.D);
       return name != null && caseCode.endsWith("_" + name);
     } catch (RuntimeException e) {

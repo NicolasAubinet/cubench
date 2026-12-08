@@ -104,6 +104,10 @@ public class LastLayerCaseAlgorithmsTest {
     // An OLL is done when the layer is oriented, so another correct algorithm still passes.
     assertTrue(LastLayerCaseAlgorithms.solves("oll_27", "y' R' U2 R U R' U R"));
     assertFalse(LastLayerCaseAlgorithms.solves("oll_27", "R U R' U R U2 R"));
+    // An OLL moving pieces the way Ab does is not an Ab: a PLL must leave the layer oriented.
+    assertFalse(LastLayerCaseAlgorithms.solves("pll_ab", "r U R' U' r' F R F'"));
+    // Swapping two F2L edges breaks what an algorithm must keep, whatever the layer shows.
+    assertFalse(LastLayerCaseAlgorithms.solves("pll_skip", "M2 U2 M2 U2"));
     assertFalse(LastLayerCaseAlgorithms.solves("oll_27", "R U R' banana"));
     assertFalse(LastLayerCaseAlgorithms.solves("oll_27", ""));
     assertFalse(LastLayerCaseAlgorithms.solves("oll_27", null));
