@@ -735,6 +735,15 @@ public class LastLayerCaseAlgorithmsTest {
     assertEquals("z' y R2 F R F' R U2 r' U r U2 x' U U2", spelled);
   }
 
+  /** V 6864: the AUF is written before the grip it sat inside, y leaving U where it was. */
+  @Test
+  public void anAlignmentBetweenTwoSpinsComesFirst() {
+    String recorded = "U2 R U' R U R' D R y' D' B U' D B2 U B2 D' B2 U'";
+    String spelled = LastLayerCaseAlgorithms.asListedExecution("pll_v", recorded);
+    assertEquals("U2 R U' R U R' D R D' R U' D R2 U R2 D' R2 U' y'", spelled);
+    assertEquals(AlgorithmForm.of(recorded), AlgorithmForm.of(spelled));
+  }
+
   @Test
   public void endsInTheFrameTheRecordedMovesEndedIn() {
     String recorded = NOV_20 + " y";

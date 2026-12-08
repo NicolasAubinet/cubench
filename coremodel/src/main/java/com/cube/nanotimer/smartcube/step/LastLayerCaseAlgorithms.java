@@ -749,7 +749,8 @@ public final class LastLayerCaseAlgorithms {
         if (standing == null) {
           continue;
         }
-        String written = shortRotations(closed(join(inverse(standing), spelled), ends));
+        String written = shortRotations(alignedFirst(
+            shortRotations(closed(join(inverse(standing), spelled), ends))));
         if (flicker(written) < fewest) {
           best = written;
           fewest = flicker(written);
@@ -757,6 +758,30 @@ public final class LastLayerCaseAlgorithms {
       }
     }
     return best;
+  }
+
+  /** {@code y' U2 y R} as {@code U2 R}: a U turn between two y runs goes before them, y keeping U. */
+  private static String alignedFirst(String moves) {
+    List<String> tokens = new ArrayList<String>(Arrays.asList(moves.trim().split("\\s+")));
+    int i = 0;
+    while (i < tokens.size() && !tokens.get(i).startsWith("U")) {
+      i++;
+    }
+    int from = i;
+    while (from > 0 && tokens.get(from - 1).startsWith("y")) {
+      from--;
+    }
+    int to = i;
+    while (to < tokens.size() && tokens.get(to).startsWith("U")) {
+      to++;
+    }
+    if (from == i || to >= tokens.size() || !tokens.get(to).startsWith("y")) {
+      return moves;
+    }
+    List<String> turns = new ArrayList<String>(tokens.subList(i, to));
+    tokens.subList(i, to).clear();
+    tokens.addAll(from, turns);
+    return String.join(" ", tokens);
   }
 
   /** The recording's own run of U turns at that end (an overshot AUF too), then the four. */
