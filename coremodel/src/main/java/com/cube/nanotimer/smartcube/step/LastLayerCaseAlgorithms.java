@@ -505,9 +505,11 @@ public final class LastLayerCaseAlgorithms {
     if (moves == null) {
       return null;
     }
-    String oneFrame = asOneFrame(caseCode, moves, true);
-    if (oneFrame == null) {
-      oneFrame = asOneFrame(caseCode, moves, false);
+    String sliced = asOneFrame(caseCode, moves, true);
+    String oneFrame = asOneFrame(caseCode, moves, false);
+    // a slice earns its place by standing for two faces, not by rewriting a fumble around it
+    if (sliced != null && (oneFrame == null || turnsIn(sliced) <= turnsIn(oneFrame))) {
+      oneFrame = sliced;
     }
     if (oneFrame != null) {
       return oneFrame;
@@ -560,7 +562,9 @@ public final class LastLayerCaseAlgorithms {
       if (!AlgorithmForm.of(spelled).equals(AlgorithmForm.of(moves))) {
         return null;
       }
-      return shortRotations(closed(spelled, AlgorithmForm.frameAfter(moves)));
+      String written = shortRotations(closed(spelled, AlgorithmForm.frameAfter(moves)));
+      // like asListedExecution: only a recording the frame flickered through, never more rotations
+      return flickered(moves) && rotationsIn(written) <= rotationsIn(moves) ? written : null;
     } catch (RuntimeException e) {
       return null;
     }
@@ -619,6 +623,22 @@ public final class LastLayerCaseAlgorithms {
       }
     }
     return best;
+  }
+
+  /** Whether a rotation or a wide sits between the first turn and the last. */
+  private static boolean flickered(String moves) {
+    String[] tokens = AlgorithmForm.withoutOpeningGrip(moves).split("\\s+");
+    for (int i = 0; i < tokens.length; i++) {
+      char letter = tokens[i].isEmpty() ? ' ' : tokens[i].charAt(0);
+      if (isRotation(tokens[i]) && i < tokens.length - 1 || "rludfb".indexOf(letter) >= 0) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static int turnsIn(String moves) {
+    return moves.trim().split("\\s+").length - rotationsIn(moves);
   }
 
   /** Whether two turns are of opposite faces: a slice the gyro did not mark, or two faces turned apart. */

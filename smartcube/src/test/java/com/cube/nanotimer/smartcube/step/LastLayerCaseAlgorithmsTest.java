@@ -631,6 +631,8 @@ public class LastLayerCaseAlgorithmsTest {
     assertEquals("R2 U' R2 S R2 S' U R2 U", written);
     assertEquals(AlgorithmForm.of(UA_COMM_U), AlgorithmForm.of(written));
     assertArrayEquals(AlgorithmForm.frameAfter(UA_COMM_U), AlgorithmForm.frameAfter(written));
+    // Solve 6790: no flicker inside, so no rotations are added around it.
+    assertNull(LastLayerCaseAlgorithms.inOneFrame("oll_25", "L' U' R' U L U' R U"));
     // A listed algorithm is asListedExecution's to spell.
     assertNull(LastLayerCaseAlgorithms.inOneFrame("pll_t", NOV_20));
   }
