@@ -1,6 +1,8 @@
 package com.cube.nanotimer.gui.widget;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
@@ -13,7 +15,9 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
+import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -39,8 +43,10 @@ import com.cube.nanotimer.vo.SolveType;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * What the solver is asked about the plan on screen, drawn over {@link CoachPlanView}'s cards: an
@@ -76,6 +82,8 @@ public class CoachPlanFeedbackView {
   /** The focus outlined in amber after a tap on Send that it was missing for. */
   private int flagged = -1;
   private boolean sending;
+  /** The plans the "what would make it a 5?" popup was shown for, so it never asks twice. */
+  private final Set<String> askedForFive = new HashSet<String>();
   /** Each focus's reasons folded or not, by index; unset is folded once anything is picked. */
   private final Map<Integer, Boolean> folded = new HashMap<Integer, Boolean>();
 
@@ -371,6 +379,8 @@ public class CoachPlanFeedbackView {
     if (!open) {
       return;
     }
+    text.setHint(feedback.isRated() && feedback.getStars() < STAR_COUNT
+        ? R.string.coach_fb_five_hint : R.string.coach_fb_anything_else);
     bindText(text, feedback.getText(), new Typed() {
       @Override
       public void typed(String value) {
@@ -483,6 +493,63 @@ public class CoachPlanFeedbackView {
       show(stored, areas, hero);
       return;
     }
+    if (!beta.isRated(planId) && feedback.getStars() < STAR_COUNT && !feedback.hasWords()
+        && askedForFive.add(planId)) {
+      askForFive();
+      return;
+    }
+    deliver();
+  }
+
+  /** Under 5 stars with nothing written: one popup asking what's missing; No thanks sends as is. */
+  private void askForFive() {
+    View body = inflater.inflate(R.layout.coach_fb_five_dialog, null);
+    final EditText field = body.findViewById(R.id.etFbFiveText);
+    final AlertDialog dialog = new AlertDialog.Builder(activity, R.style.NanoTimerDialogTheme)
+        .setTitle(R.string.coach_fb_five_title)
+        .setView(body)
+        .setPositiveButton(R.string.coach_fb_send, null)
+        .setNegativeButton(R.string.coach_fb_no_thanks, null)
+        .create();
+    dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+    dialog.show();
+    final Button send = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
+    send.setEnabled(false);
+    field.addTextChangedListener(new TextWatcher() {
+      @Override
+      public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+      }
+
+      @Override
+      public void onTextChanged(CharSequence s, int start, int before, int count) {
+      }
+
+      @Override
+      public void afterTextChanged(Editable s) {
+        send.setEnabled(!s.toString().trim().isEmpty());
+      }
+    });
+    send.setOnClickListener(new View.OnClickListener() {
+      @Override
+      public void onClick(View v) {
+        feedback.setText(field.getText().toString());
+        save();
+        dialog.dismiss();
+        deliver();
+      }
+    });
+    dialog.getButton(DialogInterface.BUTTON_NEGATIVE).setOnClickListener(
+        new View.OnClickListener() {
+          @Override
+          public void onClick(View v) {
+            dialog.dismiss();
+            deliver();
+          }
+        });
+    field.requestFocus();
+  }
+
+  private void deliver() {
     final CoachClient client = CoachClient.configured(activity);
     if (client == null) {
       return;
