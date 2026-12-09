@@ -47,12 +47,13 @@ public final class UsageWorker extends Worker {
     // Taken once, before anything slow: a switch-off meanwhile clears it, and must not mint a new one
     String sharingId = Options.INSTANCE.getUsageSharingId();
     try {
-      Map<String, String> changed = AlgorithmVotes.changedSince(
-          AlgorithmVotes.readFrom(recentSolves()), Options.INSTANCE.getUsageReported());
+      AlgorithmVotes.Votes votes = AlgorithmVotes.read(recentSolves());
+      Map<String, String> changed = AlgorithmVotes.changedSince(votes.getMoves(),
+          Options.INSTANCE.getUsageReported());
       if (changed.isEmpty() || !stillSharing(sharingId)) {
         return Result.success();
       }
-      UsageReport report = UsageReport.of(changed);
+      UsageReport report = UsageReport.of(changed, votes.getClean());
       UsageReport.Answer answer;
       try {
         answer = client.send(report, sharingId);

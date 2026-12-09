@@ -10,7 +10,9 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 
 /**
  * The algorithm a solver uses for each case, as one vote per case for the shared usage counts.
@@ -40,6 +42,15 @@ public final class AlgorithmVotes {
    *     to its algorithm), sorted by case code
    */
   public static Map<String, String> readFrom(List<SolveTime> solves) {
+    return read(solves).getMoves();
+  }
+
+  /**
+   * As {@link #readFrom}, with which votes were turned in one grip
+   * ({@link CaseAlgorithms#turnedInOneGrip}), so the service can prefer a spelling solvers turned
+   * over one the sheet rewrote out of flicker.
+   */
+  public static Votes read(List<SolveTime> solves) {
     final Map<String, List<String>> answers = new LinkedHashMap<String, List<String>>();
     for (SolveTime solve : solves) {
       CaseExecutions.readSteps(replay(solve), new CaseExecutions.StepReader() {
@@ -50,14 +61,39 @@ public final class AlgorithmVotes {
       });
     }
     Map<String, String> votes = new TreeMap<String, String>();
+    Set<String> clean = new TreeSet<String>();
     for (Map.Entry<String, List<String>> answer : answers.entrySet()) {
       String caseCode = answer.getKey();
       CaseExecutions.Shown usual = CaseExecutions.recentOf(caseCode, answer.getValue()).getUsual();
       if (usual != null && usual.getTimes() >= MIN_TIMES) {
         votes.put(caseCode, usual.getMoves());
+        if (CaseAlgorithms.turnedInOneGrip(usual.getExecuted())) {
+          clean.add(caseCode);
+        }
       }
     }
-    return votes;
+    return new Votes(Collections.unmodifiableMap(votes), Collections.unmodifiableSet(clean));
+  }
+
+  /** Each case's vote, and the cases whose vote was turned in one grip. */
+  public static final class Votes {
+
+    private final Map<String, String> moves;
+    private final Set<String> clean;
+
+    Votes(Map<String, String> moves, Set<String> clean) {
+      this.moves = moves;
+      this.clean = clean;
+    }
+
+    /** Case code to algorithm, sorted by case code. */
+    public Map<String, String> getMoves() {
+      return moves;
+    }
+
+    public Set<String> getClean() {
+      return clean;
+    }
   }
 
   /**

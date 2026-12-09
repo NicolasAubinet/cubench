@@ -36,6 +36,14 @@ public class AlgorithmVotesTest {
   }
 
   @Test
+  public void aVoteTurnedInOneGripIsClean() { // the gyro's rotations are in CaseAlgorithmsTest
+    AlgorithmVotes.Votes votes = AlgorithmVotes.read(times(2, SUNE + " " + TPERM));
+    assertTrue(votes.getClean().contains("oll_27"));
+    assertTrue(votes.getClean().contains("pll_t"));
+    assertEquals(votes.getMoves().keySet(), votes.getClean());
+  }
+
+  @Test
   public void aCaseSolvedOnceIsNoVote() {
     assertTrue(AlgorithmVotes.readFrom(times(1, SUNE + " " + TPERM)).isEmpty());
   }

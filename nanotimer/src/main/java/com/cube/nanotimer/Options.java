@@ -111,7 +111,9 @@ public enum Options {
   private static final int DEFAULT_LEARN_NEXT_COUNT = 3;
   private static final String COACH_ID_KEY = "coach_id";
   private static final String USAGE_SHARING_ID_KEY = "usage_sharing_id";
-  private static final String USAGE_REPORTED_KEY = "usage_reported";
+  /** Renamed with usage version 2, so every vote is sent once more with its one-grip flag. */
+  private static final String USAGE_REPORTED_KEY = "usage_reported_v2";
+  private static final String USAGE_REPORTED_V1_KEY = "usage_reported";
   public static final String USAGE_SHARING_ON_KEY = "usage_sharing_on";
   private static final String COACH_PLANS_ON_KEY = "coach_plans_on";
   private static final String COACH_PLANS_SOLVE_TYPE_KEY = "coach_plans_solve_type";
@@ -530,12 +532,13 @@ public enum Options {
     Map<String, String> reported = getUsageReported();
     reported.putAll(accepted);
     sharedPreferences.edit().putString(USAGE_REPORTED_KEY, new JSONObject(reported).toString())
-        .apply();
+        .remove(USAGE_REPORTED_V1_KEY).apply();
   }
 
   /** Forgets the sharing id and what was sent under it, for when sharing is turned off. */
   public synchronized void clearUsageSharing() {
-    sharedPreferences.edit().remove(USAGE_SHARING_ID_KEY).remove(USAGE_REPORTED_KEY).commit();
+    sharedPreferences.edit().remove(USAGE_SHARING_ID_KEY).remove(USAGE_REPORTED_KEY)
+        .remove(USAGE_REPORTED_V1_KEY).commit();
   }
 
   /** Whether the solver agreed to weekly plans, which are asked for in the background. */

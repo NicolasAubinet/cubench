@@ -345,6 +345,33 @@ public final class CaseAlgorithms {
         : LastLayerCaseAlgorithms.keyAsDrawn(caseCode, moves);
   }
 
+  /**
+   * Whether an execution was recorded in one grip: no rotation and no wide between its first turn
+   * and its last, an opening grip and closing rotations aside. Its shown spelling is then the
+   * solver's own letters; otherwise the sheet rewrote it, and flicker may have chosen the frame.
+   */
+  public static boolean turnedInOneGrip(String moves) {
+    if (moves == null || moves.trim().isEmpty()) {
+      return false;
+    }
+    String turned = AlgorithmForm.withoutOpeningGrip(moves);
+    if (turned.isEmpty()) {
+      return false;
+    }
+    String[] tokens = turned.split("\\s+");
+    int end = tokens.length;
+    while (end > 0 && "xyz".indexOf(tokens[end - 1].charAt(0)) >= 0) {
+      end--;
+    }
+    for (int i = 0; i < end; i++) {
+      char letter = tokens[i].charAt(0);
+      if ("xyzrludfb".indexOf(letter) >= 0 || tokens[i].indexOf('w') > 0) {
+        return false;
+      }
+    }
+    return end > 0;
+  }
+
   /** Whether an algorithm solves the case, as it must before one a user typed in is kept. */
   public static boolean solves(String caseCode, String algorithm) {
     String slot = slotOf(caseCode);

@@ -116,4 +116,16 @@ public class CaseAlgorithmsTest {
     assertEquals("d R' U' R U2 R' U R",
         CaseAlgorithms.asAlgorithm("pair_6", "d U L' U' L U2 L' U L"));
   }
+
+  @Test
+  public void oneGripAllowsAnOpeningGripAndClosingRotationsOnly() {
+    assertTrue(CaseAlgorithms.turnedInOneGrip("R U R' U R U2 R'"));
+    assertTrue(CaseAlgorithms.turnedInOneGrip("y' x R' U R' D2 R U' R' D2 R2 x' y"));
+    assertTrue(CaseAlgorithms.turnedInOneGrip("M2 U M U2 M' U M2"));
+    assertFalse(CaseAlgorithms.turnedInOneGrip("y' L2 x' B' L x L S"));
+    assertFalse(CaseAlgorithms.turnedInOneGrip("r U R' U' r' F R F'"));
+    assertFalse(CaseAlgorithms.turnedInOneGrip("Rw U R' U' Rw' F R F'"));
+    assertFalse(CaseAlgorithms.turnedInOneGrip("y x"));
+    assertFalse(CaseAlgorithms.turnedInOneGrip(" "));
+  }
 }
