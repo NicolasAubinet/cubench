@@ -49,7 +49,8 @@ public final class UsageWorker extends Worker {
     try {
       AlgorithmVotes.Votes votes = AlgorithmVotes.read(recentSolves());
       Map<String, String> changed = AlgorithmVotes.changedSince(votes.getMoves(),
-          Options.INSTANCE.getUsageReported());
+          votes.getClean(), Options.INSTANCE.getUsageReported(),
+          Options.INSTANCE.getUsageReportedClean());
       if (changed.isEmpty() || !stillSharing(sharingId)) {
         return Result.success();
       }
@@ -70,7 +71,7 @@ public final class UsageWorker extends Worker {
         return retry();
       }
       if (answer.getKind() == UsageReport.Kind.TAKEN) {
-        Options.INSTANCE.addUsageReported(answer.getTaken());
+        Options.INSTANCE.addUsageReported(answer.getTaken(), votes.getClean());
       }
       return Result.success();
     } catch (IOException e) {

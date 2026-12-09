@@ -3,6 +3,7 @@ package com.cube.nanotimer.cube;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import com.cube.nanotimer.smartcube.step.CmllCases;
@@ -11,10 +12,12 @@ import com.cube.nanotimer.vo.SolveStep;
 import com.cube.nanotimer.vo.SolveTime;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.Test;
 
@@ -157,6 +160,32 @@ public class AlgorithmVotesTest {
     current.put("oll_27", "F R F R' F R F2 R'");
 
     assertTrue(AlgorithmVotes.changedSince(current, reported).isEmpty());
+  }
+
+  /** A vote turning the same is sent again when its one-grip flag changed, either way. */
+  @Test
+  public void aVoteWhoseFlagChangedIsSentAgain() {
+    Map<String, String> reported = new HashMap<String, String>();
+    reported.put("oll_27", "R U R' U R U2 R'");
+    reported.put("pll_t", "R U R' U' R' F R2 U' R' U' R U R' F'");
+    Map<String, String> current = new HashMap<String, String>(reported);
+    Set<String> clean = Collections.singleton("oll_27");
+    Set<String> reportedClean = Collections.singleton("pll_t");
+
+    assertEquals(current.keySet(),
+        AlgorithmVotes.changedSince(current, clean, reported, reportedClean).keySet());
+    assertTrue(AlgorithmVotes.changedSince(current, clean, reported, clean).isEmpty());
+  }
+
+  /** One clean answer among flickered ones makes the vote clean, spelled from it. */
+  @Test
+  public void aVoteIsCleanWhenAnyOfItsRecentAnswersWas() {
+    String flickered = "R U R' U y y' R U2 R'";
+    String other = "F R U R' U' F'";
+    assertEquals(SUNE, AlgorithmVotes.oneGripAnswer("oll_27", flickered,
+        Arrays.asList(flickered, null, other, SUNE)));
+    assertNull(AlgorithmVotes.oneGripAnswer("oll_27", flickered,
+        Arrays.asList(flickered, null, other)));
   }
 
   private static List<SolveTime> roux(List<SolveTime> solves) {

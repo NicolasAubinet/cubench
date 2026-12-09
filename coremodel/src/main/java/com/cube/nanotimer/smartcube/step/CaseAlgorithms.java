@@ -346,9 +346,11 @@ public final class CaseAlgorithms {
   }
 
   /**
-   * Whether an execution was recorded in one grip: no rotation and no wide between its first turn
-   * and its last, an opening grip and closing rotations aside. Its shown spelling is then the
+   * Whether an execution was recorded in one grip: no rotation anywhere but an opening grip and
+   * closing rotations, and no wide at all, the first turn included. Its shown spelling is then the
    * solver's own letters; otherwise the sheet rewrote it, and flicker may have chosen the frame.
+   * Wides count against it because off the list nothing tells a real wide from gyro flicker; a
+   * listed algorithm is shown in the table's spelling whatever this says.
    */
   public static boolean turnedInOneGrip(String moves) {
     if (moves == null || moves.trim().isEmpty()) {

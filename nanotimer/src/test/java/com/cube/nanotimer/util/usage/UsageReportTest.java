@@ -134,8 +134,9 @@ public class UsageReportTest {
 
   @Test
   public void anInvalidBodyIsDroppedNotRetried() {
-    assertEquals(UsageReport.Kind.DROPPED, UsageReport.of(votes(), NONE_CLEAN).read(400, null).getKind());
-    assertEquals(UsageReport.Kind.DROPPED, UsageReport.of(votes(), NONE_CLEAN).read(413, null).getKind());
+    UsageReport report = UsageReport.of(votes(), NONE_CLEAN);
+    assertEquals(UsageReport.Kind.DROPPED, report.read(400, null).getKind());
+    assertEquals(UsageReport.Kind.DROPPED, report.read(413, null).getKind());
   }
 
   @Test

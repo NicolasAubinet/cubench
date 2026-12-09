@@ -48,7 +48,9 @@ public final class AlgorithmVotes {
   /**
    * As {@link #readFrom}, with which votes were turned in one grip
    * ({@link CaseAlgorithms#turnedInOneGrip}), so the service can prefer a spelling solvers turned
-   * over one the sheet rewrote out of flicker.
+   * over one the sheet rewrote out of flicker. A vote is clean when any of its recent answers was,
+   * and is then spelled from the newest such answer: most recordings flicker somewhere, and one
+   * clean answer is enough to say how the solver writes it.
    */
   public static Votes read(List<SolveTime> solves) {
     final Map<String, List<String>> answers = new LinkedHashMap<String, List<String>>();
@@ -66,8 +68,11 @@ public final class AlgorithmVotes {
       String caseCode = answer.getKey();
       CaseExecutions.Shown usual = CaseExecutions.recentOf(caseCode, answer.getValue()).getUsual();
       if (usual != null && usual.getTimes() >= MIN_TIMES) {
-        votes.put(caseCode, usual.getMoves());
-        if (CaseAlgorithms.turnedInOneGrip(usual.getExecuted())) {
+        String oneGrip = oneGripAnswer(caseCode, usual.getExecuted(), answer.getValue());
+        if (oneGrip == null) {
+          votes.put(caseCode, usual.getMoves());
+        } else {
+          votes.put(caseCode, CaseExecutions.asAlgorithm(caseCode, oneGrip));
           clean.add(caseCode);
         }
       }
@@ -96,18 +101,39 @@ public final class AlgorithmVotes {
     }
   }
 
-  /**
-   * The cases whose vote is new or turns differently from the one last reported, to send. Compared
-   * by turning, since an unusual algorithm is spelled from its latest execution and a regrip can
-   * respell it. A case missing from {@code current} is left out rather than withdrawn: its last vote
-   * still stands on the server.
-   */
+  /** The newest answer turning as {@code usual} that was turned in one grip, or null. */
+  static String oneGripAnswer(String caseCode, String usual, List<String> answers) {
+    String key = CaseAlgorithms.keyAsDrawn(caseCode, usual);
+    for (String moves : answers) {
+      if (moves != null && CaseAlgorithms.turnedInOneGrip(moves)
+          && (moves.equals(usual) || key != null
+              && key.equals(CaseAlgorithms.keyAsDrawn(caseCode, moves)))) {
+        return moves;
+      }
+    }
+    return null;
+  }
+
+  /** As the other {@code changedSince}, with no one-grip flags to compare. */
   public static Map<String, String> changedSince(Map<String, String> current,
       Map<String, String> reported) {
+    return changedSince(current, Collections.<String>emptySet(), reported,
+        Collections.<String>emptySet());
+  }
+
+  /**
+   * The cases whose vote is new, turns differently from the one last reported, or changed its
+   * one-grip flag, to send. Compared by turning, since an unusual algorithm is spelled from its
+   * latest execution and a regrip can respell it. A case missing from {@code current} is left out
+   * rather than withdrawn: its last vote still stands on the server.
+   */
+  public static Map<String, String> changedSince(Map<String, String> current, Set<String> clean,
+      Map<String, String> reported, Set<String> reportedClean) {
     Map<String, String> changed = new TreeMap<String, String>();
     for (Map.Entry<String, String> vote : current.entrySet()) {
       String before = reported == null ? null : reported.get(vote.getKey());
-      if (before == null || !(before.equals(vote.getValue())
+      if (before == null || clean.contains(vote.getKey()) != reportedClean.contains(vote.getKey())
+          || !(before.equals(vote.getValue())
           || CaseAlgorithms.sameTurning(vote.getKey(), before, vote.getValue()))) {
         changed.put(vote.getKey(), vote.getValue());
       }

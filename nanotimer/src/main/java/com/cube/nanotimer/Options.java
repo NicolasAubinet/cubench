@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.UUID;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -114,6 +115,7 @@ public enum Options {
   /** Renamed with usage version 2, so every vote is sent once more with its one-grip flag. */
   private static final String USAGE_REPORTED_KEY = "usage_reported_v2";
   private static final String USAGE_REPORTED_V1_KEY = "usage_reported";
+  private static final String USAGE_REPORTED_CLEAN_KEY = "usage_reported_clean";
   public static final String USAGE_SHARING_ON_KEY = "usage_sharing_on";
   private static final String COACH_PLANS_ON_KEY = "coach_plans_on";
   private static final String COACH_PLANS_SOLVE_TYPE_KEY = "coach_plans_solve_type";
@@ -527,18 +529,37 @@ public enum Options {
     return reported;
   }
 
-  /** Adds the votes the server just accepted to those already reported. */
-  public synchronized void addUsageReported(Map<String, String> accepted) {
+  /** The reported votes that were sent as turned in one grip. */
+  public Set<String> getUsageReportedClean() {
+    return new TreeSet<String>(
+        sharedPreferences.getStringSet(USAGE_REPORTED_CLEAN_KEY, Collections.<String>emptySet()));
+  }
+
+  /**
+   * Adds the votes the server just accepted to those already reported.
+   *
+   * @param clean the cases sent as turned in one grip, of these and others
+   */
+  public synchronized void addUsageReported(Map<String, String> accepted, Set<String> clean) {
     Map<String, String> reported = getUsageReported();
     reported.putAll(accepted);
+    Set<String> reportedClean = getUsageReportedClean();
+    for (String caseCode : accepted.keySet()) {
+      if (clean.contains(caseCode)) {
+        reportedClean.add(caseCode);
+      } else {
+        reportedClean.remove(caseCode);
+      }
+    }
     sharedPreferences.edit().putString(USAGE_REPORTED_KEY, new JSONObject(reported).toString())
-        .remove(USAGE_REPORTED_V1_KEY).apply();
+        .putStringSet(USAGE_REPORTED_CLEAN_KEY, reportedClean).remove(USAGE_REPORTED_V1_KEY)
+        .apply();
   }
 
   /** Forgets the sharing id and what was sent under it, for when sharing is turned off. */
   public synchronized void clearUsageSharing() {
     sharedPreferences.edit().remove(USAGE_SHARING_ID_KEY).remove(USAGE_REPORTED_KEY)
-        .remove(USAGE_REPORTED_V1_KEY).commit();
+        .remove(USAGE_REPORTED_CLEAN_KEY).remove(USAGE_REPORTED_V1_KEY).commit();
   }
 
   /** Whether the solver agreed to weekly plans, which are asked for in the background. */
