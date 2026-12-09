@@ -998,7 +998,8 @@ public final class SolveSolution {
 
   /**
    * A group as its row shows it: one that turned one of a last layer case's listed algorithms is
-   * written as that algorithm (see {@link LastLayerCaseAlgorithms#asListedExecution}), any other
+   * written as that algorithm (see {@link LastLayerCaseAlgorithms#asListedExecution}), one that
+   * turned none of them from one frame ({@link LastLayerCaseAlgorithms#inOneFrame}), any other
    * with its split turns joined ({@link #joinSplitTurns}). A group with a struck move is never
    * respelled, since a clean spelling would hide the strike, and nor is one whose spelling turns
    * another number of times than the row counts (a fumble it hides).
@@ -1022,6 +1023,13 @@ public final class SolveSolution {
     }
     String spelled = LastLayerCaseAlgorithms.asListedExecution(caseCode, moves.toString(),
         usual);
+    if (spelled == null) {
+      StringBuilder joinedMoves = new StringBuilder();
+      for (Token token : joined) {
+        joinedMoves.append(joinedMoves.length() == 0 ? "" : " ").append(token.getNotation());
+      }
+      spelled = LastLayerCaseAlgorithms.inOneFrame(caseCode, joinedMoves.toString());
+    }
     if (spelled == null) {
       return joined;
     }

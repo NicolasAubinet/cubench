@@ -490,27 +490,29 @@ public final class LastLayerCaseAlgorithms {
    * <p>Only for an execution no algorithm of the case matches. One that does is shown as the row it
    * matched, which is already spelled the way the case is drawn.
    *
-   * <p><b>It never renames a face.</b> A case reads the same whichever way its layer is turned, so
-   * four of the 24 grips leave an execution still solving it and any of them could be called the
-   * frame the case is drawn in — but they name the same turning on four different faces, and
-   * choosing between them would hand a solver their own Sune back written on B. Only the opening
-   * rotation comes off, which is the regrip and not the algorithm; everything after it is left
-   * standing where the solver turned it.
+   * <p><b>One frame first.</b> A rotation inside a recorded execution is nearly always the gyro
+   * frame flickering, not a regrip, so the execution is first written from one frame as
+   * {@link #inOneFrame} writes it: rotations and fake wides gone, the gyro's slices kept (or none
+   * kept, where one would sit beside an unmarked pair of its own axis). Of the four grips that leave
+   * the case on top, it takes the one turning most on R, L and U, so a solver's Sune is not handed
+   * back written on B however long the flicker lasted.
    *
-   * <p><b>A regrip in the middle does not rename one either.</b> An execution names every move in
-   * the frame it was turned in, so a rotation the solver does not take back says what the letters
-   * after it mean from there on and turns nothing. {@link AlgorithmForm#asHeld} is the reading that
-   * keeps them, and it is tried first: folded instead, as a spelling's rotation is folded, a
-   * {@code y2} halfway through writes the rest of a solver's R moves on L.
-   *
-   * <p><b>And it checks its work.</b> A rotation in the middle of an algorithm is part of how it is
-   * spelled, and folding one away names every later turn from before it, which moves the layer off
-   * the top and makes a turn of it no longer alignment. So what comes out is held to still solving
-   * the case, and an execution it cannot tidy without changing what it does is handed straight back.
+   * <p><b>Then as held.</b> Where no frame writes it, {@link AlgorithmForm#asHeld} keeps the letters
+   * after a rotation the solver did not take back, then the plain fold is tried. Every reading is
+   * held to still solving the case, and an execution none can tidy is handed straight back.
    */
   public static String tidied(String caseCode, String moves) {
     if (moves == null) {
       return null;
+    }
+    String sliced = asOneFrame(caseCode, moves, true);
+    String oneFrame = asOneFrame(caseCode, moves, false);
+    // a slice earns its place by standing for two faces, not by rewriting a fumble around it
+    if (sliced != null && (oneFrame == null || turnsIn(sliced) <= turnsIn(oneFrame))) {
+      oneFrame = sliced;
+    }
+    if (oneFrame != null) {
+      return oneFrame;
     }
     String held;
     String tidy;
@@ -528,6 +530,158 @@ public final class LastLayerCaseAlgorithms {
     return solves(caseCode, tidy) ? tidy : moves;
   }
 
+  /**
+   * An execution no algorithm of the case matches, written from one frame for the solve breakdown:
+   * a rotation in front where that frame is not the one the recording starts in, one at the end
+   * where it does not end in the recording's, and every move in between lettered from it. Null for
+   * an execution that matches an algorithm ({@link #asListedExecution} spells those) or that this
+   * cannot write.
+   *
+   * <p><b>Why one frame.</b> The gyro frame can flicker between two grips through a whole algorithm,
+   * so a recording reads {@code y' L2 x' B' L x L S ...} where the solver turned
+   * {@code R2 U' R2 S R2 S' U R2}. Rotations inside an execution are taken as that flicker and
+   * dropped, and a wide as the face it turned, since nothing tells a real one from a flicker's off
+   * the list. A slice is kept: the tracker writes one only where the gyro saw the cube turn at a fast
+   * opposite pair. The frame is the one, of those that leave the case on top, keeping most of the
+   * recording's letters. Each recorded turn stays one move, so the row's count is unchanged.
+   *
+   * @param moves one execution as recorded, rotations included
+   */
+  public static String inOneFrame(String caseCode, String moves) {
+    if (caseCode == null || moves == null || moves.trim().isEmpty()
+        || matching(caseCode, moves) != null) {
+      return null;
+    }
+    try {
+      String standing = standingFor(caseCode, moves, true);
+      if (standing == null) {
+        return null;
+      }
+      String spelled = join(standing,
+          AlgorithmForm.written(AlgorithmForm.inOneFrame(moves, standing, true)));
+      if (!AlgorithmForm.of(spelled).equals(AlgorithmForm.of(moves))) {
+        return null;
+      }
+      String written = shortRotations(closed(spelled, AlgorithmForm.frameAfter(moves)));
+      // like asListedExecution: only a recording the frame flickered through, never more rotations
+      return flickered(moves) && rotationsIn(written) <= rotationsIn(moves) ? written : null;
+    } catch (RuntimeException e) {
+      return null;
+    }
+  }
+
+  /** The case sheet's {@link #inOneFrame}: no rotations, same letters joined, alignment off. */
+  private static String asOneFrame(String caseCode, String moves, boolean keepSlices) {
+    try {
+      String standing = standingFor(caseCode, moves, keepSlices);
+      if (standing == null) {
+        return null;
+      }
+      List<String> turns = sheetTurns(AlgorithmForm.inOneFrame(moves, standing, keepSlices));
+      if (keepSlices && halfSliced(turns)) {
+        return null; // S beside an unmarked F' B reads worse than faces throughout
+      }
+      String shown = AlgorithmForm.written(turns);
+      return sameTurning(caseCode, shown, moves) ? shown : null;
+    } catch (RuntimeException e) {
+      return null;
+    }
+  }
+
+  /** Of the standings that solve the case, most turns on R, L and U, then most letters kept. */
+  private static String standingFor(String caseCode, String moves, boolean keepSlices) {
+    List<String> recorded = new ArrayList<String>();
+    for (String token : moves.trim().split("\\s+")) {
+      if (!token.isEmpty() && !isRotation(token)) {
+        recorded.add(token);
+      }
+    }
+    String best = null;
+    int most = -1;
+    for (String standing : STANDINGS) {
+      List<String> turns = AlgorithmForm.inOneFrame(moves, standing, keepSlices);
+      List<String> shown = sheetTurns(turns);
+      if (!solves(caseCode, AlgorithmForm.written(shown))) {
+        continue;
+      }
+      int score = 0;
+      for (int i = 0; i < shown.size(); i++) {
+        boolean paired = i > 0 && across(shown.get(i - 1), shown.get(i))
+            || i + 1 < shown.size() && across(shown.get(i), shown.get(i + 1));
+        score += !paired && "RLU".indexOf(shown.get(i).charAt(0)) >= 0 ? 1000 : 0;
+      }
+      for (int i = 0; i < Math.min(turns.size(), recorded.size()); i++) {
+        score += turns.get(i).equals(recorded.get(i)) ? 1 : 0;
+      }
+      if (score > most) {
+        best = standing;
+        most = score;
+      }
+    }
+    return best;
+  }
+
+  /** Whether a rotation or a wide sits between the first turn and the last. */
+  private static boolean flickered(String moves) {
+    String[] tokens = AlgorithmForm.withoutOpeningGrip(moves).split("\\s+");
+    for (int i = 0; i < tokens.length; i++) {
+      char letter = tokens[i].isEmpty() ? ' ' : tokens[i].charAt(0);
+      boolean wide = "rludfb".indexOf(letter) >= 0 || tokens[i].indexOf('w') > 0;
+      if (isRotation(tokens[i]) && i < tokens.length - 1 || wide) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static int turnsIn(String moves) {
+    return moves.trim().split("\\s+").length - rotationsIn(moves);
+  }
+
+  /** Whether two turns are of opposite faces: a slice the gyro did not mark, or two faces turned apart. */
+  private static boolean across(String one, String two) {
+    String pairs = "RLUDFB";
+    int a = pairs.indexOf(one.charAt(0));
+    int b = pairs.indexOf(two.charAt(0));
+    return a >= 0 && b >= 0 && a / 2 == b / 2 && a != b;
+  }
+
+  /** Whether a slice is kept next to two opposite faces turned on its own axis. */
+  private static boolean halfSliced(List<String> turns) {
+    String[] faces = {"RL", "UD", "FB"};
+    boolean[] sliced = new boolean[3];
+    for (String turn : turns) {
+      int slice = "MES".indexOf(turn.charAt(0));
+      if (slice >= 0) {
+        sliced[slice] = true;
+      }
+    }
+    for (int i = 1; i < turns.size(); i++) {
+      char one = turns.get(i - 1).charAt(0);
+      char two = turns.get(i).charAt(0);
+      for (int axis = 0; axis < 3; axis++) {
+        if (sliced[axis] && one != two
+            && faces[axis].indexOf(one) >= 0 && faces[axis].indexOf(two) >= 0) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  private static List<String> sheetTurns(List<String> turns) {
+    List<String> joined = AlgorithmForm.sameLettersJoined(turns);
+    int from = 0;
+    int to = joined.size();
+    while (from < to && joined.get(from).charAt(0) == 'U') {
+      from++;
+    }
+    while (to > from && joined.get(to - 1).charAt(0) == 'U') {
+      to--;
+    }
+    return joined.subList(from, to);
+  }
+
   /** The 24 ways to stand the cube, each spelled the shortest way, standing still first. */
   private static final List<String> STANDINGS = standings();
   private static final String[] ALIGNMENTS = {"", "U", "U'", "U2"};
@@ -539,8 +693,8 @@ public final class LastLayerCaseAlgorithms {
 
   /**
    * An execution written as the spelling of the algorithm it turned, where that spelling needs
-   * fewer rotations than the recording: the turn of the cube before it and the alignment on either
-   * side kept. Null where the recording already reads as well, and for a mirror, a fumble or
+   * fewer rotations inside the algorithm than the recording (then fewer in all): the turn of the
+   * cube before it and the alignment on either side kept, an overshot one as recorded. Null where the recording already reads as well, and for a mirror, a fumble or
    * anything else that is not exactly one of the case's algorithms.
    *
    * <p>For the solve breakdown. A recorded execution names each move in the frame the gyro read for
@@ -587,22 +741,89 @@ public final class LastLayerCaseAlgorithms {
       spelling = usual;
     }
     String best = null;
-    int fewest = rotationsIn(moves);
-    for (String before : ALIGNMENTS) {
-      for (String after : ALIGNMENTS) {
+    int fewest = flicker(moves);
+    for (String before : alignments(moves, true)) {
+      for (String after : alignments(moves, false)) {
         String spelled = join(before, join(spelling, after));
         String standing = stood.get(AlgorithmForm.of(spelled));
         if (standing == null) {
           continue;
         }
-        String written = shortRotations(closed(join(inverse(standing), spelled), ends));
-        if (rotationsIn(written) < fewest) {
+        String written = shortRotations(alignedFirst(
+            shortRotations(closed(join(inverse(standing), spelled), ends))));
+        if (flicker(written) < fewest) {
           best = written;
-          fewest = rotationsIn(written);
+          fewest = flicker(written);
         }
       }
     }
     return best;
+  }
+
+  /** {@code y' U2 y R} as {@code U2 R}: a U turn between two y runs goes before them, y keeping U. */
+  private static String alignedFirst(String moves) {
+    List<String> tokens = new ArrayList<String>(Arrays.asList(moves.trim().split("\\s+")));
+    int i = 0;
+    while (i < tokens.size() && !tokens.get(i).startsWith("U")) {
+      i++;
+    }
+    int from = i;
+    while (from > 0 && tokens.get(from - 1).startsWith("y")) {
+      from--;
+    }
+    int to = i;
+    while (to < tokens.size() && tokens.get(to).startsWith("U")) {
+      to++;
+    }
+    if (from == i || to >= tokens.size() || !tokens.get(to).startsWith("y")) {
+      return moves;
+    }
+    List<String> turns = new ArrayList<String>(tokens.subList(i, to));
+    tokens.subList(i, to).clear();
+    tokens.addAll(from, turns);
+    return String.join(" ", tokens);
+  }
+
+  /** The recording's own run of U turns at that end (an overshot AUF too), then the four. */
+  private static List<String> alignments(String moves, boolean leading) {
+    List<String> tokens = Arrays.asList(moves.trim().split("\\s+"));
+    int from = leading ? 0 : tokens.size();
+    int to = from;
+    if (leading) {
+      while (to < tokens.size() && tokens.get(to).charAt(0) == 'U') {
+        to++;
+      }
+    } else {
+      while (from > 0 && tokens.get(from - 1).charAt(0) == 'U') {
+        from--;
+      }
+    }
+    List<String> alignments = new ArrayList<String>();
+    alignments.add(String.join(" ", tokens.subList(from, to))); // first, so it wins a tie
+    for (String alignment : ALIGNMENTS) {
+      if (!alignments.contains(alignment)) {
+        alignments.add(alignment);
+      }
+    }
+    return alignments;
+  }
+
+  /** Rotations between the first and last turn off the layer weigh most; the grip and close after. */
+  private static int flicker(String moves) {
+    String[] tokens = moves.trim().split("\\s+");
+    int first = -1;
+    int last = -1;
+    for (int i = 0; i < tokens.length; i++) {
+      if (!isRotation(tokens[i]) && tokens[i].charAt(0) != 'U') {
+        first = first < 0 ? i : first;
+        last = i;
+      }
+    }
+    int inside = 0;
+    for (int i = first + 1; i < last; i++) {
+      inside += isRotation(tokens[i]) ? 1 : 0;
+    }
+    return inside * 100 + rotationsIn(moves);
   }
 
   private static int rotationsIn(String moves) {
@@ -735,7 +956,8 @@ public final class LastLayerCaseAlgorithms {
    *
    * <p>An OLL is solved when the layer is one colour and a PLL when the cube is: that is all each
    * claims to do, and holding an OLL algorithm to a solved cube would reject every correct one but
-   * the particular one the case was scrambled with.
+   * the particular one the case was scrambled with. Either has to leave the first two layers solved,
+   * and a PLL the layer oriented.
    */
   public static boolean solves(String caseCode, String algorithm) {
     if (caseCode == null || algorithm == null || algorithm.trim().isEmpty()) {
@@ -746,7 +968,12 @@ public final class LastLayerCaseAlgorithms {
     }
     try {
       String state = Notation.caseState(algorithm);
-      String name = caseCode.startsWith("oll_") ? LastLayerCases.orientation(state, Cubies.D)
+      boolean oll = caseCode.startsWith("oll_");
+      // The keys read only the layer: F2L kept, and a PLL's orientation, are checked here.
+      if (!AlgorithmTrack.resting(state, Cubies.D, !oll)) {
+        return false;
+      }
+      String name = oll ? LastLayerCases.orientation(state, Cubies.D)
           : LastLayerCases.permutation(state, Cubies.D);
       return name != null && caseCode.endsWith("_" + name);
     } catch (RuntimeException e) {

@@ -104,6 +104,10 @@ public class LastLayerCaseAlgorithmsTest {
     // An OLL is done when the layer is oriented, so another correct algorithm still passes.
     assertTrue(LastLayerCaseAlgorithms.solves("oll_27", "y' R' U2 R U R' U R"));
     assertFalse(LastLayerCaseAlgorithms.solves("oll_27", "R U R' U R U2 R"));
+    // An OLL moving pieces the way Ab does is not an Ab: a PLL must leave the layer oriented.
+    assertFalse(LastLayerCaseAlgorithms.solves("pll_ab", "r U R' U' r' F R F'"));
+    // Swapping two F2L edges breaks what an algorithm must keep, whatever the layer shows.
+    assertFalse(LastLayerCaseAlgorithms.solves("pll_skip", "M2 U2 M2 U2"));
     assertFalse(LastLayerCaseAlgorithms.solves("oll_27", "R U R' banana"));
     assertFalse(LastLayerCaseAlgorithms.solves("oll_27", ""));
     assertFalse(LastLayerCaseAlgorithms.solves("oll_27", null));
@@ -586,17 +590,55 @@ public class LastLayerCaseAlgorithmsTest {
         LastLayerCaseAlgorithms.tidied("oll_27", "L U L' U L U2 L' U"));
   }
 
-  /**
-   * A rotation inside an algorithm is part of how it is spelled, and folding it away names the
-   * later turns from before it — which moves the layer off the top, so what looked like alignment
-   * was not. Such an execution is handed back rather than tidied into something else.
-   */
+  /** A rotation that lifts the layer off the top is written away from the frame that has it on top. */
   @Test
-  public void anExecutionItCannotTidyWithoutChangingItIsHandedBack() {
+  public void anExecutionIsWrittenFromTheFrameWithItsLayerOnTop() {
     String executed = "x' R U' R' D R U R' D' R U R' D R U' R' D' x";
-    assertEquals(executed, LastLayerCaseAlgorithms.tidied("pll_e", executed));
+    assertEquals("R B' R' F R B R' F' R B R' F R B' R' F'",
+        LastLayerCaseAlgorithms.tidied("pll_e", executed));
+  }
+
+  @Test
+  public void anExecutionItCannotReadIsHandedBack() {
     assertEquals("R U R' banana", LastLayerCaseAlgorithms.tidied("oll_27", "R U R' banana"));
     assertNull(LastLayerCaseAlgorithms.tidied("oll_27", null));
+  }
+
+  /** The owner's 3-style Ua of 2026-12-02 (solve 6853): the gyro flickered and marked both slices. */
+  private static final String UA_COMM = "R2 y z R' F y' x' R S l' R' E B y F2";
+  /** Solve 6829: the same comm, its alignment after it. */
+  private static final String UA_COMM_U = "R2 x B' R2 E' x' R2 S' x B R2 x' U";
+
+  @Test
+  public void anUnlistedFlickerIsWrittenFromOneFrameKeepingTheGyrosSlices() {
+    assertEquals("R2 U' R2 S R2 S' U R2", LastLayerCaseAlgorithms.tidied("pll_ua", UA_COMM));
+    assertEquals("R2 U' R2 S R2 S' U R2", LastLayerCaseAlgorithms.tidied("pll_ua", UA_COMM_U));
+  }
+
+  /** Solve 6842: no slice marked, so none is made up from the two faces (V perm's U D' is real). */
+  @Test
+  public void anUnmarkedSliceStaysTwoFaces() {
+    assertEquals("R2 U' R2 B F' U2 F B' U R2", LastLayerCaseAlgorithms.tidied("pll_ua",
+        "y R2 U' R2 B F' U' z R' x U D' y' x' U R2"));
+  }
+
+  /** Solve 6627: the flicker outlasted the grip, so the letters it left would put the Ja on F. */
+  @Test
+  public void aLongFlickerDoesNotPickTheFrame() {
+    assertEquals("R' U2 R U R' U2 L U' R U L'", LastLayerCaseAlgorithms.tidied("pll_ja",
+        "y2 R' U2 y F U F' U z R x' U R' x F x' R y U'"));
+  }
+
+  @Test
+  public void theBreakdownKeepsEveryTurnAndTheFrameItEndsIn() {
+    String written = LastLayerCaseAlgorithms.inOneFrame("pll_ua", UA_COMM_U);
+    assertEquals("R2 U' R2 S R2 S' U R2 U", written);
+    assertEquals(AlgorithmForm.of(UA_COMM_U), AlgorithmForm.of(written));
+    assertArrayEquals(AlgorithmForm.frameAfter(UA_COMM_U), AlgorithmForm.frameAfter(written));
+    // Solve 6790: no flicker inside, so no rotations are added around it.
+    assertNull(LastLayerCaseAlgorithms.inOneFrame("oll_25", "L' U' R' U L U' R U"));
+    // A listed algorithm is asListedExecution's to spell.
+    assertNull(LastLayerCaseAlgorithms.inOneFrame("pll_t", NOV_20));
   }
 
   /**
@@ -674,6 +716,32 @@ public class LastLayerCaseAlgorithmsTest {
     // The solver's own way of turning OLL 44's f R U R' U' f', from 2026-11-19.
     assertNull(LastLayerCaseAlgorithms.asListedExecution("oll_44", "F U R U' R' F'"));
     assertNull(LastLayerCaseAlgorithms.asListedExecution("oll_44", "y F U R U' R' F'"));
+  }
+
+  /** Ja 6865: fake wides and a y pair inside; the clean one needs a grip and a close instead. */
+  @Test
+  public void rotationsInsideTheAlgorithmWeighMoreThanAGrip() {
+    String recorded = "U f' B' R y R F' R y' U2 b' U b U2";
+    String spelled = LastLayerCaseAlgorithms.asListedExecution("pll_ja", recorded);
+    assertEquals("y U x R2 F R F' R U2 r' U r U2 y'", spelled);
+    assertEquals(AlgorithmForm.of(recorded), AlgorithmForm.of(spelled));
+  }
+
+  /** Ja 6836 ends on an overshot AUF, kept as turned so the row counts the same moves. */
+  @Test
+  public void anOvershotAlignmentStaysAsRecorded() {
+    String recorded = "y R' x R' y L F L' y' R U2 x' L' U L x U2 x' U U2";
+    String spelled = LastLayerCaseAlgorithms.asListedExecution("pll_ja", recorded);
+    assertEquals("z' y R2 F R F' R U2 r' U r U2 x' U U2", spelled);
+  }
+
+  /** V 6864: the AUF is written before the grip it sat inside, y leaving U where it was. */
+  @Test
+  public void anAlignmentBetweenTwoSpinsComesFirst() {
+    String recorded = "U2 R U' R U R' D R y' D' B U' D B2 U B2 D' B2 U'";
+    String spelled = LastLayerCaseAlgorithms.asListedExecution("pll_v", recorded);
+    assertEquals("U2 R U' R U R' D R D' R U' D R2 U R2 D' R2 U' y'", spelled);
+    assertEquals(AlgorithmForm.of(recorded), AlgorithmForm.of(spelled));
   }
 
   @Test
