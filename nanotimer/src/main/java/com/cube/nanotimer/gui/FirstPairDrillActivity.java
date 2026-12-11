@@ -420,9 +420,13 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
       showInspection();
     }
     resultBlock.setVisibility(!scrambling || !results.isEmpty() ? View.VISIBLE : View.GONE);
-    int hint = phase == Phase.INSPECTING ? R.string.drill_first_pair_take_time
-        : scrambling && results.isEmpty() ? R.string.drill_first_pair_anywhere : 0;
-    tvHint.setText(hint == 0 ? "" : getText(hint));
+    if (phase == Phase.INSPECTING) {
+      tvHint.setText(getString(R.string.drill_first_pair_take_time,
+          secondsText(baseline.getTargetMs())));
+    } else {
+      tvHint.setText(scrambling && results.isEmpty() ? getText(R.string.drill_first_pair_anywhere)
+          : "");
+    }
     btSkip.setVisibility(phase == Phase.TURNING ? View.VISIBLE : View.GONE);
     setRepNumber(Math.min(results.size() + 1, spec.getReps()));
   }
@@ -437,14 +441,13 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
   }
 
   private void showResult(FirstPairRep done, long hesitation, boolean clean) {
-    long usual = baseline.getHesitationMs();
-    long delta = hesitation - usual;
-    int colour = ContextCompat.getColor(this, clean ? R.color.green_soft
-        : delta > 0 ? R.color.warning : R.color.white);
-    tvHero.setText(seconds(delta, true));
+    // against the target, not the usual: a negative figure is always a clean rep
+    long delta = hesitation - baseline.getTargetMs();
+    int colour = ContextCompat.getColor(this, clean ? R.color.green_soft : R.color.warning);
+    tvHero.setText(seconds(clean ? Math.min(delta, -100) : Math.max(delta, 100), true));
     tvHero.setTextColor(colour);
 
-    SpannableStringBuilder verdict = new SpannableStringBuilder(getString(delta <= 0
+    SpannableStringBuilder verdict = new SpannableStringBuilder(getString(clean
         ? R.string.drill_first_pair_under : R.string.drill_first_pair_over));
     verdict.setSpan(new ForegroundColorSpan(colour), 0, verdict.length(),
         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);

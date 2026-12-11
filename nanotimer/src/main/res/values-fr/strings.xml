@@ -1669,9 +1669,9 @@
   <string name="drill_first_pair_finding">Recherche d\'un mélange depuis l\'état de votre cube…</string>
   <string name="drill_first_pair_anywhere">Inutile de résoudre le cube d\'abord : ce mélange part de là où il est.</string>
   <string name="drill_first_pair_plan">Planifiez votre croix <b>et</b> votre première paire</string>
-  <string name="drill_first_pair_take_time">Prenez votre temps. La rep commence à votre premier mouvement.</string>
-  <string name="drill_first_pair_under">sous votre habitude</string>
-  <string name="drill_first_pair_over">au-dessus de votre habitude</string>
+  <string name="drill_first_pair_take_time">Prenez votre temps. La rep commence à votre premier mouvement. Objectif : moins de %1$s sans tourner jusqu\'à votre première paire.</string>
+  <string name="drill_first_pair_under">sous l\'objectif</string>
+  <string name="drill_first_pair_over">au-dessus de l\'objectif</string>
   <string name="drill_first_pair_not_turning">%1$s sans tourner</string>
   <string name="drill_first_pair_turns">%1$d mouvements · %2$d + %3$d</string>
   <string name="drill_first_pair_done_after">Fini après %1$d reps propres, %2$d au plus</string>
