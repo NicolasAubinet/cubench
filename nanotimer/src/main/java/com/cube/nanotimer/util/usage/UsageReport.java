@@ -8,6 +8,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 import org.json.JSONArray;
@@ -23,7 +24,8 @@ import org.json.JSONObject;
  */
 public final class UsageReport {
 
-  static final int USAGE_VERSION = 1;
+  /** 2 adds {@code clean}, the cases whose vote was turned in one grip. */
+  static final int USAGE_VERSION = 2;
   /** The service takes at most this many cases a send; the rest go the next day. */
   static final int MAX_VOTES = 200;
 
@@ -45,8 +47,11 @@ public final class UsageReport {
     this.body = body;
   }
 
-  /** @param votes case to algorithm, as {@code AlgorithmVotes.changedSince} gave them */
-  public static UsageReport of(Map<String, String> votes) {
+  /**
+   * @param votes case to algorithm, as {@code AlgorithmVotes.changedSince} gave them
+   * @param clean the cases whose vote was turned in one grip, others ignored
+   */
+  public static UsageReport of(Map<String, String> votes, Set<String> clean) {
     Map<String, String> sent = new LinkedHashMap<String, String>();
     for (Map.Entry<String, String> vote : new TreeMap<String, String>(votes).entrySet()) {
       if (sent.size() == MAX_VOTES) {
@@ -63,7 +68,15 @@ public final class UsageReport {
           .append(JSONObject.quote(vote.getValue()));
       first = false;
     }
-    body.append("}}");
+    body.append("},\"clean\":[");
+    first = true;
+    for (String caseCode : sent.keySet()) {
+      if (clean.contains(caseCode)) {
+        body.append(first ? "" : ",").append(JSONObject.quote(caseCode));
+        first = false;
+      }
+    }
+    body.append("]}");
     return new UsageReport(Collections.unmodifiableMap(sent), body.toString());
   }
 
