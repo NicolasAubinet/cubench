@@ -485,7 +485,14 @@
 
   <string name="release_notes_features_html">
     <![CDATA[
-    <u><b>v2.2.1 <i>(Nueva versión)</i></b></u><br/>
+    <u><b>v2.2.2 <i>(Nueva versión)</i></b></u><br/>
+    <b>Smart cubes</b>
+    <ul>
+      <li>Compatibilidad con más modelos de smart cubes QiYi</li>
+      <li>Mejor reconocimiento de los algoritmos de la última capa</li>
+      <li>Coach: el drill «primer par de F2L» compara tu resultado con su objetivo</li>
+    </ul>
+    <u><b>v2.2.1</b></u><br/>
     <b>Smart cubes</b>
     <ul>
       <li>La repetición en 3D ahora muestra los movimientos bajo el cubo, que se iluminan a medida que se reproducen</li>

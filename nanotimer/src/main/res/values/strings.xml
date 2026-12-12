@@ -504,7 +504,14 @@
 
   <string name="release_notes_features_html">
     <![CDATA[
-    <u><b>v2.2.1 <i>(New version)</i></b></u><br/>
+    <u><b>v2.2.2 <i>(New version)</i></b></u><br/>
+    <b>Smart cubes</b>
+    <ul>
+      <li>Support for more QiYi smart cube models</li>
+      <li>Better recognition of last layer algorithms</li>
+      <li>Coach: the \"first F2L pair\" drill scores your result against its target</li>
+    </ul>
+    <u><b>v2.2.1</b></u><br/>
     <b>Smart cubes</b>
     <ul>
       <li>The 3D replay now shows the moves under the cube, lit as they are played</li>
