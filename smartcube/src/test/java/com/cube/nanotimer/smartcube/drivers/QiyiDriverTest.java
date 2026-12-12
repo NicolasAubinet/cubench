@@ -26,7 +26,34 @@ public class QiyiDriverTest {
 
   @Test
   public void macFromATornadoV4Name() {
-    assertEquals("CC:A3:00:00:12:EF", QiyiDriver.deriveMac(named("XMD-TornadoV4-i-2-12EF")));
+    assertEquals("CC:A6:00:00:03:4C", QiyiDriver.deriveMac(named("XMD-TornadoV4-i-034C ")));
+    assertEquals("CC:A6:00:00:12:EF", QiyiDriver.deriveMac(named("XMD-TornadoV4-i-2-12EF")));
+  }
+
+  @Test
+  public void anASeriesNameIsUnderCcA2() {
+    assertEquals("CC:A2:00:00:AB:CD", QiyiDriver.deriveMac(named("QY-QYSC-A-ABCD")));
+    assertEquals("CC:A3:00:00:AB:CD", QiyiDriver.deriveMac(named("QY-QYSC-S-ABCD")));
+  }
+
+  /** An S series cube from a CC:A3:00:01 batch: the name alone would guess 00:00. */
+  @Test
+  public void theDeviceAddressBeatsTheName() {
+    CubeAdvertisement adv = new CubeAdvertisement("cc:a3:00:01:ab:cd", "QY-QYSC-S-ABCD", null, null);
+    assertEquals("CC:A3:00:01:AB:CD", QiyiDriver.deriveMac(adv));
+  }
+
+  @Test
+  public void anAddressNotEndingWithTheNameTailIsRandomAndIgnored() {
+    CubeAdvertisement adv = new CubeAdvertisement("5E:11:22:33:44:55", "QY-QYSC-S-ABCD", null, null);
+    assertEquals("CC:A3:00:00:AB:CD", QiyiDriver.deriveMac(adv));
+  }
+
+  @Test
+  public void manufacturerDataBeatsTheAddress() {
+    CubeAdvertisement adv = new CubeAdvertisement("CC:A3:00:00:AB:CD", "QY-QYSC-S-ABCD", null,
+        Collections.singletonMap(0x0504, new int[] {0xCD, 0xAB, 0x01, 0x00, 0xA3, 0xCC}));
+    assertEquals("CC:A3:00:01:AB:CD", QiyiDriver.deriveMac(adv));
   }
 
   @Test
