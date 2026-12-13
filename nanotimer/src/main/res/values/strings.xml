@@ -513,6 +513,12 @@
       <li>Support for more QiYi smart cube models</li>
       <li>Better recognition of last layer algorithms</li>
       <li>Coach: the \"first F2L pair\" drill scores your result against its target</li>
+      <li>A bulb on a solve\'s Cross step when a shorter cross was there: tap it to see the shortest one on the cube</li>
+    </ul>
+    <b>Other changes</b>
+    <ul>
+      <li>Shop cubes in the menu: 5% off at SpeedCubeShop, and each order supports Cubench</li>
+      <li>Language is now in Settings, and Clear history in each solve type\'s menu</li>
     </ul>
     <u><b>v2.2.1</b></u><br/>
     <b>Smart cubes</b>
