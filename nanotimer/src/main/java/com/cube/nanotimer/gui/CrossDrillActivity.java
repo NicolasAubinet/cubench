@@ -171,8 +171,8 @@ public class CrossDrillActivity extends DrillScreenActivity {
   private String reviewTurns;
 
   /**
-   * The screen as a viewer of one scramble: the cube standing on the cross {@code turns} built, the
-   * shortest ways under it to step through. No rep, nothing recorded, and no cube needed.
+   * The screen as a viewer of one scramble: the cube standing on the scramble, the cross
+   * {@code turns} built and the shortest ways under it to step through. No rep, nothing recorded, and no cube needed.
    *
    * @param turns the cross as turned, in the cube's own frame, or null for none
    */
@@ -273,11 +273,12 @@ public class CrossDrillActivity extends DrillScreenActivity {
 
   /**
    * The scramble laid out as a rep's end is, with nothing of the drill around it: no progress, no
-   * strip, no button. The cube stands on the solve's cross, its moves and the shortest walkable.
+   * strip, no button. The cube stands on the scramble, ready for the shortest to be walked on it.
    */
   private void showReview() {
     betweenReps = true;
     session.review(reviewScramble, reviewTurns);
+    session.resetToStart();
     cube.setState(CubePatternFormat.format(session.getFacelets()));
     cube.setStickering(CubeStickering.crossAndCentres(session.getCrossEdges()));
     findViewById(R.id.llDrillCrossProgress).setVisibility(View.GONE);
@@ -602,7 +603,7 @@ public class CrossDrillActivity extends DrillScreenActivity {
             session.setOptimalLength(found.length);
             if (reviewScramble != null) {
               showReviewLine(found.length);
-              panel.showSolutions(found.solutions, found.length);
+              panel.showSolutionsAtStart(found.solutions, found.length);
               return;
             }
             if (betweenReps && !session.getReps().isEmpty()) {

@@ -240,6 +240,15 @@ public class CrossSolutionPanel extends LinearLayout {
     showWay(0);
   }
 
+  /** As {@link #showSolutions}, the cube standing on the scramble: walked from the first move. */
+  public void showSolutionsAtStart(List<String[]> ways, int length) {
+    showSolutions(ways, length);
+    if (display != null) {
+      step = 0;
+      render();
+    }
+  }
+
   /** Between reps is the only time there is an answer to show. */
   public void hideSolutions() {
     solutions = null;
