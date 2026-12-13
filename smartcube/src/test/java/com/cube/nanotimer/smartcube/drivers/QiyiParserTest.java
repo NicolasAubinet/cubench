@@ -175,6 +175,40 @@ public class QiyiParserTest {
         < moves.get(1).getMove().getCubeTimestampMs());
   }
 
+  /** Only the newest move arrived at the delivery; a recovered one is dated back by its own age. */
+  @Test
+  public void aRecoveredTurnIsDatedBackAndHasNoHostStamp() {
+    QiyiParser parser = newParser();
+    parser.parse(cubeHello(CubeState.SOLVED_FACELETS), 1000);
+    List<QiyiEvent.MoveEvent> moves = of(parser.parse(
+        stateChange(after("U", "R"), 4, 3200, new int[][] {{1600, 8}}), 5000),
+        QiyiEvent.MoveEvent.class);
+
+    assertEquals(4000, moves.get(0).getMove().getCubeTimestampMs()); // 1000 ms before the delivery
+    assertEquals(null, moves.get(0).getMove().getHostTimestampMs());
+    assertEquals(5000, moves.get(1).getMove().getCubeTimestampMs());
+    assertEquals(Long.valueOf(5000), moves.get(1).getMove().getHostTimestampMs());
+  }
+
+  /** A turn whose packet arrived but would not decode is still owed by the next packet. */
+  @Test
+  public void aTurnInAPacketDroppedForABadStateIsRecoveredNext() {
+    QiyiParser parser = newParser();
+    parser.parse(cubeHello(CubeState.SOLVED_FACELETS), 1000);
+    int[] msg = unframe(stateChange(after("U"), 8, 2000, new int[0][]));
+    msg[7] = 0x63; // nibble 6: no such face
+    int crc = QiyiParser.crc16Modbus(msg, msg[1] - 2);
+    msg[msg[1] - 2] = crc & 0xFF;
+    msg[msg[1] - 1] = crc >> 8;
+    assertTrue(of(parser.parse(reframe(msg), 3000), QiyiEvent.MoveEvent.class).isEmpty());
+
+    List<QiyiEvent.MoveEvent> moves = of(parser.parse(
+        stateChange(after("U", "R"), 4, 3000, new int[][] {{2000, 8}}), 4000),
+        QiyiEvent.MoveEvent.class);
+    assertEquals(2, moves.size());
+    assertEquals("U", moves.get(0).getMove().getNotation());
+  }
+
   @Test
   public void historyTheLastPacketAlreadyCoveredIsNotReplayed() {
     QiyiParser parser = newParser();

@@ -122,7 +122,6 @@ public final class QiyiParser {
 
     switch (msg[2]) {
       case OP_CUBE_HELLO:
-        lastTicks = readTicks(msg);
         return parseHello(msg, length);
       case OP_STATE_CHANGE:
         return parseStateChange(msg, length, hostTimeMs);
@@ -147,6 +146,7 @@ public final class QiyiParser {
     List<QiyiEvent> events = new ArrayList<>();
     events.add(new QiyiEvent.AckRequestEvent(encodeAck(msg)));
     addBattery(events, msg, length);
+    lastTicks = readTicks(msg);
     remember(state);
     events.add(new QiyiEvent.HelloEvent(state));
     return events;
@@ -168,11 +168,10 @@ public final class QiyiParser {
       events.add(new QiyiEvent.AckRequestEvent(encodeAck(msg)));
     }
     addBattery(events, msg, length);
-    long ticks = readTicks(msg);
     if (state == null) {
-      lastTicks = ticks;
-      return events;
+      return events; // lastTicks stays put, so the next packet's history still covers this turn
     }
+    long ticks = readTicks(msg);
     int code = has(length, MOVE_OFFSET) ? msg[MOVE_OFFSET] : 0;
     Face face = code > 0 && code < FACE_BY_CODE.length ? FACE_BY_CODE[code] : null;
     if (face == null) {
@@ -228,8 +227,11 @@ public final class QiyiParser {
     List<QiyiEvent> events = new ArrayList<>();
     for (int i = found.size() - 1; i >= 0; i--) {
       int missed = (int) found.get(i)[1];
+      long at = found.get(i)[0];
+      // Dated back from the delivery by its own age, so a clock fitted on it is not fitted late.
+      long arrivedMs = hostTimeMs - Math.round((ticks - at) / 1.6);
       CubeMove move = new CubeMove(FACE_BY_CODE[missed], missed % 2 == 1,
-          fitTimestamp(found.get(i)[0], hostTimeMs), hostTimeMs);
+          fitTimestamp(at, arrivedMs), null);
       events.add(new QiyiEvent.MoveEvent(move, new CubeState(states[i])));
     }
     return events;
