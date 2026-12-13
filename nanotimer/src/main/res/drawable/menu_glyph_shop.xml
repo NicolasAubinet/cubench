@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The tile behind the one drawer mark that destroys something: the accent wash, in the warning
-     hue instead. -->
+<!-- The tile behind the drawer's shop mark: the accent wash, in the discount's green. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-  <solid android:color="@color/danger_wash_15"/>
+  <solid android:color="#267BD983"/>
   <corners android:radius="10dp"/>
 </shape>

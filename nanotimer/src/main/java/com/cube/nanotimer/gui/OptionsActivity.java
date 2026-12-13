@@ -17,7 +17,9 @@ import com.cube.nanotimer.R;
 import com.cube.nanotimer.cube.SmartCubeGate;
 import com.cube.nanotimer.gui.widget.CoachPlansForDialog;
 import com.cube.nanotimer.gui.widget.CoachPlansGuard;
+import com.cube.nanotimer.gui.widget.LanguagePicker;
 import com.cube.nanotimer.gui.widget.ReleaseNotes;
+import com.cube.nanotimer.gui.widget.SelectionHandler;
 import com.cube.nanotimer.gui.widget.dialog.CoachCodeDialog;
 import com.cube.nanotimer.services.db.DataCallback;
 import com.cube.nanotimer.util.YesNoListener;
@@ -37,7 +39,9 @@ import java.text.DateFormat;
 import java.util.Date;
 import java.util.List;
 
-public class OptionsActivity extends NanoTimerActivity {
+public class OptionsActivity extends NanoTimerActivity implements SelectionHandler {
+
+  private static final int ID_LANGUAGE = 1;
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
@@ -64,6 +68,13 @@ public class OptionsActivity extends NanoTimerActivity {
     return super.onOptionsItemSelected(item);
   }
 
+  @Override
+  public void itemSelected(int id, int position) {
+    if (id == ID_LANGUAGE) {
+      LanguagePicker.picked(this, position);
+    }
+  }
+
   public static class OptionsFragment extends PreferenceFragment {
 
     @Override
@@ -79,6 +90,7 @@ public class OptionsActivity extends NanoTimerActivity {
       showCoach();
       guardPreferredMethod();
       showUsageSharing();
+      showLanguage();
 
       // Null when the reflection-based PreferenceFragment could not build its manager, which it
       // swallows rather than crashing on.
@@ -92,6 +104,23 @@ public class OptionsActivity extends NanoTimerActivity {
           }
         });
       }
+    }
+
+    /** The language row, naming the one in use; a new pick restarts the app in it. */
+    private void showLanguage() {
+      Preference language = findPreference("language");
+      if (language == null) {
+        return;
+      }
+      language.setSummary(LanguagePicker.currentName(getActivity()));
+      language.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+        @Override
+        public boolean onPreferenceClick(Preference preference) {
+          OptionsActivity activity = (OptionsActivity) getActivity();
+          LanguagePicker.show(activity, ID_LANGUAGE, activity);
+          return true;
+        }
+      });
     }
 
     /**

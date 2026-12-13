@@ -101,7 +101,6 @@
   <string name="clear_history">Clear history</string>
   <string name="clear_history_title">Clear this history?</string>
   <string name="delete_solve_type_title">Delete this solve type?</string>
-  <string name="clear_history_solve_type_confirmation">Are you sure you want to delete all the times for this solve type?</string>
   <string name="clear_all_history_confirmation">Are you sure you want to delete the whole history?</string>
 
   <string name="language">Language</string>
@@ -1355,8 +1354,13 @@
   <!-- ================= Analysis hub ================= -->
   <string name="analysis_title">Analysis</string>
   <string name="menu_section_smartcube">Smart cube</string>
-  <string name="menu_section_data">Your data</string>
   <string name="menu_section_app">App</string>
+  <!-- SpeedCubeShop affiliate link (ShopLink): the discount is the same word in every language. -->
+  <string name="shop_discount" translatable="false">-5%</string>
+  <string name="shop_cubes">Shop cubes</string>
+  <string name="shop_drawer_sub">SpeedCubeShop · supports Cubench</string>
+  <string name="shop_no_smart_cube">No smart cube yet? 5% off at SpeedCubeShop</string>
+  <string name="clear_history_named_confirmation">Delete all the times of \'%1$s\'? The solve type itself is kept.</string>
   <string name="menu_drills">Drills</string>
   <string name="menu_coaching">Coaching</string>
   <string name="menu_premium_tag">Premium</string>

@@ -241,6 +241,8 @@
        android:background="@drawable/dialog_action_button_ghost"
        android:text="@string/analysis_sample_browse"
        style="@style/DialogActionButton"/>
+
+    <include layout="@layout/shop_link_line"/>
   </LinearLayout>
 
 </LinearLayout>

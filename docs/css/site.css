@@ -133,6 +133,12 @@ ul.points li b { color: var(--ink); font-weight: 500; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
 .chips li { font-size: 14px; padding: 5px 12px; border-radius: 999px; background: var(--card2); color: var(--ink); }
 .note { font-size: 14px; color: var(--ink3); margin-top: 16px; }
+/* SpeedCubeShop affiliate card under the supported cubes */
+.shop { display: flex; align-items: center; gap: 14px; margin-top: 18px; padding: 16px 20px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); color: var(--ink2); font-size: 15px; text-decoration: none; transition: border-color .2s; }
+.shop:hover { border-color: var(--accent); }
+.shop b { color: var(--ink); font-weight: 500; }
+.shop-pill { flex: none; background: #7BD983; color: #14181c; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+.shop-go { flex: none; margin-left: auto; color: var(--accent-ink); font-size: 22px; line-height: 1; }
 .note a { color: var(--accent-ink); }
 
 .final { text-align: center; padding: 120px 0; background: var(--stage); border-top: 1px solid var(--line); margin-top: 110px; color: #f2f4f5; }

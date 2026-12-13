@@ -24,6 +24,8 @@
      android:textColor="@color/secondary_text"
      android:textSize="12.5sp"/>
 
+  <include layout="@layout/shop_link_line"/>
+
   <LinearLayout
      android:id="@+id/newsFeatures"
      android:layout_width="match_parent"

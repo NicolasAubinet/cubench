@@ -7,6 +7,10 @@
   <PreferenceCategory
      android:title="@string/look_and_feel">
 
+    <Preference
+       android:key="language"
+       android:title="@string/language"/>
+
     <SwitchPreference
        android:key="show_time_when_running"
        android:title="@string/show_time_when_running"

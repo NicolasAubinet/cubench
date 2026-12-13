@@ -93,7 +93,6 @@
   <string name="clear_history">Effacer l\'historique</string>
   <string name="clear_history_title">Effacer cet historique ?</string>
   <string name="delete_solve_type_title">Supprimer ce type de résolution ?</string>
-  <string name="clear_history_solve_type_confirmation">Êtes-vous sûr de vouloir supprimer tous les temps pour ce type de résolution?</string>
   <string name="clear_all_history_confirmation">Êtes-vous sûr de vouloir supprimer tout l\'historique?</string>
 
   <string name="language">Langue</string>
@@ -1305,8 +1304,11 @@
   <!-- ================= Analysis hub ================= -->
   <string name="analysis_title">Analyse</string>
   <string name="menu_section_smartcube">Smart cube</string>
-  <string name="menu_section_data">Vos données</string>
   <string name="menu_section_app">Application</string>
+  <string name="shop_cubes">Acheter des cubes</string>
+  <string name="shop_drawer_sub">SpeedCubeShop · soutient Cubench</string>
+  <string name="shop_no_smart_cube">Pas encore de smart cube ? 5 % de réduction chez SpeedCubeShop</string>
+  <string name="clear_history_named_confirmation">Supprimer tous les temps de \'%1$s\' ? Le type de résolution est conservé.</string>
   <string name="menu_drills">Drills</string>
   <string name="menu_coaching">Coaching</string>
   <string name="menu_premium_tag">Premium</string>

@@ -3,8 +3,6 @@ package com.cube.nanotimer.gui;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
-import android.content.SharedPreferences.Editor;
 import android.content.res.Configuration;
 import android.graphics.PorterDuff;
 import android.graphics.Rect;
@@ -70,6 +68,7 @@ import com.cube.nanotimer.util.coach.CoachPlans;
 import com.cube.nanotimer.util.exportimport.ErrorListener;
 import com.cube.nanotimer.util.exportimport.csvimport.CSVImporter;
 import com.cube.nanotimer.util.helper.DialogUtils;
+import com.cube.nanotimer.util.helper.ShopLink;
 import com.cube.nanotimer.util.helper.TimeColorScale;
 import com.cube.nanotimer.util.helper.Utils;
 import com.cube.nanotimer.util.view.EnterAnimation;
@@ -98,7 +97,6 @@ import java.util.Calendar;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 public class MainScreenActivity extends DrawerLayoutActivity implements SelectionHandler, SelectorHelpHandler, ResultListener, TimeChangedHandler, SolveNavigator {
@@ -157,15 +155,14 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
   private static final int MENU_GRAPHS = 1;
   /** The algorithm library: outside the smart cube section, since it works without one. */
   private static final int MENU_ALGORITHMS = 2;
-  private static final int MENU_DRILLS = 3;
-  private static final int MENU_ANALYSIS = 4;
-  private static final int MENU_COACHING = 5;
+  private static final int MENU_IMPORT_EXPORT = 3;
+  private static final int MENU_DRILLS = 4;
+  private static final int MENU_ANALYSIS = 5;
+  private static final int MENU_COACHING = 6;
   private static final String COACH_INVITE_TAG = "coach_invite";
-  private static final int MENU_IMPORT_EXPORT = 6;
-  private static final int MENU_CLEAR_HISTORY = 7;
-  private static final int MENU_LANGUAGE = 8;
-  private static final int MENU_ABOUT = 9;
-  private static final int MENU_RATE = 10;
+  private static final int MENU_SHOP = 7;
+  private static final int MENU_ABOUT = 8;
+  private static final int MENU_RATE = 9;
 
   /** A row that names the group under it rather than leading anywhere, and cannot be tapped. */
   private static final int MENU_HEADER = -1;
@@ -209,7 +206,6 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
   private static final int ID_CUBETYPE = 1;
   private static final int ID_SOLVETYPE = 2;
   private static final int ID_IMPORTEXPORT = 3;
-  private static final int ID_LANGUAGE = 4;
   private static final int ID_SORT = 5;
   /** One id per statistics cell, so a pick comes back knowing which cell asked. */
   private static final int ID_STAT_CELL = 10;
@@ -444,22 +440,6 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
         PuzzleIcons.forCubeType(curCubeType), PuzzleIcons.colorForCubeType(curCubeType)));
   }
 
-  /** Which language the list is already on, so the picker marks it as every other picker does. */
-  private int currentLanguageIndex() {
-    String current = getApplicationContext()
-      .getSharedPreferences(Utils.LANGUAGE_PREFS_NAME, 0).getString(Utils.LANGUAGE_PREF_KEY, null);
-    if (current == null) {
-      current = Locale.getDefault().getLanguage();
-    }
-    String[] codes = getResources().getStringArray(R.array.language_codes);
-    for (int i = 0; i < codes.length; i++) {
-      if (codes[i].equals(current)) {
-        return i;
-      }
-    }
-    return -1;
-  }
-
   private String currentPuzzleName() {
     return curCubeType == null ? "" : curCubeType.getName();
   }
@@ -491,11 +471,7 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
           shown.add(getString(R.string.menu_section_smartcube));
         }
       }
-      if (entry == MENU_IMPORT_EXPORT) {
-        entries.add(MENU_HEADER);
-        shown.add(getString(R.string.menu_section_data));
-      }
-      if (entry == MENU_LANGUAGE) {
+      if (entry == MENU_SHOP) {
         entries.add(MENU_HEADER);
         shown.add(getString(R.string.menu_section_app));
       }
@@ -653,31 +629,8 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
         ArrayList<Integer> icons = new ArrayList<>(Arrays.asList(R.drawable.import_icon, R.drawable.export_icon));
         DialogUtils.showFragment(this, SelectorFragmentDialog.newInstance(ID_IMPORTEXPORT, items, icons, null, true, this));
         break;
-      case MENU_CLEAR_HISTORY:
-        DialogUtils.showDestructiveConfirmDialog(this, R.string.clear_history_title,
-            R.string.clear_history_solve_type_confirmation, R.string.delete, R.string.cancel, new YesNoListener() {
-          @Override
-          public void onYes() {
-            if (curSolveType != null) {
-              App.INSTANCE.getService().deleteHistory(curSolveType, new DataCallback<Void>() {
-                @Override
-                public void onData(Void data) {
-                  refreshHistory();
-                }
-              });
-            }
-          }
-        });
-        break;
-      case MENU_LANGUAGE:
-        items = new ArrayList<>(Arrays.asList(getResources().getStringArray(R.array.languages)));
-        ArrayList<Integer> flagIcons = new ArrayList<>();
-        for (int flag : Utils.languageFlags()) {
-          flagIcons.add(flag);
-        }
-        DialogUtils.showFragment(this, SelectorFragmentDialog
-          .newInstance(ID_LANGUAGE, items, flagIcons, null, true, this)
-          .setSelection(currentLanguageIndex()));
+      case MENU_SHOP:
+        ShopLink.open(this);
         break;
       case MENU_ABOUT:
         DialogUtils.showFragment(this, AboutDialog.newInstance());
@@ -1410,21 +1363,6 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
         } else if (position == 1) {
           startActivity(new Intent(this, ExportActivity.class));
         }
-      } else if (id == ID_LANGUAGE) {
-        String localeCode = getResources().getStringArray(R.array.language_codes)[position];
-        if (localeCode.isEmpty()) {
-          localeCode = null;
-        }
-
-        SharedPreferences prefs = getApplicationContext().getSharedPreferences(Utils.LANGUAGE_PREFS_NAME, 0);
-
-        if (!prefs.getString(Utils.LANGUAGE_PREF_KEY, "").equals(localeCode)) {
-          Editor editor = prefs.edit();
-          editor.putString(Utils.LANGUAGE_PREF_KEY, localeCode);
-          editor.commit(); // MUST use commit instead of apply to make sure the pref is updated before restarting app
-
-          Utils.restartApp(getBaseContext());
-        }
       }
     }
   }
@@ -1621,6 +1559,14 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     pill.setTextColor(ContextCompat.getColor(this, beta ? R.color.on_accent : R.color.graybg));
   }
 
+  /** The shop row's discount, in the coach tag's place: green, a saving rather than the amber cost. */
+  private void showShopTag(TextView pill) {
+    pill.setVisibility(View.VISIBLE);
+    pill.setBackgroundResource(R.drawable.discount_tag);
+    pill.setText(R.string.shop_discount);
+    pill.setTextColor(ContextCompat.getColor(this, R.color.graybg));
+  }
+
   private class MenuListAdapter extends ArrayAdapter<String> {
     private LayoutInflater inflater;
     private String[] objects;
@@ -1689,11 +1635,8 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
           case MENU_IMPORT_EXPORT:
             imageResource = R.drawable.menu_import_export;
             break;
-          case MENU_CLEAR_HISTORY:
-            imageResource = R.drawable.menu_clear;
-            break;
-          case MENU_LANGUAGE:
-            imageResource = R.drawable.menu_language;
+          case MENU_SHOP:
+            imageResource = R.drawable.menu_shop;
             break;
           case MENU_ABOUT:
             imageResource = R.drawable.menu_about;
@@ -1706,15 +1649,17 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
           icon.setImageResource(imageResource);
         }
 
-        boolean destructive = menuEntries[position] == MENU_CLEAR_HISTORY;
+        boolean shop = menuEntries[position] == MENU_SHOP;
         icon.setColorFilter(ContextCompat.getColor(MainScreenActivity.this,
-            destructive ? R.color.danger_text : R.color.lightblue));
+            shop ? R.color.green_soft : R.color.lightblue));
         view.findViewById(R.id.menuGlyphTile).setBackgroundResource(
-            destructive ? R.drawable.menu_glyph_danger : R.drawable.hero_glyph);
+            shop ? R.drawable.menu_glyph_shop : R.drawable.hero_glyph);
+        if (shop) {
+          showShopTag((TextView) view.findViewById(R.id.tvMenuPremium));
+        }
 
         TextView tvName = (TextView) view.findViewById(R.id.tvText);
-        tvName.setTextColor(ContextCompat.getColor(MainScreenActivity.this,
-            destructive ? R.color.danger_text : R.color.white));
+        tvName.setTextColor(ContextCompat.getColor(MainScreenActivity.this, R.color.white));
         tvName.setText(objects[position]);
 
         // Dimmed rather than left out, so the section does not change shape with the solve type.
@@ -1726,8 +1671,9 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
         TextView tvSubtext = (TextView) view.findViewById(R.id.tvSubtext);
         // A dimmed row says why; otherwise the beta says it is free, to a newcomer only.
         boolean free = tag == CoachBetaLook.Drawer.BETA_FREE;
-        tvSubtext.setVisibility(unavailable || free ? View.VISIBLE : View.GONE);
-        tvSubtext.setText(unavailable ? coaching ? R.string.menu_coach_unavailable
+        tvSubtext.setVisibility(unavailable || free || shop ? View.VISIBLE : View.GONE);
+        tvSubtext.setText(shop ? R.string.shop_drawer_sub
+            : unavailable ? coaching ? R.string.menu_coach_unavailable
             : R.string.menu_hub_unavailable : R.string.coach_beta_drawer_free);
       }
       return view;

@@ -8,6 +8,7 @@ import android.widget.TextView;
 
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.util.coach.CoachBetaLook;
+import com.cube.nanotimer.util.helper.ShopLink;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,6 +41,7 @@ public final class SmartCubeFeatures {
   public static List<View> fill(View root, LayoutInflater inflater) {
     List<View> rows = new ArrayList<View>();
     LinearLayout features = root.findViewById(R.id.newsFeatures);
+    ShopLink.bind(root.findViewById(R.id.shopLinkLine));
     for (int[] feature : FEATURES) {
       View row = inflater.inflate(R.layout.smart_cube_news_row, features, false);
       ((ImageView) row.findViewById(R.id.imgNewsRow)).setImageResource(feature[0]);

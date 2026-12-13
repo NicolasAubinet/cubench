@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SpeedCubeShop's link where a smart cube is pitched to someone without one: a quiet line, never
+     a button, so it sits under the pitch rather than competing with it. ShopLink.bind opens it. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+   android:id="@+id/shopLinkLine"
+   android:layout_width="wrap_content"
+   android:layout_height="wrap_content"
+   android:layout_gravity="center_horizontal"
+   android:gravity="center_vertical"
+   android:orientation="horizontal"
+   android:minHeight="40dp"
+   android:paddingLeft="10dp"
+   android:paddingRight="10dp"
+   android:background="?android:attr/selectableItemBackground">
+
+  <ImageView
+     android:layout_width="15dp"
+     android:layout_height="15dp"
+     android:src="@drawable/menu_shop"
+     android:tint="@color/green_soft"
+     android:contentDescription="@null"/>
+
+  <TextView
+     android:layout_width="wrap_content"
+     android:layout_height="wrap_content"
+     android:layout_marginStart="7dp"
+     android:layout_marginLeft="7dp"
+     android:text="@string/shop_no_smart_cube"
+     android:textColor="@color/lightblue"
+     android:textSize="13sp"/>
+
+  <TextView
+     android:layout_width="wrap_content"
+     android:layout_height="wrap_content"
+     android:layout_marginStart="4dp"
+     android:layout_marginLeft="4dp"
+     android:text="›"
+     android:textColor="@color/lightblue"
+     android:textSize="15sp"
+     android:importantForAccessibility="no"/>
+</LinearLayout>

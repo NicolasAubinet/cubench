@@ -75,6 +75,7 @@ public class SolveTypesActivity extends NanoTimerActivity implements SelectionHa
   private static final int ACTION_EDIT = 0;
   private static final int ACTION_DELETE = 1;
   private static final int ACTION_CREATESTEPS = 2;
+  private static final int ACTION_CLEAR_HISTORY = 3;
 
   /**
    * How much of a kind's colour the tile behind its mark, and the chip that names it, carry. Higher
@@ -179,6 +180,8 @@ public class SolveTypesActivity extends NanoTimerActivity implements SelectionHa
     if (!solveType.hasSteps()) {
       actions.add(new SolveTypeAction(ACTION_CREATESTEPS, R.string.add_steps, R.drawable.ic_solvetype_steps, false));
     }
+    actions.add(new SolveTypeAction(ACTION_CLEAR_HISTORY, R.string.clear_history,
+        R.drawable.ic_menu_clear_history, true));
     actions.add(new SolveTypeAction(ACTION_DELETE, R.string.delete, R.drawable.ic_menu_delete, true));
 
     new AlertDialog.Builder(this, R.style.NanoTimerDialogTheme)
@@ -262,6 +265,21 @@ public class SolveTypesActivity extends NanoTimerActivity implements SelectionHa
                   if (carriesPlans) {
                     CoachPlansGuard.movePlans(SolveTypesActivity.this, another);
                   }
+                }
+              });
+            }
+          });
+    } else if (action == ACTION_CLEAR_HISTORY) {
+      final SolveType solveType = liSolveTypes.get(position);
+      String message = getString(R.string.clear_history_named_confirmation,
+          Utils.toSolveTypeLocalizedName(this, solveType.getName()));
+      DialogUtils.showDestructiveConfirmDialog(this, R.string.clear_history_title, message,
+          R.string.delete, R.string.cancel, new YesNoListener() {
+            @Override
+            public void onYes() {
+              App.INSTANCE.getService().deleteHistory(solveType, new DataCallback<Void>() {
+                @Override
+                public void onData(Void data) {
                 }
               });
             }

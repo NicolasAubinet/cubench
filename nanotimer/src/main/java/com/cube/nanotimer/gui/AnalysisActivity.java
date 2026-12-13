@@ -60,6 +60,7 @@ import com.cube.nanotimer.session.MethodStatistics;
 import com.cube.nanotimer.util.FormatterService;
 import com.cube.nanotimer.util.YesNoListener;
 import com.cube.nanotimer.util.helper.DialogUtils;
+import com.cube.nanotimer.util.helper.ShopLink;
 import com.cube.nanotimer.util.coach.CoachAccess;
 import com.cube.nanotimer.util.coach.CoachBeta;
 import com.cube.nanotimer.util.coach.CoachBetaLook;
@@ -1043,6 +1044,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
         DialogUtils.showFragment(AnalysisActivity.this, new SmartCubeConnectDialog());
       }
     });
+    ShopLink.bind(findViewById(R.id.shopLinkLine));
     findViewById(R.id.buAnalysisSampleBrowse).setOnClickListener(new View.OnClickListener() {
       @Override
       public void onClick(View v) {
