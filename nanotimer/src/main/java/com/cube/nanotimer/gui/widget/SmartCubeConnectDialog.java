@@ -37,6 +37,7 @@ import com.cube.nanotimer.smartcube.model.CubeState;
 import com.cube.nanotimer.smartcube.model.CubeStateListener;
 import com.cube.nanotimer.smartcube.model.DiscoveredCube;
 import com.cube.nanotimer.util.helper.DialogUtils;
+import com.cube.nanotimer.util.helper.ShopLink;
 import com.cube.nanotimer.util.view.ScrollHint;
 import com.cube.nanotimer.util.view.SmartCubeRadarView;
 import java.util.ArrayList;
@@ -52,6 +53,7 @@ import java.util.List;
 public class SmartCubeConnectDialog extends NanoTimerBottomSheetFragment {
 
   private View introPanel;
+  private View scanShopLine;
   private View pairPanel;
   private Button btnIntroContinue;
   private View pairActions;
@@ -132,6 +134,8 @@ public class SmartCubeConnectDialog extends NanoTimerBottomSheetFragment {
     btnFix = v.findViewById(R.id.buSmartCubeFix);
     tvListLabel = v.findViewById(R.id.tvSmartCubeListLabel);
     cubeList = v.findViewById(R.id.smartCubeList);
+    scanShopLine = v.findViewById(R.id.smartCubeScanShopLine);
+    ShopLink.bind(scanShopLine);
     resyncBlock = v.findViewById(R.id.smartCubeResyncBlock);
     btnResync = v.findViewById(R.id.btnSmartCubeResync);
     btnDisconnect = v.findViewById(R.id.btnSmartCubeDisconnect);
@@ -368,6 +372,7 @@ public class SmartCubeConnectDialog extends NanoTimerBottomSheetFragment {
     setBody(target.getName());
     tvListLabel.setVisibility(View.GONE);
     cubeList.setVisibility(View.GONE);
+    scanShopLine.setVisibility(View.GONE);
     btnFix.setVisibility(View.GONE);
 
     SmartCubeManager.INSTANCE.connect(target, new ConnectCallback() {
@@ -425,6 +430,7 @@ public class SmartCubeConnectDialog extends NanoTimerBottomSheetFragment {
     btnFix.setVisibility(View.GONE);
     tvListLabel.setVisibility(View.GONE);
     cubeList.setVisibility(View.GONE);
+    scanShopLine.setVisibility(View.GONE);
     resyncBlock.setVisibility(View.VISIBLE);
     cbAutoConnect.setVisibility(View.VISIBLE);
     setRadarCompact(true);
@@ -470,6 +476,7 @@ public class SmartCubeConnectDialog extends NanoTimerBottomSheetFragment {
             R.plurals.smart_cube_found_count, discovered.size(), discovered.size()));
     tvListLabel.setVisibility(View.VISIBLE);
     cubeList.setVisibility(empty ? View.GONE : View.VISIBLE);
+    scanShopLine.setVisibility(ShopLink.noCubeYet() ? View.VISIBLE : View.GONE);
     btnFix.setVisibility(View.GONE);
     resyncBlock.setVisibility(View.GONE);
     cbAutoConnect.setVisibility(View.GONE);
@@ -544,6 +551,7 @@ public class SmartCubeConnectDialog extends NanoTimerBottomSheetFragment {
     btnFix.setVisibility(View.VISIBLE);
     tvListLabel.setVisibility(View.GONE);
     cubeList.setVisibility(View.GONE);
+    scanShopLine.setVisibility(View.GONE);
     resyncBlock.setVisibility(View.GONE);
     cbAutoConnect.setVisibility(View.GONE);
     setRadarCompact(false);

@@ -132,6 +132,16 @@
              android:layout_height="wrap_content"
              android:orientation="vertical"/>
 
+          <!-- Shown while scanning, until a cube has ever been connected: whoever pairs with no cube
+               to hand learns where to get one. -->
+          <include
+             android:id="@+id/smartCubeScanShopLine"
+             layout="@layout/shop_link_line"
+             android:layout_width="wrap_content"
+             android:layout_height="wrap_content"
+             android:layout_marginTop="10dp"
+             android:visibility="gone"/>
+
           <!-- Realigning a cube that has lost track of itself: the picture and its buttons, kept
                together in one well so the buttons never read as general-purpose actions. -->
           <LinearLayout

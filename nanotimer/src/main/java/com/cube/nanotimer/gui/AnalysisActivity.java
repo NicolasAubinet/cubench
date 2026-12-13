@@ -1044,7 +1044,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
         DialogUtils.showFragment(AnalysisActivity.this, new SmartCubeConnectDialog());
       }
     });
-    ShopLink.bind(findViewById(R.id.shopLinkLine));
+    ShopLink.bindForNewcomer(findViewById(R.id.shopLinkLine));
     findViewById(R.id.buAnalysisSampleBrowse).setOnClickListener(new View.OnClickListener() {
       @Override
       public void onClick(View v) {
