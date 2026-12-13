@@ -7,6 +7,7 @@ import static org.junit.Assert.assertTrue;
 
 import com.cube.nanotimer.smartcube.crypto.Aes128;
 import com.cube.nanotimer.smartcube.crypto.GanCipher;
+import com.cube.nanotimer.smartcube.cube.CubieCube;
 import com.cube.nanotimer.smartcube.model.CubeState;
 import com.cube.nanotimer.smartcube.model.Face;
 import java.util.ArrayList;
@@ -146,6 +147,61 @@ public class QiyiParserTest {
     assertTrue(of(events, QiyiEvent.StateEvent.class).isEmpty());
   }
 
+  // ---- turns lost on the way, recovered from the history -----------------------------------
+
+  private static String after(String... turns) {
+    CubieCube cube = new CubieCube();
+    for (String turn : turns) {
+      cube.applyMove(Face.valueOf(turn.substring(0, 1)), turn.endsWith("'"));
+    }
+    return cube.toFaceCube();
+  }
+
+  /** Report 53c092d2: the Rb perm's closing L2 arrived as one L. */
+  @Test
+  public void aTurnWhoseStateChangeWasLostIsReplayedFromTheHistory() {
+    QiyiParser parser = newParser();
+    parser.parse(cubeHello(CubeState.SOLVED_FACELETS), 1000);
+    List<QiyiEvent.MoveEvent> moves = of(parser.parse(
+        stateChange(after("U", "R"), 4, 3000, new int[][] {{2000, 8}, {500, 3}}), 5000),
+        QiyiEvent.MoveEvent.class);
+
+    assertEquals(2, moves.size());
+    assertEquals("U", moves.get(0).getMove().getNotation());
+    assertEquals(after("U"), moves.get(0).getStateAfter().getFacelets());
+    assertEquals("R", moves.get(1).getMove().getNotation());
+    assertEquals(after("U", "R"), moves.get(1).getStateAfter().getFacelets());
+    assertTrue(moves.get(0).getMove().getCubeTimestampMs()
+        < moves.get(1).getMove().getCubeTimestampMs());
+  }
+
+  @Test
+  public void historyTheLastPacketAlreadyCoveredIsNotReplayed() {
+    QiyiParser parser = newParser();
+    parser.parse(cubeHello(CubeState.SOLVED_FACELETS), 1000);
+    parser.parse(stateChange(after("U"), 8, 2000, new int[][] {{900, 3}}), 3000);
+    List<QiyiEvent> events =
+        parser.parse(stateChange(after("U", "R"), 4, 3000, new int[][] {{2000, 8}}), 4000);
+    assertEquals("R", single(events, QiyiEvent.MoveEvent.class).getMove().getNotation());
+  }
+
+  /** Recovery is only trusted when it lands on the state the previous packet gave. */
+  @Test
+  public void historyThatDoesNotJoinTheKnownStateIsIgnored() {
+    QiyiParser parser = newParser();
+    parser.parse(cubeHello(CubeState.SOLVED_FACELETS), 1000);
+    List<QiyiEvent> events = parser.parse(
+        stateChange(after("U", "R"), 4, 3000, new int[][] {{2000, 10}}), 4000);
+    assertEquals("R", single(events, QiyiEvent.MoveEvent.class).getMove().getNotation());
+  }
+
+  @Test
+  public void nothingIsReplayedBeforeAnyPacketSaidWhereTheCubeStood() {
+    List<QiyiEvent> events = newParser().parse(
+        stateChange(after("U", "R"), 4, 3000, new int[][] {{2000, 8}}), 4000);
+    assertEquals("R", single(events, QiyiEvent.MoveEvent.class).getMove().getNotation());
+  }
+
   // ---- the needs-ACK solved glitch ---------------------------------------------------------
 
   @Test
@@ -268,8 +324,24 @@ public class QiyiParserTest {
 
   private static int[] stateChange(String facelets, int move, int battery, int ticks,
       boolean needsAck) {
+    return stateChange(facelets, move, battery, ticks, needsAck, new int[0][]);
+  }
+
+  private static int[] stateChange(String facelets, int move, int ticks, int[][] history) {
+    return stateChange(facelets, move, 88, ticks, false, history);
+  }
+
+  /** {@code history} is {ticks, move} records, newest first, written from offset 86 down. */
+  private static int[] stateChange(String facelets, int move, int battery, int ticks,
+      boolean needsAck, int[][] history) {
+    int[] records = new int[55]; // bytes 36..90
+    for (int k = 0; k < history.length; k++) {
+      int off = 50 - 5 * k;
+      System.arraycopy(beU32(history[k][0]), 0, records, off, 4);
+      records[off + 4] = history[k][1];
+    }
     return frame(concat(new int[] {QiyiParser.OP_STATE_CHANGE}, beU32(ticks), stateBytes(facelets),
-        new int[] {move, battery}, new int[55], new int[] {needsAck ? 1 : 0})); // bytes 36..90 spare
+        new int[] {move, battery}, records, new int[] {needsAck ? 1 : 0}));
   }
 
   /** 54 facelets to 27 colour-nibble bytes, low nibble first. */

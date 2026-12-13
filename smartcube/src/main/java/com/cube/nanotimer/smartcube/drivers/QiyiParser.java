@@ -1,6 +1,7 @@
 package com.cube.nanotimer.smartcube.drivers;
 
 import com.cube.nanotimer.smartcube.crypto.Aes128;
+import com.cube.nanotimer.smartcube.cube.CubieCube;
 import com.cube.nanotimer.smartcube.model.CubeMove;
 import com.cube.nanotimer.smartcube.model.CubeState;
 import com.cube.nanotimer.smartcube.model.Face;
@@ -14,9 +15,14 @@ import java.util.List;
  * (GPL-3.0). No BLE/Android dependencies.
  *
  * <p>Unlike every other brand here, <b>the cube is authoritative</b>: each state change carries the
- * full facelet state, so there is no move tracking, no {@link com.cube.nanotimer.smartcube.cube.CubieCube},
- * no serial, and consequently no desync to detect or heal. The move byte is informational — the
- * state is the truth.
+ * full facelet state, so there is no move tracking, no serial, and consequently no desync to detect
+ * or heal. The move byte is informational — the state is the truth.
+ *
+ * <p>A state change can still go missing on the way (a fast double turn arriving as one quarter, a
+ * pair-insert turn gone, seen in two user reports on 2.2.2). Each one carries the cube's last moves
+ * with their timestamps, 5 bytes each from offset 86 down, as csTimer reads them, so the turns
+ * dated after the previous packet are replayed before the current one. They are kept only when
+ * undoing them from the reported state lands exactly on the state the previous packet gave.
  */
 public final class QiyiParser {
 
@@ -60,6 +66,8 @@ public final class QiyiParser {
   private static final int MOVE_OFFSET = 34; // state change only
   private static final int BATTERY_OFFSET = 35;
   private static final int NEEDS_ACK_OFFSET = 91; // state change only
+  private static final int HISTORY_RECORD = 5; // u32 timestamp + move byte, newest at offset 86
+  private static final int HISTORY_DEPTH = 9;
 
   private final Aes128 aes = new Aes128(FIXED_KEY);
   private final CubeClock clock = new CubeClock();
@@ -67,6 +75,8 @@ public final class QiyiParser {
 
   private int batteryLevel = 0;
   private boolean batteryReported; // so a genuine 0% is still reported once
+  private long lastTicks = -1; // cube time of the previous packet, -1 before any
+  private CubieCube known; // state the previous packet gave
 
   public QiyiParser(int[] macBytes) {
     this.mac = macBytes.clone();
@@ -112,6 +122,7 @@ public final class QiyiParser {
 
     switch (msg[2]) {
       case OP_CUBE_HELLO:
+        lastTicks = readTicks(msg);
         return parseHello(msg, length);
       case OP_STATE_CHANGE:
         return parseStateChange(msg, length, hostTimeMs);
@@ -120,6 +131,7 @@ public final class QiyiParser {
       // inventing a state — and nothing depends on it, since a pull is only ever a convenience.
       case OP_CURRENT_STATE: {
         CubeState state = decodeState(msg, length);
+        remember(state);
         return state == null ? List.of() : List.of(new QiyiEvent.StateEvent(state));
       }
       default:
@@ -135,6 +147,7 @@ public final class QiyiParser {
     List<QiyiEvent> events = new ArrayList<>();
     events.add(new QiyiEvent.AckRequestEvent(encodeAck(msg)));
     addBattery(events, msg, length);
+    remember(state);
     events.add(new QiyiEvent.HelloEvent(state));
     return events;
   }
@@ -155,7 +168,9 @@ public final class QiyiParser {
       events.add(new QiyiEvent.AckRequestEvent(encodeAck(msg)));
     }
     addBattery(events, msg, length);
+    long ticks = readTicks(msg);
     if (state == null) {
+      lastTicks = ticks;
       return events;
     }
     int code = has(length, MOVE_OFFSET) ? msg[MOVE_OFFSET] : 0;
@@ -163,10 +178,81 @@ public final class QiyiParser {
     if (face == null) {
       events.add(new QiyiEvent.StateEvent(state));
     } else {
+      events.addAll(missedMoves(msg, ticks, code, state, hostTimeMs));
       events.add(new QiyiEvent.MoveEvent(
-          new CubeMove(face, code % 2 == 1, fitTimestamp(msg, hostTimeMs), hostTimeMs), state));
+          new CubeMove(face, code % 2 == 1, fitTimestamp(ticks, hostTimeMs), hostTimeMs), state));
+    }
+    lastTicks = ticks;
+    remember(state);
+    return events;
+  }
+
+  /**
+   * The turns in this packet's history dated after the previous packet, oldest first, each with the
+   * state it left; none unless undoing them and {@code code} from {@code after} gives the known state.
+   */
+  private List<QiyiEvent> missedMoves(int[] msg, long ticks, int code, CubeState after,
+      long hostTimeMs) {
+    if (lastTicks < 0 || known == null) {
+      return List.of();
+    }
+    List<long[]> found = new ArrayList<>(); // {ticks, code}, newest first
+    for (int k = 1; k <= HISTORY_DEPTH; k++) {
+      int off = NEEDS_ACK_OFFSET - HISTORY_RECORD * k;
+      long at = readTicks(msg, off);
+      if (at <= lastTicks || at > ticks) {
+        break;
+      }
+      int missed = msg[off + 4];
+      if (missed < 1 || missed >= FACE_BY_CODE.length) {
+        return List.of();
+      }
+      found.add(new long[] {at, missed});
+    }
+    if (found.isEmpty()) {
+      return List.of();
+    }
+    CubieCube walk = new CubieCube();
+    if (!walk.fromFacelet(after.getFacelets())) {
+      return List.of();
+    }
+    undo(walk, code);
+    String[] states = new String[found.size()];
+    for (int i = 0; i < found.size(); i++) {
+      states[i] = walk.toFaceCube();
+      undo(walk, (int) found.get(i)[1]);
+    }
+    if (!walk.equals(known)) {
+      return List.of();
+    }
+    List<QiyiEvent> events = new ArrayList<>();
+    for (int i = found.size() - 1; i >= 0; i--) {
+      int missed = (int) found.get(i)[1];
+      CubeMove move = new CubeMove(FACE_BY_CODE[missed], missed % 2 == 1,
+          fitTimestamp(found.get(i)[0], hostTimeMs), hostTimeMs);
+      events.add(new QiyiEvent.MoveEvent(move, new CubeState(states[i])));
     }
     return events;
+  }
+
+  private static void undo(CubieCube cube, int code) {
+    cube.applyMove(FACE_BY_CODE[code], code % 2 == 0);
+  }
+
+  private void remember(CubeState state) {
+    if (state == null) {
+      return;
+    }
+    CubieCube cube = new CubieCube();
+    known = cube.fromFacelet(state.getFacelets()) ? cube : null;
+  }
+
+  private static long readTicks(int[] msg) {
+    return readTicks(msg, TS_OFFSET);
+  }
+
+  private static long readTicks(int[] msg, int off) {
+    return ((long) msg[off] << 24) | (msg[off + 1] << 16) | (msg[off + 2] << 8) | msg[off + 3];
   }
 
   /**
@@ -225,9 +311,7 @@ public final class QiyiParser {
    * <p>A tick is 1/1.6 ms, as csTimer's {@code qiyicube.js} reads it. The spec calls that "units of
    * 1.6 milliseconds" and then says to divide by 1.6, which is the half that is right.
    */
-  private long fitTimestamp(int[] msg, long hostTimeMs) {
-    long ticks = ((long) msg[TS_OFFSET] << 24) | (msg[TS_OFFSET + 1] << 16)
-        | (msg[TS_OFFSET + 2] << 8) | msg[TS_OFFSET + 3];
+  private long fitTimestamp(long ticks, long hostTimeMs) {
     return clock.stamp(Math.round(ticks / 1.6), hostTimeMs);
   }
 
