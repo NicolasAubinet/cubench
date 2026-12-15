@@ -25,9 +25,10 @@ import java.util.List;
  * dated after the previous packet are replayed before the current one. They are kept only when
  * undoing them from the reported state lands exactly on the state the previous packet gave.
  *
- * <p>A state can also be ahead of every record, as when the needs-ACK that says solved arrives on
- * the turn before the solving one (report 8b7c5478, 2.2.2 build 91). Up to two turns no record names
- * are then added, dated at the packet, as long as no added turn undoes its neighbour.
+ * <p>A state can also be ahead of every record: report 8b7c5478 (2.2.2 build 91) auto-stopped
+ * solved with the closing turn of its PLL missing, most likely a needs-ACK sent on the turn before
+ * (no raw capture). Up to two turns no record names are then added, dated at the packet, after the
+ * packet's own turn where either order fits, and never one that undoes its neighbour.
  */
 public final class QiyiParser {
 
@@ -197,12 +198,7 @@ public final class QiyiParser {
     return events;
   }
 
-  /**
-   * The turns from the known state to {@code after}, each with the state it left: the history's
-   * turns dated after the previous packet, this packet's own ({@code code}, 0 for none), and up to
-   * {@link #MAX_UNREPORTED} turns no record names. Fewest unnamed turns win. Empty when no chain
-   * lands on {@code after}, and the caller takes the packet at face value.
-   */
+  /** History turns, this packet's own and the fewest unnamed ones from the known state to after. */
   private List<QiyiEvent> turnsTo(int[] msg, long ticks, int code, CubeState after,
       long hostTimeMs) {
     CubieCube target = cubie(after);

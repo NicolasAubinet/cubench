@@ -268,6 +268,34 @@ public class QiyiParserTest {
     assertEquals(CubeState.SOLVED, moves.get(1).getStateAfter());
   }
 
+  /** Opposite faces commute, so either order fits: the unnamed turn goes after the named one. */
+  @Test
+  public void anUnnamedTurnThatCommutesGoesAfterThePacketsOwn() {
+    QiyiParser parser = newParser();
+    parser.parse(cubeHello(CubeState.SOLVED_FACELETS), 1000);
+    List<QiyiEvent.MoveEvent> moves = of(
+        parser.parse(stateChange(after("R", "L'"), 4, 2000, new int[0][]), 3000),
+        QiyiEvent.MoveEvent.class);
+
+    assertEquals("R", moves.get(0).getMove().getNotation());
+    assertEquals("L'", moves.get(1).getMove().getNotation());
+  }
+
+  @Test
+  public void anUnnamedTurnGoesBeforeThePacketsOwnWhenOnlyThatOrderFits() {
+    QiyiParser parser = newParser();
+    parser.parse(cubeHello(CubeState.SOLVED_FACELETS), 1000);
+    List<QiyiEvent.MoveEvent> moves = of(
+        parser.parse(stateChange(after("U", "R"), 4, 2000, new int[0][]), 3000),
+        QiyiEvent.MoveEvent.class);
+
+    assertEquals("U", moves.get(0).getMove().getNotation());
+    assertEquals(after("U"), moves.get(0).getStateAfter().getFacelets());
+    assertEquals("R", moves.get(1).getMove().getNotation());
+    assertTrue(moves.get(0).getMove().getCubeTimestampMs()
+        < moves.get(1).getMove().getCubeTimestampMs());
+  }
+
   @Test
   public void aNeedsAckWithoutAMoveByteStillGivesTheTurnThatSolved() {
     QiyiParser parser = newParser();
