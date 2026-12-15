@@ -219,14 +219,17 @@ public class QiyiParserTest {
     assertEquals("R", single(events, QiyiEvent.MoveEvent.class).getMove().getNotation());
   }
 
-  /** Recovery is only trusted when it lands on the state the previous packet gave. */
+  /** A record that does not join the known state is not replayed; the state still says what was. */
   @Test
   public void historyThatDoesNotJoinTheKnownStateIsIgnored() {
     QiyiParser parser = newParser();
     parser.parse(cubeHello(CubeState.SOLVED_FACELETS), 1000);
-    List<QiyiEvent> events = parser.parse(
-        stateChange(after("U", "R"), 4, 3000, new int[][] {{2000, 10}}), 4000);
-    assertEquals("R", single(events, QiyiEvent.MoveEvent.class).getMove().getNotation());
+    List<QiyiEvent.MoveEvent> moves = of(parser.parse(
+        stateChange(after("U", "R"), 4, 3000, new int[][] {{2000, 10}}), 4000),
+        QiyiEvent.MoveEvent.class);
+    assertEquals(2, moves.size());
+    assertEquals("U", moves.get(0).getMove().getNotation()); // not the record's F
+    assertEquals("R", moves.get(1).getMove().getNotation());
   }
 
   @Test
@@ -247,6 +250,57 @@ public class QiyiParserTest {
 
     assertEquals(CubeState.SOLVED, single(events, QiyiEvent.MoveEvent.class).getStateAfter());
     assertEquals(1, of(events, QiyiEvent.AckRequestEvent.class).size());
+  }
+
+  /** Report 8b7c5478: the Ab perm's closing L came only as the needs-ACK on the turn before it. */
+  @Test
+  public void theSolvingTurnANeedsAckPacketLeftOutIsAdded() {
+    QiyiParser parser = newParser();
+    parser.parse(cubeHello(after("L'", "F"), 88, 1000), 1000);
+    List<QiyiEvent.MoveEvent> moves = of(
+        parser.parse(stateChange(after("L'"), 9, 88, 2000, true), 3000), QiyiEvent.MoveEvent.class);
+
+    assertEquals(2, moves.size());
+    assertEquals("F'", moves.get(0).getMove().getNotation());
+    assertEquals(after("L'"), moves.get(0).getStateAfter().getFacelets());
+    assertEquals("L", moves.get(1).getMove().getNotation());
+    assertEquals(null, moves.get(1).getMove().getHostTimestampMs());
+    assertEquals(CubeState.SOLVED, moves.get(1).getStateAfter());
+  }
+
+  @Test
+  public void aNeedsAckWithoutAMoveByteStillGivesTheTurnThatSolved() {
+    QiyiParser parser = newParser();
+    parser.parse(cubeHello(after("L'"), 88, 1000), 1000);
+    QiyiEvent.MoveEvent move = single(
+        parser.parse(stateChange(after("L'"), 0, 88, 2000, true), 3000), QiyiEvent.MoveEvent.class);
+
+    assertEquals("L", move.getMove().getNotation());
+    assertEquals(CubeState.SOLVED, move.getStateAfter());
+  }
+
+  @Test
+  public void aPacketReSentUntilAcknowledgedIsNotTurnedTwice() {
+    QiyiParser parser = newParser();
+    parser.parse(cubeHello(after("L'"), 88, 1000), 1000);
+    parser.parse(stateChange(CubeState.SOLVED_FACELETS, 2, 88, 2000, true), 3000);
+    List<QiyiEvent> again =
+        parser.parse(stateChange(CubeState.SOLVED_FACELETS, 2, 88, 2000, true), 3500);
+
+    assertTrue(of(again, QiyiEvent.MoveEvent.class).isEmpty());
+    assertEquals(1, of(again, QiyiEvent.AckRequestEvent.class).size());
+  }
+
+  @Test
+  public void aStateTooFarAheadOfItsTurnIsTakenAtFaceValue() {
+    QiyiParser parser = newParser();
+    parser.parse(cubeHello(CubeState.SOLVED_FACELETS), 1000);
+    List<QiyiEvent> events =
+        parser.parse(stateChange(after("R", "F", "B", "U"), 8, 2000, new int[0][]), 3000);
+
+    QiyiEvent.MoveEvent move = single(events, QiyiEvent.MoveEvent.class);
+    assertEquals("U", move.getMove().getNotation());
+    assertEquals(after("R", "F", "B", "U"), move.getStateAfter().getFacelets());
   }
 
   @Test

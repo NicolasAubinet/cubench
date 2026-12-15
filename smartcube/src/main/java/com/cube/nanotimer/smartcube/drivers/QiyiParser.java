@@ -6,6 +6,7 @@ import com.cube.nanotimer.smartcube.model.CubeMove;
 import com.cube.nanotimer.smartcube.model.CubeState;
 import com.cube.nanotimer.smartcube.model.Face;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -23,6 +24,10 @@ import java.util.List;
  * with their timestamps, 5 bytes each from offset 86 down, as csTimer reads them, so the turns
  * dated after the previous packet are replayed before the current one. They are kept only when
  * undoing them from the reported state lands exactly on the state the previous packet gave.
+ *
+ * <p>A state can also be ahead of every record, as when the needs-ACK that says solved arrives on
+ * the turn before the solving one (report 8b7c5478, 2.2.2 build 91). Up to two turns no record names
+ * are then added, dated at the packet, as long as no added turn undoes its neighbour.
  */
 public final class QiyiParser {
 
@@ -68,6 +73,7 @@ public final class QiyiParser {
   private static final int NEEDS_ACK_OFFSET = 91; // state change only
   private static final int HISTORY_RECORD = 5; // u32 timestamp + move byte, newest at offset 86
   private static final int HISTORY_DEPTH = 9;
+  private static final int MAX_UNREPORTED = 2; // turns a packet's state may be ahead of its records
 
   private final Aes128 aes = new Aes128(FIXED_KEY);
   private final CubeClock clock = new CubeClock();
@@ -172,12 +178,17 @@ public final class QiyiParser {
       return events; // lastTicks stays put, so the next packet's history still covers this turn
     }
     long ticks = readTicks(msg);
+    if (ticks == lastTicks && known != null && known.equals(cubie(state))) {
+      return events; // the same packet again, re-sent until acknowledged: its turns are already in
+    }
     int code = has(length, MOVE_OFFSET) ? msg[MOVE_OFFSET] : 0;
     Face face = code > 0 && code < FACE_BY_CODE.length ? FACE_BY_CODE[code] : null;
-    if (face == null) {
+    List<QiyiEvent> turns = turnsTo(msg, ticks, face == null ? 0 : code, state, hostTimeMs);
+    if (!turns.isEmpty()) {
+      events.addAll(turns);
+    } else if (face == null) {
       events.add(new QiyiEvent.StateEvent(state));
     } else {
-      events.addAll(missedMoves(msg, ticks, code, state, hostTimeMs));
       events.add(new QiyiEvent.MoveEvent(
           new CubeMove(face, code % 2 == 1, fitTimestamp(ticks, hostTimeMs), hostTimeMs), state));
     }
@@ -187,15 +198,33 @@ public final class QiyiParser {
   }
 
   /**
-   * The turns in this packet's history dated after the previous packet, oldest first, each with the
-   * state it left; none unless undoing them and {@code code} from {@code after} gives the known state.
+   * The turns from the known state to {@code after}, each with the state it left: the history's
+   * turns dated after the previous packet, this packet's own ({@code code}, 0 for none), and up to
+   * {@link #MAX_UNREPORTED} turns no record names. Fewest unnamed turns win. Empty when no chain
+   * lands on {@code after}, and the caller takes the packet at face value.
    */
-  private List<QiyiEvent> missedMoves(int[] msg, long ticks, int code, CubeState after,
+  private List<QiyiEvent> turnsTo(int[] msg, long ticks, int code, CubeState after,
       long hostTimeMs) {
-    if (lastTicks < 0 || known == null) {
+    CubieCube target = cubie(after);
+    if (lastTicks < 0 || known == null || target == null) {
       return List.of();
     }
-    List<long[]> found = new ArrayList<>(); // {ticks, code}, newest first
+    List<long[]> history = historySince(msg, ticks);
+    List<List<long[]>> prefixes = history.isEmpty() ? List.of(history) : List.of(history, List.of());
+    for (int extra = 0; extra <= MAX_UNREPORTED; extra++) {
+      for (List<long[]> prefix : prefixes) {
+        int[] unreported = unreported(prefix, code, extra, target);
+        if (unreported != null) {
+          return emit(prefix, code, unreported, ticks, after, hostTimeMs);
+        }
+      }
+    }
+    return List.of();
+  }
+
+  /** History records dated after the previous packet, {ticks, code}, oldest first. */
+  private List<long[]> historySince(int[] msg, long ticks) {
+    List<long[]> found = new ArrayList<>();
     for (int k = 1; k <= HISTORY_DEPTH; k++) {
       int off = NEEDS_ACK_OFFSET - HISTORY_RECORD * k;
       long at = readTicks(msg, off);
@@ -206,47 +235,130 @@ public final class QiyiParser {
       if (missed < 1 || missed >= FACE_BY_CODE.length) {
         return List.of();
       }
-      found.add(new long[] {at, missed});
+      found.add(0, new long[] {at, missed});
     }
-    if (found.isEmpty()) {
-      return List.of();
+    return found;
+  }
+
+  /**
+   * {@code extra} turn codes that, with {@code prefix} and {@code code}, take the known state to
+   * {@code target}, or null. Element 0 says how many of them go before {@code code}.
+   */
+  private int[] unreported(List<long[]> prefix, int code, int extra, CubieCube target) {
+    int combos = 1;
+    for (int i = 0; i < extra; i++) {
+      combos *= FACE_BY_CODE.length - 1;
     }
-    CubieCube walk = new CubieCube();
-    if (!walk.fromFacelet(after.getFacelets())) {
-      return List.of();
+    int splits = code == 0 ? 1 : extra + 1;
+    for (int combo = 0; combo < combos; combo++) {
+      int[] turns = new int[extra];
+      for (int i = 0, c = combo; i < extra; i++, c /= FACE_BY_CODE.length - 1) {
+        turns[i] = 1 + c % (FACE_BY_CODE.length - 1);
+      }
+      for (int before = 0; before < splits; before++) {
+        if (cancels(turns, code, before)) {
+          continue;
+        }
+        CubieCube walk = cubie(known);
+        for (long[] record : prefix) {
+          apply(walk, (int) record[1]);
+        }
+        for (int i = 0; i < extra; i++) {
+          if (i == before && code != 0) {
+            apply(walk, code);
+          }
+          apply(walk, turns[i]);
+        }
+        if (before == extra && code != 0) {
+          apply(walk, code);
+        }
+        if (walk.equals(target)) {
+          int[] found = new int[extra + 1];
+          found[0] = before;
+          System.arraycopy(turns, 0, found, 1, extra);
+          return found;
+        }
+      }
     }
-    undo(walk, code);
-    String[] states = new String[found.size()];
-    for (int i = 0; i < found.size(); i++) {
-      states[i] = walk.toFaceCube();
-      undo(walk, (int) found.get(i)[1]);
+    return null;
+  }
+
+  /** Whether an added turn undoes its neighbour, a pair any state agrees with and no cube made. */
+  private static boolean cancels(int[] turns, int code, int before) {
+    List<Integer> order = new ArrayList<>();
+    for (int i = 0; i <= turns.length; i++) {
+      if (i == before && code != 0) {
+        order.add(code);
+      }
+      if (i < turns.length) {
+        order.add(turns[i]);
+      }
     }
-    if (!walk.equals(known)) {
-      return List.of();
+    for (int i = 1; i < order.size(); i++) {
+      int a = order.get(i - 1);
+      if (order.get(i) == (a % 2 == 1 ? a + 1 : a - 1)) {
+        return true;
+      }
     }
+    return false;
+  }
+
+  private List<QiyiEvent> emit(List<long[]> prefix, int code, int[] found, long ticks,
+      CubeState after, long hostTimeMs) {
+    int[] unreported = Arrays.copyOfRange(found, 1, found.length);
     List<QiyiEvent> events = new ArrayList<>();
-    for (int i = found.size() - 1; i >= 0; i--) {
-      int missed = (int) found.get(i)[1];
-      long at = found.get(i)[0];
+    CubieCube walk = cubie(known);
+    for (long[] record : prefix) {
+      int missed = (int) record[1];
       // Dated back from the delivery by its own age, so a clock fitted on it is not fitted late.
-      long arrivedMs = hostTimeMs - Math.round((ticks - at) / 1.6);
-      CubeMove move = new CubeMove(FACE_BY_CODE[missed], missed % 2 == 1,
-          fitTimestamp(at, arrivedMs), null);
-      events.add(new QiyiEvent.MoveEvent(move, new CubeState(states[i])));
+      long arrivedMs = hostTimeMs - Math.round((ticks - record[0]) / 1.6);
+      events.add(move(walk, missed, fitTimestamp(record[0], arrivedMs), null));
     }
+    for (int i = 0; i <= unreported.length; i++) {
+      if (i == found[0] && code != 0) {
+        events.add(move(walk, code, fitTimestamp(ticks, hostTimeMs), hostTimeMs));
+      }
+      if (i < unreported.length) {
+        // No record of its own: dated at the packet that showed it, the nearest the cube says.
+        events.add(move(walk, unreported[i], fitTimestamp(ticks, hostTimeMs), null));
+      }
+    }
+    if (events.isEmpty()) {
+      return events; // nothing turned: the caller reports the state alone
+    }
+    // The last turn carries the state as the packet gave it, which a needs-ACK forces to solved.
+    QiyiEvent.MoveEvent last = (QiyiEvent.MoveEvent) events.remove(events.size() - 1);
+    events.add(new QiyiEvent.MoveEvent(last.getMove(), after));
     return events;
   }
 
-  private static void undo(CubieCube cube, int code) {
-    cube.applyMove(FACE_BY_CODE[code], code % 2 == 0);
+  private static QiyiEvent.MoveEvent move(CubieCube walk, int code, long timestampMs,
+      Long hostTimestampMs) {
+    apply(walk, code);
+    CubeMove move = new CubeMove(FACE_BY_CODE[code], code % 2 == 1, timestampMs, hostTimestampMs);
+    return new QiyiEvent.MoveEvent(move, new CubeState(walk.toFaceCube()));
+  }
+
+  private static void apply(CubieCube cube, int code) {
+    cube.applyMove(FACE_BY_CODE[code], code % 2 == 1);
+  }
+
+  private static CubieCube cubie(CubieCube cube) {
+    CubieCube copy = new CubieCube();
+    copy.fromFacelet(cube.toFaceCube());
+    return copy;
+  }
+
+  private static CubieCube cubie(CubeState state) {
+    CubieCube cube = new CubieCube();
+    return state != null && cube.fromFacelet(state.getFacelets()) ? cube : null;
   }
 
   private void remember(CubeState state) {
     if (state == null) {
       return;
     }
-    CubieCube cube = new CubieCube();
-    known = cube.fromFacelet(state.getFacelets()) ? cube : null;
+    known = cubie(state);
   }
 
   private static long readTicks(int[] msg) {
