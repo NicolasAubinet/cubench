@@ -20,8 +20,10 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * A connected QiYi cube, translating parser events into the {@link SmartCube} callbacks.
@@ -35,6 +37,9 @@ final class QiyiCube implements SmartCube {
   /** The cube is mute until greeted, so a lost hello write is a dead connection, not one packet. */
   private static final long HELLO_RETRY_INTERVAL_MS = 1000;
 
+  /** Quiet this long after a turn, the state is asked for: a lost last turn shows in the reply. */
+  private static final long QUIET_POLL_MS = 250;
+
   private final DiscoveredCube device;
   private final BlePeripheral peripheral;
   private final QiyiParser parser;
@@ -44,9 +49,9 @@ final class QiyiCube implements SmartCube {
   private final List<CubeConnectionListener> connectionListeners = new CopyOnWriteArrayList<>();
   private final List<CubeBatteryListener> batteryListeners = new CopyOnWriteArrayList<>();
 
-  private final ScheduledExecutorService helloScheduler =
+  private final ScheduledExecutorService scheduler =
       Executors.newSingleThreadScheduledExecutor(r -> {
-        Thread thread = new Thread(r, "qiyi-hello");
+        Thread thread = new Thread(r, "qiyi");
         thread.setDaemon(true);
         return thread;
       });
@@ -58,6 +63,7 @@ final class QiyiCube implements SmartCube {
   private Integer batteryLevel;
   private volatile boolean greeted;
   private ScheduledFuture<?> helloRetry;
+  private final AtomicInteger turnsSeen = new AtomicInteger(); // a poll behind a newer turn skips
 
   QiyiCube(DiscoveredCube device, BlePeripheral peripheral, QiyiParser parser) {
     this.device = device;
@@ -107,10 +113,10 @@ final class QiyiCube implements SmartCube {
   /** Keep saying hello until the cube says hello back; until then it reports nothing at all. */
   private void keepSayingHello() {
     synchronized (helloLock) {
-      if (helloRetry != null || helloScheduler.isShutdown()) {
+      if (helloRetry != null || scheduler.isShutdown()) {
         return;
       }
-      helloRetry = helloScheduler.scheduleWithFixedDelay(() -> {
+      helloRetry = scheduler.scheduleWithFixedDelay(() -> {
         if (greeted || connection != CubeConnection.READY) {
           stopGreeting();
           return;
@@ -143,6 +149,7 @@ final class QiyiCube implements SmartCube {
       greeted = true;
       stopGreeting();
     }
+    boolean turned = false;
     for (QiyiEvent event : events) {
       if (event instanceof QiyiEvent.AckRequestEvent ack) {
         try {
@@ -160,10 +167,32 @@ final class QiyiCube implements SmartCube {
         notifyMove(move.getMove());
         lastState = move.getStateAfter();
         notifyState(lastState);
+        turned = true;
       } else if (event instanceof QiyiEvent.BatteryEvent battery) {
         batteryLevel = battery.getLevel();
         notifyBattery(battery.getLevel());
       }
+    }
+    if (turned && !lastState.isSolved()) {
+      pollWhenQuiet();
+    }
+  }
+
+  private void pollWhenQuiet() {
+    final int seen = turnsSeen.incrementAndGet();
+    try {
+      scheduler.schedule(() -> {
+        if (seen != turnsSeen.get() || connection != CubeConnection.READY) {
+          return;
+        }
+        try {
+          requestState();
+        } catch (RuntimeException e) {
+          // The next turn carries a lost one in its history anyway.
+        }
+      }, QUIET_POLL_MS, TimeUnit.MILLISECONDS);
+    } catch (RejectedExecutionException e) {
+      // Disconnected since: nothing left to poll.
     }
   }
 
@@ -284,7 +313,7 @@ final class QiyiCube implements SmartCube {
   @Override
   public void disconnect() {
     stopGreeting();
-    helloScheduler.shutdownNow();
+    scheduler.shutdownNow();
     peripheral.disconnect();
     setConnection(CubeConnection.DISCONNECTED);
   }

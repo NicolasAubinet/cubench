@@ -319,6 +319,63 @@ public class QiyiParserTest {
     assertEquals(1, of(again, QiyiEvent.AckRequestEvent.class).size());
   }
 
+  // ---- a turn in no packet, found by asking for the state ----------------------------------
+
+  /** The cube stood at after(L') once F' arrived; returns the parser there. */
+  private static QiyiParser oneTurnFromSolved() {
+    QiyiParser parser = newParser();
+    parser.parse(cubeHello(after("L'", "F"), 88, 1000), 1000);
+    parser.parse(stateChange(after("L'"), 9, 2600, new int[0][]), 2000);
+    return parser;
+  }
+
+  /** Report 3807b92f: the Ab perm's closing L came in no packet, and nothing turned after it. */
+  @Test
+  public void aTurnNoPacketCarriedComesFromTheStateReply() {
+    QiyiParser parser = oneTurnFromSolved();
+    QiyiEvent.MoveEvent move = single(
+        parser.parse(currentState(CubeState.SOLVED_FACELETS, 3400), 2600),
+        QiyiEvent.MoveEvent.class);
+
+    assertEquals("L", move.getMove().getNotation());
+    assertEquals(CubeState.SOLVED, move.getStateAfter());
+    assertEquals(null, move.getMove().getHostTimestampMs());
+    assertEquals(2250, move.getMove().getCubeTimestampMs()); // halfway from F' (2000) to the reply
+  }
+
+  @Test
+  public void aReplyLevelWithTheKnownStateSaysNothing() {
+    QiyiParser parser = oneTurnFromSolved();
+    assertTrue(parser.parse(currentState(after("L'"), 3400), 2600).isEmpty());
+  }
+
+  @Test
+  public void aReplyTooFarAheadIsTakenAsAState() {
+    QiyiParser parser = oneTurnFromSolved();
+    List<QiyiEvent> events = parser.parse(currentState(after("L'", "R", "F", "B"), 3400), 2600);
+    assertTrue(of(events, QiyiEvent.MoveEvent.class).isEmpty());
+    assertEquals(after("L'", "R", "F", "B"),
+        single(events, QiyiEvent.StateEvent.class).getState().getFacelets());
+  }
+
+  /** A needs-ACK is solved whatever its bytes say, so a reply disagreeing must not undo it. */
+  @Test
+  public void aReplyAfterANeedsAckIsIgnored() {
+    QiyiParser parser = newParser();
+    parser.parse(cubeHello(after("L'"), 88, 1000), 1000);
+    parser.parse(stateChange(after("L'"), 2, 88, 2000, true), 3000);
+    assertTrue(parser.parse(currentState(after("L'"), 2400), 3300).isEmpty());
+  }
+
+  @Test
+  public void aTurnTheReplyGaveIsNotReplayedFromTheNextHistory() {
+    QiyiParser parser = oneTurnFromSolved();
+    parser.parse(currentState(CubeState.SOLVED_FACELETS, 3400), 2600);
+    List<QiyiEvent> events =
+        parser.parse(stateChange(after("U"), 8, 4000, new int[][] {{3000, 2}}), 3000);
+    assertEquals("U", single(events, QiyiEvent.MoveEvent.class).getMove().getNotation());
+  }
+
   @Test
   public void aStateTooFarAheadOfItsTurnIsTakenAtFaceValue() {
     QiyiParser parser = newParser();
@@ -432,6 +489,12 @@ public class QiyiParserTest {
   private static int[] cubeHello(String facelets, int battery, int ticks) {
     return frame(concat(new int[] {QiyiParser.OP_CUBE_HELLO}, beU32(ticks), stateBytes(facelets),
         new int[] {0, battery})); // byte 34 is not a field read on this message
+  }
+
+  /** The reply to a state request: a state change's layout up to the battery. */
+  private static int[] currentState(String facelets, int ticks) {
+    return frame(concat(new int[] {QiyiParser.OP_CURRENT_STATE}, beU32(ticks),
+        stateBytes(facelets), new int[] {0, 88}));
   }
 
   private static int[] stateChange(String facelets, int move) {

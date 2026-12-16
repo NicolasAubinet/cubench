@@ -29,6 +29,10 @@ import java.util.List;
  * solved with the closing turn of its PLL missing, most likely a needs-ACK sent on the turn before
  * (no raw capture). Up to two turns no record names are then added, dated at the packet, after the
  * packet's own turn where either order fits, and never one that undoes its neighbour.
+ *
+ * <p>A turn can also come in no packet at all until the next one, which never comes after the
+ * solving turn. {@code QiyiCube} asks for the state once the cube goes quiet, and a reply ahead of
+ * the known state by up to two turns gives them, unnamed.
  */
 public final class QiyiParser {
 
@@ -75,6 +79,7 @@ public final class QiyiParser {
   private static final int HISTORY_RECORD = 5; // u32 timestamp + move byte, newest at offset 86
   private static final int HISTORY_DEPTH = 9;
   private static final int MAX_UNREPORTED = 2; // turns a packet's state may be ahead of its records
+  private static final long MAX_REPLY_TICKS = 8000; // 5 s: a state reply dated past this is not trusted
 
   private final Aes128 aes = new Aes128(FIXED_KEY);
   private final CubeClock clock = new CubeClock();
@@ -84,6 +89,7 @@ public final class QiyiParser {
   private boolean batteryReported; // so a genuine 0% is still reported once
   private long lastTicks = -1; // cube time of the previous packet, -1 before any
   private CubieCube known; // state the previous packet gave
+  private boolean forcedSolved; // the last state change was a needs-ACK, taken as solved
 
   public QiyiParser(int[] macBytes) {
     this.mac = macBytes.clone();
@@ -132,14 +138,8 @@ public final class QiyiParser {
         return parseHello(msg, length);
       case OP_STATE_CHANGE:
         return parseStateChange(msg, length, hostTimeMs);
-      // The spec names this message but not its layout, so the state offset is assumed to match the
-      // two that are documented. Being length-bounded, a wrong guess drops the packet instead of
-      // inventing a state — and nothing depends on it, since a pull is only ever a convenience.
-      case OP_CURRENT_STATE: {
-        CubeState state = decodeState(msg, length);
-        remember(state);
-        return state == null ? List.of() : List.of(new QiyiEvent.StateEvent(state));
-      }
+      case OP_CURRENT_STATE:
+        return parseCurrentState(msg, length, hostTimeMs);
       default:
         return List.of(); // including OP_SYNC_CONFIRMATION, which is only ever seen as a reply
     }
@@ -154,6 +154,7 @@ public final class QiyiParser {
     events.add(new QiyiEvent.AckRequestEvent(encodeAck(msg)));
     addBattery(events, msg, length);
     lastTicks = readTicks(msg);
+    forcedSolved = false;
     remember(state);
     events.add(new QiyiEvent.HelloEvent(state));
     return events;
@@ -169,6 +170,7 @@ public final class QiyiParser {
     // state bytes say. Trusting the bytes here would leave the model wrong for the rest of the
     // session.
     boolean needsAck = msg[NEEDS_ACK_OFFSET] == 1;
+    forcedSolved = needsAck;
     CubeState state = needsAck ? CubeState.SOLVED : decodeState(msg, length);
     List<QiyiEvent> events = new ArrayList<>();
     if (needsAck) {
@@ -194,6 +196,48 @@ public final class QiyiParser {
           new CubeMove(face, code % 2 == 1, fitTimestamp(ticks, hostTimeMs), hostTimeMs), state));
     }
     lastTicks = ticks;
+    remember(state);
+    return events;
+  }
+
+  /**
+   * The cube's answer to {@link #encodeRequestState()}, laid out like a state change up to the
+   * battery. A turn whose state change never came (report 3807b92f: the solving turn, with no turn
+   * after it to carry it in its history) shows up here as up to two unnamed turns.
+   */
+  private List<QiyiEvent> parseCurrentState(int[] msg, int length, long hostTimeMs) {
+    List<QiyiEvent> events = new ArrayList<>();
+    addBattery(events, msg, length);
+    CubeState state = decodeState(msg, length);
+    CubieCube target = cubie(state);
+    // Its bytes may disagree with the solved state a needs-ACK forced: the turn after decides.
+    if (target == null || known == null || forcedSolved) {
+      return events;
+    }
+    long ticks = readTicks(msg);
+    boolean dated = lastTicks >= 0 && ticks > lastTicks && ticks - lastTicks <= MAX_REPLY_TICKS;
+    if (!known.equals(target)) {
+      int[] found = null;
+      for (int extra = 1; extra <= MAX_UNREPORTED && found == null; extra++) {
+        found = unreported(List.of(), 0, extra, target);
+      }
+      if (found == null) {
+        events.add(new QiyiEvent.StateEvent(state));
+      } else {
+        // Turned somewhere between the last packet and this reply: dated halfway.
+        long at = dated ? (lastTicks + ticks) / 2 : -1;
+        long arrivedMs = hostTimeMs - Math.round((ticks - at) / 1.6);
+        CubieCube walk = cubie(known);
+        for (int i = 1; i < found.length; i++) {
+          long stampMs = dated ? fitTimestamp(at, arrivedMs) : clock.lastStamp(hostTimeMs);
+          QiyiEvent.MoveEvent move = move(walk, found[i], stampMs, null);
+          events.add(i < found.length - 1 ? move : new QiyiEvent.MoveEvent(move.getMove(), state));
+        }
+      }
+    }
+    if (dated) {
+      lastTicks = ticks; // what the reply showed is no longer owed by the next packet's history
+    }
     remember(state);
     return events;
   }
