@@ -63,6 +63,7 @@ import com.cube.nanotimer.util.view.DrillSplitBarView;
 import com.cube.nanotimer.util.view.SmartCubeMarkLabel;
 import com.cube.nanotimer.util.view.StepPalette;
 import com.cube.nanotimer.vo.CaseHistory;
+import com.cube.nanotimer.vo.CubeType;
 import com.cube.nanotimer.vo.SolveTime;
 import com.cube.nanotimer.vo.StepStats;
 import com.cube.nanotimer.vo.drill.DrillCaseStats;
@@ -348,7 +349,7 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
   }
 
   private void practice() {
-    if (SmartCubeManager.INSTANCE.isConnected()) {
+    if (SmartCubeManager.INSTANCE.isConnectedFor(CubeType.THREE_BY_THREE)) {
       // The choose step times each algorithm, so one can be compared with another
       startActivity(DrillActivity.chooseFor(getActivity(), caseCode));
     } else {

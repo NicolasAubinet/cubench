@@ -51,6 +51,7 @@ import com.cube.nanotimer.util.helper.DialogUtils;
 import com.cube.nanotimer.util.helper.Utils;
 import com.cube.nanotimer.util.view.DrillRepParts;
 import com.cube.nanotimer.util.view.DrillSplitBarView;
+import com.cube.nanotimer.vo.CubeType;
 import com.cube.nanotimer.vo.drill.DrillEnd;
 
 import java.util.List;
@@ -148,6 +149,17 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
   private boolean awaitingCube;
   /** The cube went away mid-drill, which pauses the drill until it is back. */
   private boolean cubeAway;
+  // Every drill is a 3x3x3's, so a 2x2x2 turned in front of one is not heard.
+  private final CubeMoveListener moveListener = move -> {
+    if (SmartCubeManager.INSTANCE.isConnectedFor(CubeType.THREE_BY_THREE)) {
+      onMove(move);
+    }
+  };
+  private final CubeStateListener stateListener = state -> {
+    if (SmartCubeManager.INSTANCE.isConnectedFor(CubeType.THREE_BY_THREE)) {
+      onState(state);
+    }
+  };
   private View cubeAwayNotice;
 
   /** Where a recording drill's reps go, and a drain for a casual one's. */
@@ -280,7 +292,7 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
     if (started) {
       return;
     }
-    if (!SmartCubeManager.INSTANCE.isConnected()) {
+    if (!SmartCubeManager.INSTANCE.isConnectedFor(CubeType.THREE_BY_THREE)) {
       if (opensWithoutCube()) {
         hideUnavailable();
         if (createCube()) {
@@ -493,8 +505,8 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
     }
     // Subscribed whether or not there is a cube yet: a drill held at the door has no cube of its
     // own, and this is what tells it one has arrived.
-    SmartCubeManager.INSTANCE.addMoveListener(this);
-    SmartCubeManager.INSTANCE.addStateListener(this);
+    SmartCubeManager.INSTANCE.addMoveListener(moveListener);
+    SmartCubeManager.INSTANCE.addStateListener(stateListener);
     SmartCubeManager.INSTANCE.addGyroReferenceListener(this);
     SmartCubeManager.INSTANCE.addConnectionListener(this); // replays the connection at once
     // The grip can have been taken or lost while the screen was away, and nothing told this then.
@@ -505,8 +517,8 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
   protected void onPause() {
     super.onPause();
     smartCubeChip.stop();
-    SmartCubeManager.INSTANCE.removeMoveListener(this);
-    SmartCubeManager.INSTANCE.removeStateListener(this);
+    SmartCubeManager.INSTANCE.removeMoveListener(moveListener);
+    SmartCubeManager.INSTANCE.removeStateListener(stateListener);
     SmartCubeManager.INSTANCE.removeGyroReferenceListener(this);
     SmartCubeManager.INSTANCE.removeConnectionListener(this);
     if (cube != null) {
@@ -559,7 +571,7 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
     if (!started || !isDrillRunning() || finished) {
       return;
     }
-    boolean connected = SmartCubeManager.INSTANCE.isConnected();
+    boolean connected = SmartCubeManager.INSTANCE.isConnectedFor(CubeType.THREE_BY_THREE);
     if (!connected && !cubeAway) {
       cubeAway = true;
       cubeAwayNotice.setVisibility(View.VISIBLE);

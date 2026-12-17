@@ -69,8 +69,9 @@ public final class SolveReinterpreter {
     List<SolveTime> rewritten = new ArrayList<SolveTime>();
     for (int i = 0; i < solves.size(); i++) {
       SolveTime solve = solves.get(i);
-      StoredSolveReplay.Result result = StoredSolveReplay.reinterpret(solve.getScramble(),
-          solve.getSmartcubeMoves(), method, blindMethod);
+      StoredSolveReplay.Result result = !StoredSolveReplay.canRead(solve.getSolveType()) ? null
+          : StoredSolveReplay.reinterpret(solve.getScramble(), solve.getSmartcubeMoves(), method,
+              blindMethod);
       if (result != null && (result.getMethod() != null || result.reachedSolved())) {
         solve.setSmartcubeMethod(result.getMethod());
         solve.setSmartcubeSteps(result.getMethod() == null

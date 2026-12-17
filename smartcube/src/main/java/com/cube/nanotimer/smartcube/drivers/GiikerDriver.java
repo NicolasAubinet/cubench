@@ -9,7 +9,10 @@ import com.cube.nanotimer.smartcube.transport.BlePeripheral;
 import java.util.Collections;
 import java.util.List;
 
-/** Driver for the 3x3x3 Giiker Super Cube, and the Mi Smart Magic Cube it is sold as by Xiaomi. */
+/**
+ * Driver for the Giiker Super Cubes: the 3x3x3, also sold by Xiaomi as the Mi Smart Magic Cube, and
+ * the 2x2x2, which speaks the same protocol with the edges missing.
+ */
 public final class GiikerDriver extends CubeDriver {
 
   public static final String STATE_SERVICE_UUID = "0000aadb-0000-1000-8000-00805f9b34fb";
@@ -22,7 +25,7 @@ public final class GiikerDriver extends CubeDriver {
 
   private static final String XIAOMI_PREFIX = "Mi Smart Magic Cube";
 
-  /** The 2x2x2 of the same family. */
+  /** The 2x2x2, which nothing but its name tells from the 3x3x3. */
   private static final String TWO_BY_TWO_PREFIX = "Gi2";
 
   @Override
@@ -41,18 +44,16 @@ public final class GiikerDriver extends CubeDriver {
     return Collections.singletonList(STATE_SERVICE_UUID);
   }
 
-  /**
-   * Leaves the 2x2x2 out: it speaks the same protocol with the edges missing, so it would connect
-   * and then never report a state that can be read as a 3x3x3.
-   */
   @Override
-  public boolean matches(CubeAdvertisement adv) {
-    String name = adv.getName();
-    return (name == null || !name.startsWith(TWO_BY_TWO_PREFIX)) && super.matches(adv);
+  public int getSize(CubeAdvertisement adv) {
+    return adv.getName() != null && adv.getName().startsWith(TWO_BY_TWO_PREFIX) ? 2 : 3;
   }
 
   @Override
   public String getModelName(CubeAdvertisement adv) {
+    if (getSize(adv) == 2) {
+      return "Giiker Super Cube 2x2x2";
+    }
     String name = adv.getName();
     return name != null && name.startsWith(XIAOMI_PREFIX) ? XIAOMI_PREFIX : "Giiker Super Cube";
   }
@@ -60,8 +61,9 @@ public final class GiikerDriver extends CubeDriver {
   @Override
   public SmartCube connect(BlePeripheral peripheral, CubeAdvertisement adv, String macAddress) {
     DiscoveredCube device = new DiscoveredCube(peripheral.getId(), peripheral.getName(),
-        CubeBrand.GIIKER, getModelName(adv), macAddress, false);
-    GiikerCube cube = new GiikerCube(device, peripheral, new GiikerParser());
+        CubeBrand.GIIKER, getModelName(adv), macAddress, false, null, getSize(adv));
+    GiikerCube cube =
+        new GiikerCube(device, peripheral, new GiikerParser(device.getSize() == 2));
     try {
       cube.start();
     } catch (RuntimeException e) {

@@ -10,6 +10,7 @@ public final class DiscoveredCube {
   private final String macAddress;
   private final boolean needsMac;
   private final Integer rssi;
+  private final int size;
 
   public DiscoveredCube(String id, String name, CubeBrand brand, String modelName,
       String macAddress, boolean needsMac) {
@@ -18,6 +19,11 @@ public final class DiscoveredCube {
 
   public DiscoveredCube(String id, String name, CubeBrand brand, String modelName,
       String macAddress, boolean needsMac, Integer rssi) {
+    this(id, name, brand, modelName, macAddress, needsMac, rssi, 3);
+  }
+
+  public DiscoveredCube(String id, String name, CubeBrand brand, String modelName,
+      String macAddress, boolean needsMac, Integer rssi, int size) {
     this.id = id;
     this.name = name;
     this.brand = brand;
@@ -25,6 +31,7 @@ public final class DiscoveredCube {
     this.macAddress = macAddress;
     this.needsMac = needsMac;
     this.rssi = rssi;
+    this.size = size;
   }
 
   /** Platform BLE id (not the MAC — the MAC may still need deriving). */
@@ -61,6 +68,14 @@ public final class DiscoveredCube {
    */
   public Integer getRssi() {
     return rssi;
+  }
+
+  /**
+   * How many layers the cube has: 3, or 2 for a 2x2x2. A 2x2x2 reports its turns and states as a
+   * 3x3x3 whose edges mean nothing, so what reads them has to ask.
+   */
+  public int getSize() {
+    return size;
   }
 
   @Override

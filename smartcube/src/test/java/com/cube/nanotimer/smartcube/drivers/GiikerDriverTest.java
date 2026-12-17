@@ -31,9 +31,11 @@ public class GiikerDriverTest {
   }
 
   @Test
-  public void leavesTheTwoByTwoOutWhateverItAdvertises() {
-    assertFalse(driver.matches(named("Gi2ABCDE")));
-    assertFalse(driver.matches(named("Gi2ABCDE", GiikerDriver.STATE_SERVICE_UUID)));
+  public void tellsTheTwoByTwoByItsName() {
+    assertTrue(driver.matches(named("Gi2ABCDE")));
+    assertEquals(2, driver.getSize(named("Gi2ABCDE")));
+    assertEquals(3, driver.getSize(named("GiC12345")));
+    assertEquals(3, driver.getSize(named(null, GiikerDriver.STATE_SERVICE_UUID)));
   }
 
   @Test
@@ -47,6 +49,7 @@ public class GiikerDriverTest {
   public void namesTheModel() {
     assertEquals("Giiker Super Cube", driver.getModelName(named("GiC12345")));
     assertEquals("Giiker Super Cube", driver.getModelName(named(null)));
+    assertEquals("Giiker Super Cube 2x2x2", driver.getModelName(named("Gi2ABCDE")));
     assertEquals("Mi Smart Magic Cube", driver.getModelName(named("Mi Smart Magic Cube")));
   }
 }

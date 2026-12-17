@@ -50,6 +50,7 @@ import com.cube.nanotimer.util.helper.GUIUtils;
 import com.cube.nanotimer.util.helper.Utils;
 import com.cube.nanotimer.util.view.SmartCubeMarkLabel;
 import com.cube.nanotimer.util.view.StepPalette;
+import com.cube.nanotimer.vo.CubeType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -260,7 +261,7 @@ public class DrillSetupActivity extends NanoTimerActivity
     btStart.setOnClickListener(new View.OnClickListener() {
       @Override
       public void onClick(View v) {
-        if (SmartCubeManager.INSTANCE.isConnected()) {
+        if (SmartCubeManager.INSTANCE.isConnectedFor(CubeType.THREE_BY_THREE)) {
           start();
         } else {
           openSmartCubeConnect();
@@ -326,7 +327,7 @@ public class DrillSetupActivity extends NanoTimerActivity
   public void onConnection(CubeConnection connection) {
     // Said here rather than only on the drill screen: being turned back at the door having picked
     // everything is worse than being told at the door. Start becomes the way to connect one.
-    boolean connected = SmartCubeManager.INSTANCE.isConnected();
+    boolean connected = SmartCubeManager.INSTANCE.isConnectedFor(CubeType.THREE_BY_THREE);
     if (connected) {
       btStart.setText(R.string.drill_start);
       btStart.setBackgroundResource(R.drawable.hero_start_button);

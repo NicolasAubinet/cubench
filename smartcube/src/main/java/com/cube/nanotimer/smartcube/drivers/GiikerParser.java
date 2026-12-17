@@ -1,6 +1,7 @@
 package com.cube.nanotimer.smartcube.drivers;
 
 import com.cube.nanotimer.smartcube.cube.CubieCube;
+import com.cube.nanotimer.smartcube.cube.TwoByTwo;
 import com.cube.nanotimer.smartcube.model.CubeMove;
 import com.cube.nanotimer.smartcube.model.CubeState;
 import com.cube.nanotimer.smartcube.model.Face;
@@ -29,6 +30,13 @@ import java.util.List;
  * <p>Nothing in a packet says when a turn was made or numbers it, so turns are dated by their
  * arrival, and a lost packet shows only as a state the newest turn does not explain. The older turns
  * are then replayed before it, as many as it takes to get from the last known state to this one.
+ *
+ * <p>The 2x2x2 fills in the corners alone, and counts them from the other end: held white up and
+ * green in front, its numbers are those of a 3x3x3 with blue in front. Its core is fixed to the
+ * corner at the back, left and bottom, so that one never moves and every turn is one of U, R and F,
+ * the far halves reading as the near ones. The turns are worked out from the states, which makes up
+ * for more lost packets than the history does. It is reported as a 3x3x3 turned the same way, see
+ * {@link TwoByTwo}.
  */
 public final class GiikerParser {
 
@@ -69,9 +77,22 @@ public final class GiikerParser {
   private static final String FACES = "URFDLB";
   private static final Face[] FACE_BY_CODE = {null, Face.B, Face.D, Face.L, Face.U, Face.R, Face.F};
 
+  /** How many turns apart two states of a 2x2x2 are looked at. Past this, only the state is told. */
+  private static final int MAX_TURNS_APART = 3;
+
+  private final boolean twoByTwo;
   private int[] lastPacket; // decoded, null before any
   private CubieCube known; // where the cube stood after the last packet, null before any
   private long lastStampMs;
+
+  /** For the 3x3x3. */
+  public GiikerParser() {
+    this(false);
+  }
+
+  public GiikerParser(boolean twoByTwo) {
+    this.twoByTwo = twoByTwo;
+  }
 
   /** One turn of the history: {@code quarters} is 1 or 2, negative when counter-clockwise. */
   private static final class Turn {
@@ -103,6 +124,9 @@ public final class GiikerParser {
     if (reported == null) {
       return List.of();
     }
+    if (twoByTwo) {
+      return followTwoByTwo(reported, hostTimeMs);
+    }
     List<Turn> turns = readTurns(packet);
     int made = countMade(packet, turns, reported);
     lastPacket = packet;
@@ -111,6 +135,27 @@ public final class GiikerParser {
       return List.of(new GiikerEvent.StateEvent(new CubeState(reported.toFaceCube())));
     }
     return replay(turns.subList(0, made), reported, hostTimeMs);
+  }
+
+  private List<GiikerEvent> followTwoByTwo(CubieCube reported, long hostTimeMs) {
+    List<TwoByTwo.Quarter> made = known == null
+        ? null : TwoByTwo.turnsBetween(known, reported, MAX_TURNS_APART);
+    if (made == null) {
+      known = TwoByTwo.held(reported); // the first state, or too many turns lost to tell which
+    }
+    if (made == null || made.isEmpty()) {
+      return List.of(new GiikerEvent.StateEvent(new CubeState(known.toFaceCube())));
+    }
+    List<GiikerEvent> events = new ArrayList<>();
+    for (int i = 0; i < made.size(); i++) {
+      TwoByTwo.Quarter turn = made.get(i);
+      known.applyMove(turn.getFace(), turn.isPrime());
+      if (TwoByTwo.isSolved(known)) {
+        known = new CubieCube(); // the edges were carried along, and are not there to be unsolved
+      }
+      events.add(moveEvent(turn.getFace(), turn.isPrime(), known, made.size() - 1 - i, hostTimeMs));
+    }
+    return events;
   }
 
   /** A value of the control characteristic, where the answers to the commands arrive. */
@@ -167,15 +212,23 @@ public final class GiikerParser {
       for (int quarter = 0; quarter < Math.abs(turn.quarters); quarter++) {
         left--;
         walk.applyMove(turn.face, prime);
-        // All arrived at once, so they are set just before the arrival: the last one, which is what
-        // a solve is stopped on, keeps the time it really came in at.
-        lastStampMs = Math.max(hostTimeMs - left, lastStampMs + 1);
-        events.add(new GiikerEvent.MoveEvent(
-            new CubeMove(turn.face, prime, lastStampMs, left == 0 ? hostTimeMs : null),
-            new CubeState(walk.toFaceCube())));
+        events.add(moveEvent(turn.face, prime, walk, left, hostTimeMs));
       }
     }
     return events;
+  }
+
+  /**
+   * One quarter turn, with {@code left} more to come from the same packet. All of them arrived at
+   * once, so they are set just before the arrival: the last one, which is what a solve is stopped
+   * on, keeps the time it really came in at.
+   */
+  private GiikerEvent moveEvent(Face face, boolean prime, CubieCube after, int left,
+      long hostTimeMs) {
+    lastStampMs = Math.max(hostTimeMs - left, lastStampMs + 1);
+    return new GiikerEvent.MoveEvent(
+        new CubeMove(face, prime, lastStampMs, left == 0 ? hostTimeMs : null),
+        new CubeState(after.toFaceCube()));
   }
 
   /** The packet as nibbles, unscrambled and without the bytes that say how; null if not one. */
@@ -197,28 +250,37 @@ public final class GiikerParser {
   }
 
   /** The state, or null unless every piece is there once, as in a packet that is corrupt. */
-  private static CubieCube readState(int[] packet) {
-    if (!isPermutation(packet, 0, 8) || !isPermutation(packet, EDGES, 12)) {
+  private CubieCube readState(int[] packet) {
+    if (!isPermutation(packet, 0, 8) || !twoByTwo && !isPermutation(packet, EDGES, 12)) {
       return null;
     }
     char[] facelets = new char[54];
     for (int i = 0; i < 54; i++) {
-      facelets[i] = FACES.charAt(i / 9); // the centres; every other one is written below
+      // The centres, and the edges of a 2x2x2; every other one is written below.
+      facelets[i] = FACES.charAt(i / 9);
     }
     for (int slot = 0; slot < 8; slot++) {
       int twist = packet[CORNER_TWISTS + slot];
       if (twist > 3) {
         return null;
       }
-      place(facelets, C_FACELET[slot], C_FACELET[packet[slot] - 1],
+      place(facelets, corner(slot), corner(packet[slot] - 1),
           (3 + twist * TWIST_SIGN[slot]) % 3);
     }
-    for (int slot = 0; slot < 12; slot++) {
+    for (int slot = 0; slot < (twoByTwo ? 0 : 12); slot++) {
       int flip = packet[EDGE_FLIPS + slot / 4] >> (3 - slot % 4) & 1;
       place(facelets, E_FACELET[slot], E_FACELET[packet[EDGES + slot] - 1], flip);
     }
     CubieCube cube = new CubieCube();
     return cube.fromFacelet(new String(facelets)) ? cube : null;
+  }
+
+  /**
+   * The facelets of a corner by the cube's number for it. Half a turn about the vertical axis, which
+   * is what the 2x2x2 is off by, swaps the first of the table with the last, and so on inwards.
+   */
+  private int[] corner(int number) {
+    return C_FACELET[twoByTwo ? C_FACELET.length - 1 - number : number];
   }
 
   private static void place(char[] facelets, int[] slot, int[] piece, int orientation) {

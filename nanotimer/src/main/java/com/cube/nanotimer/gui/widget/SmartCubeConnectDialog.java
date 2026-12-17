@@ -40,6 +40,7 @@ import com.cube.nanotimer.util.helper.DialogUtils;
 import com.cube.nanotimer.util.helper.ShopLink;
 import com.cube.nanotimer.util.view.ScrollHint;
 import com.cube.nanotimer.util.view.SmartCubeRadarView;
+import com.cube.nanotimer.vo.CubeType;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -379,7 +380,7 @@ public class SmartCubeConnectDialog extends NanoTimerBottomSheetFragment {
       @Override
       public void onConnected() {
         updateUi();
-        if (isAdded()) {
+        if (isAdded() && SmartCubeManager.INSTANCE.isConnectedFor(CubeType.THREE_BY_THREE)) {
           PreferredMethodPrompt.askOnce(requireActivity());
         }
       }
@@ -460,7 +461,9 @@ public class SmartCubeConnectDialog extends NanoTimerBottomSheetFragment {
       stateCube = new VirtualCube(webView, null, () -> { });
       stateCube.setGyroFollowing(true);
     }
-    stateCube.setState(CubePatternFormat.format(state.getFacelets()));
+    int size = SmartCubeManager.INSTANCE.getCubeSize();
+    stateCube.setSize(size);
+    stateCube.setState(CubePatternFormat.format(state.getFacelets(), size));
   }
 
   private void showSearching() {

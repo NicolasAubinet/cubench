@@ -80,6 +80,8 @@ public class VirtualCube implements GyroReferenceListener {
   private volatile boolean squaring;
   private final YawSquarer squarer = new YawSquarer();
 
+  /** How many layers it is drawn with. */
+  private int size = 3;
   /** What the cube is showing: the state it was pointed at, plus the turns made since. */
   private String pattern;
   private final List<String> movesSinceState = new ArrayList<String>();
@@ -120,6 +122,21 @@ public class VirtualCube implements GyroReferenceListener {
   /** Whether the page has drawn a cube. Until it has, showing the view only reserves empty space. */
   public boolean isDrawn() {
     return drawn;
+  }
+
+  /**
+   * Which cube to draw: 3 layers unless told, or 2. Another one is another puzzle to the page, so
+   * the state it is to show has to follow.
+   */
+  public void setSize(int size) {
+    if (this.size != size) {
+      this.size = size;
+      evaluate(sizeCall());
+    }
+  }
+
+  private String sizeCall() {
+    return "window.ntLivePuzzle(" + JSONObject.quote(size == 2 ? "2x2x2" : "3x3x3") + ");";
   }
 
   /**
@@ -371,6 +388,7 @@ public class VirtualCube implements GyroReferenceListener {
     if (floor) {
       evaluate("window.ntLiveFloor(true);");
     }
+    evaluate(sizeCall());
     if (pattern != null) {
       evaluate("window.ntLiveState(" + JSONObject.quote(pattern) + ");");
       if (stickering != null) {
