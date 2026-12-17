@@ -67,6 +67,10 @@ final class CubeBleManager extends BleManager {
     enableNotifications(characteristic).enqueue();
   }
 
+  void readFrom(BluetoothGattCharacteristic characteristic, DataReceivedCallback callback) {
+    readCharacteristic(characteristic).with(callback).enqueue();
+  }
+
   void writeTo(BluetoothGattCharacteristic characteristic, byte[] data) {
     writeCharacteristic(characteristic, data, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT).enqueue();
   }

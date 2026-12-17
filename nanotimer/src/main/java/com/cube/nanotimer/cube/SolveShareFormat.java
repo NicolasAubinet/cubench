@@ -197,6 +197,9 @@ public final class SolveShareFormat {
   }
 
   private static StoredSolveReplay.Result reread(SolveTime solveTime) {
+    if (!StoredSolveReplay.canRead(solveTime.getSolveType())) {
+      return null;
+    }
     return StoredSolveReplay.reinterpret(solveTime.getScramble(), solveTime.getSmartcubeMoves(),
         SolveTypeMethod.of(solveTime.getSolveType()),
         SolveTypeMethod.blindMethodOf(solveTime.getSolveType()));

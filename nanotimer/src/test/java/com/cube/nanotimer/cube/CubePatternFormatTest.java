@@ -86,4 +86,20 @@ public class CubePatternFormatTest {
         + "],\"orientationDelta\":[" + edgeOrientations + "]},"
         + "\"CENTERS\":{\"permutation\":[0,1,2,3,4,5],\"orientationDelta\":[0,0,0,0,0,0]}}";
   }
+
+  /** Printed by cubing.js for its own 2x2x2, which has the one orbit. */
+  @Test
+  public void aTwoByTwoIsItsCorners() {
+    CubieCube cube = new CubieCube();
+    for (String move : "R U' F2 R' U F R2 U2 F' R U'".split(" ")) {
+      for (int i = 0; i < (move.endsWith("2") ? 2 : 1); i++) {
+        cube.applyMove(Face.valueOf(move.substring(0, 1)), move.endsWith("'"));
+      }
+    }
+    assertEquals("{\"CORNERS\":{\"permutation\":[7,5,0,2,4,1,6,3],"
+        + "\"orientationDelta\":[0,0,0,2,0,0,0,1]}}", CubePatternFormat.format(cube.toFaceCube(), 2));
+    assertEquals(CubePatternFormat.format(cube.toFaceCube()),
+        CubePatternFormat.format(cube.toFaceCube(), 3));
+    assertNull(CubePatternFormat.format("UUU", 2));
+  }
 }

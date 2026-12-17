@@ -1,6 +1,7 @@
 package com.cube.nanotimer.smartcube.cube;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import com.cube.nanotimer.smartcube.model.CubeState;
 import com.cube.nanotimer.smartcube.model.Face;
@@ -117,5 +118,20 @@ public class StopPenaltyTest {
     assertEquals(StopPenalty.Type.NONE, StopPenalty.of(new CubeState("nonsense")).getType());
     assertEquals(StopPenalty.Type.NONE,
         StopPenalty.of(new CubeState(CubeState.SOLVED_FACELETS.replace('U', 'R'))).getType());
+  }
+
+  /** The U perm has every corner home, so a 2x2x2 left there is solved and a 3x3x3 is not. */
+  @Test
+  public void aTwoByTwoIsJudgedOnItsCorners() {
+    CubieCube cube = new CubieCube();
+    for (String move : "R U' R U R U R U' R' U' R R".split(" ")) {
+      cube.applyMove(Face.valueOf(move.substring(0, 1)), move.endsWith("'"));
+    }
+    assertTrue(StopPenalty.of(new CubeState(cube.toFaceCube()), 2).isNone());
+    assertTrue(StopPenalty.of(new CubeState(cube.toFaceCube()), 3).isDnf());
+    cube.applyMove(Face.F, true);
+    assertTrue(StopPenalty.of(new CubeState(cube.toFaceCube()), 2).isPlusTwo());
+    cube.applyMove(Face.R, false);
+    assertTrue(StopPenalty.of(new CubeState(cube.toFaceCube()), 2).isDnf());
   }
 }

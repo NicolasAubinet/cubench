@@ -24,6 +24,7 @@ import com.cube.nanotimer.smartcube.model.DiscoveredCube;
 import com.cube.nanotimer.smartcube.model.OrientationHistory;
 import com.cube.nanotimer.smartcube.scanner.CubeScanner;
 import com.cube.nanotimer.smartcube.scanner.CubeScannerFactory;
+import com.cube.nanotimer.vo.CubeType;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -483,6 +484,25 @@ public enum SmartCubeManager {
 
   public boolean isConnected() {
     return cube != null && connection == CubeConnection.READY;
+  }
+
+  /**
+   * Whether the connected cube is the puzzle {@code cubeType} asks for. A 2x2x2 turned while a 3x3x3
+   * is being timed or drilled, or the other way round, says nothing about it.
+   */
+  public boolean isConnectedFor(CubeType cubeType) {
+    return isConnected() && getCubeSize() == sizeOf(cubeType);
+  }
+
+  /** How many layers the connected cube has, 3 with none connected. */
+  public int getCubeSize() {
+    DiscoveredCube device = connectedDevice;
+    return device == null ? 3 : device.getSize();
+  }
+
+  /** The layers of the puzzles a smart cube can be, or 0 for one that no smart cube is. */
+  public static int sizeOf(CubeType cubeType) {
+    return cubeType == CubeType.THREE_BY_THREE ? 3 : cubeType == CubeType.TWO_BY_TWO ? 2 : 0;
   }
 
   public CubeConnection getConnection() {

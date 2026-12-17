@@ -1999,9 +1999,9 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
       runOnUiThread(new Runnable() {
         @Override
         public void run() {
-          boolean is3x3 = (cubeType == CubeType.THREE_BY_THREE);
-          boolean followable = is3x3 && ScrambleFollower.canFollow(currentScramble);
-          solveController.setScramble(currentScramble, is3x3, followable, solveType.isBlind(),
+          boolean followable = SmartCubeManager.sizeOf(cubeType) != 0
+              && ScrambleFollower.canFollow(currentScramble);
+          solveController.setScramble(currentScramble, cubeType, followable, solveType.isBlind(),
               endsSolved(), SolveTypeMethod.of(solveType), solveType);
           refreshStatePreviewOwner(); // the puzzle it is for is what decides whose gap it is
           renderStatePreview();
@@ -2042,7 +2042,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
    * diagram otherwise. Never both — side by side neither was large enough to read, and a cube that
    * enforces the scramble move by move leaves the picture of it nothing to say.
    *
-   * <p>Driving, not merely connected: on a puzzle the cube cannot follow, a mirror of a 3x3 is not
+   * <p>Driving, not merely connected: on another puzzle than the cube's own, a mirror of it is not
    * a picture of anything on screen, and the diagram of the scramble in hand is worth more.
    */
   private void refreshStatePreviewOwner() {
@@ -2064,7 +2064,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     // Never over a running attempt. A cube connecting mid-memorisation would otherwise put a modal
     // dialog over the timer, and the tap meant to stop it would land on the dialog instead.
     if (timerState != TimerState.STOPPED || solveType == null
-        || !SmartCubeManager.INSTANCE.isConnected()) {
+        || !SmartCubeManager.INSTANCE.isConnectedFor(CubeType.THREE_BY_THREE)) {
       return;
     }
     if (solveType.isBlind()) {
@@ -2252,7 +2252,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
   }
 
   private boolean canBreakDownSolves() {
-    return solveController.isCubeDriven();
+    return cubeType == CubeType.THREE_BY_THREE && solveController.isCubeDriven();
   }
 
   // The step bar is pulled up into the digits' descent, so it stands in the rule's own few pixels

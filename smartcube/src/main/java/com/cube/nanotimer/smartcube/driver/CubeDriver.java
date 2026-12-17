@@ -54,6 +54,11 @@ public abstract class CubeDriver {
     return getBrand().toString();
   }
 
+  /** How many layers the cube has, see {@link com.cube.nanotimer.smartcube.model.DiscoveredCube#getSize}. */
+  public int getSize(CubeAdvertisement adv) {
+    return 3;
+  }
+
   /** The cube's MAC address when it can be derived from the advertisement, else null. */
   public String getMacAddress(CubeAdvertisement adv) {
     return null;

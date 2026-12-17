@@ -44,24 +44,33 @@ public final class StopPenalty {
 
   /** Judges the state a solve was left in. A state that cannot be read earns no penalty. */
   public static StopPenalty of(CubeState state) {
+    return of(state, 3);
+  }
+
+  /** The same for a cube of {@code size} layers: on a 2x2x2 only the corners have to be home. */
+  public static StopPenalty of(CubeState state, int size) {
     CubieCube cube = new CubieCube();
     if (state == null || state.getFacelets() == null
         || !cube.fromFacelet(state.getFacelets())) {
       return NO_PENALTY;
     }
-    if (cube.isSolved()) {
+    if (isSolved(cube, size)) {
       return NO_PENALTY;
     }
     for (Face face : Face.values()) {
       // Four quarter turns bring the face home again, so the same cube serves for every face.
       for (int quarters = 1; quarters <= 4; quarters++) {
         cube.applyMove(face, false);
-        if (quarters < 4 && cube.isSolved()) {
+        if (quarters < 4 && isSolved(cube, size)) {
           return PLUS_TWO;
         }
       }
     }
     return DNF;
+  }
+
+  private static boolean isSolved(CubieCube cube, int size) {
+    return size == 2 ? TwoByTwo.isSolved(cube) : cube.isSolved();
   }
 
   public Type getType() {

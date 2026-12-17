@@ -38,6 +38,7 @@ Supported cubes:
 * **GAN**: 356 i3, i Carry, i Carry S, i Carry 2, GAN12 ui, GAN12 ui Maglev, GAN14 ui FreePlay, Mini ui FreePlay, Monster Go 3Ai
 * **MoYu**: AI 2023, WeiLong V10 AI, WeiLong V11 AI
 * **QiYi**: QiYi Smart Cube, XMD Tornado V4 AI
+* **Giiker**: Super Cube (3x3x3), also sold as the Xiaomi Mi Smart Magic Cube, and Super Cube 2x2x2 (scramble, timing and replay; the step breakdown and the drills are for 3x3x3)
 
 Own a smart cube that isn't listed, or one that misbehaves? Please [open an issue](../../issues): logs from cubes I don't own are the most useful bug reports there are.
 
@@ -46,7 +47,7 @@ Own a smart cube that isn't listed, or one that misbehaves? Please [open an issu
 Java, built with Gradle. Modules:
 
 * `nanotimer`: the app (GUI, scramblers, reconstruction, drills)
-* `smartcube`: the Bluetooth protocols for GAN (gen 2, 3 and 4), MoYu and QiYi cubes, with no third-party library
+* `smartcube`: the Bluetooth protocols for GAN (gen 2, 3 and 4), MoYu, QiYi and Giiker cubes, with no third-party library
 * `coremodel`: the model shared by the app and the coach service
 * `services`: SQLite persistence
 * `datamodel`: value objects, puzzle and solve types, statistics

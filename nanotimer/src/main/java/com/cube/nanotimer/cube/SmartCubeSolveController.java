@@ -16,6 +16,7 @@ import com.cube.nanotimer.smartcube.step.SolveAnalyzer;
 import com.cube.nanotimer.smartcube.step.StepTime;
 import com.cube.nanotimer.vo.BlindMethod;
 import com.cube.nanotimer.vo.CubeMethod;
+import com.cube.nanotimer.vo.CubeType;
 import com.cube.nanotimer.vo.SolveType;
 import java.util.Collections;
 import java.util.List;
@@ -74,8 +75,8 @@ public class SmartCubeSolveController
   private String solveMoves = "";
   private String gyroTrack; // the solve's small physical rotations, null without a gyro to read them
   private String[] scramble;
-  private boolean cubeDriven; // auto-stop applies (3x3 + connected)
-  private boolean followable; // scramble-follow + auto-start apply (3x3 default scramble)
+  private CubeType cubeType; // the puzzle being solved: a cube drives the solve only if it is one
+  private boolean followable; // scramble-follow + auto-start apply (default scramble)
   private boolean blind; // the solve type memorises first: neither end of the solve is the cube's
   private boolean endsSolved; // the solve is meant to finish solved, so its stop is worth judging
   private ScrambleFollower follower;
@@ -110,8 +111,8 @@ public class SmartCubeSolveController
   }
 
   /**
-   * @param cubeDriven true when the cube may auto-stop this solve (3x3, connected)
-   * @param followable true when the scramble can be followed + auto-started (3x3 full scramble)
+   * @param cubeType the puzzle being solved, which a connected cube of that kind may auto-stop
+   * @param followable true when the scramble can be followed + auto-started (full scramble)
    * @param blind true when the solve type is a blindfolded one, which turns both automatic ends of
    *     the solve off (see {@link #onTimerStarted()})
    * @param endsSolved true when the solve is meant to finish on a solved cube, which is what makes
@@ -124,10 +125,10 @@ public class SmartCubeSolveController
    * @param solveType the solve type, whose blind method is asked at each tap rather than here: the
    *     blind setup prompt can change it between the scramble and the solve
    */
-  public void setScramble(String[] scramble, boolean cubeDriven, boolean followable, boolean blind,
+  public void setScramble(String[] scramble, CubeType cubeType, boolean followable, boolean blind,
       boolean endsSolved, CubeMethod expectedMethod, SolveType solveType) {
     this.scramble = scramble;
-    this.cubeDriven = cubeDriven;
+    this.cubeType = cubeType;
     this.followable = followable;
     this.blind = blind;
     this.endsSolved = endsSolved;
@@ -155,7 +156,7 @@ public class SmartCubeSolveController
     SmartCubeManager.INSTANCE.setSolving(true); // no gyro reconnect under a running solve
     usedPickup = null; // whatever the last solve was read through is not this one's
     recordMoves(); // this solve's moves would land in the trackers the previous one still reads
-    if (cubeDriven && SmartCubeManager.INSTANCE.isConnected()) {
+    if (isCubeDriven()) {
       phase = Phase.RUNNING;
       sawUnsolved = false;
       pickup = null; // this solve reads its own grip, at its own first move
@@ -187,11 +188,11 @@ public class SmartCubeSolveController
     //
     // A cube that dropped mid-solve leaves its last state behind it, and that state is not the one
     // the solve ended in: a solve nothing was watching the end of is judged by nothing.
-    boolean readable = cubeDrove && SmartCubeManager.INSTANCE.isConnected();
+    boolean readable = cubeDrove && isCubeDriven();
     // The reading is taken whether or not this solve is judged on it: an unjudged practice state
     // still has a last move that can be late, and the window is what waits for it.
     // The setting is read at the stop, not with the scramble: one changed in between must count.
-    settle.onStop(readable ? StopPenalty.of(SmartCubeManager.INSTANCE.getCurrentState())
+    settle.onStop(readable ? penaltyOf(SmartCubeManager.INSTANCE.getCurrentState())
         : StopPenalty.none(), endsSolved && Options.INSTANCE.isSmartCubeAutoPenalty(),
         System.currentTimeMillis());
     phase = Phase.INACTIVE; // the next setScramble (after a new scramble) re-activates follow
@@ -235,7 +236,8 @@ public class SmartCubeSolveController
     analyzing = false; // the solve is over: no later state may still reach the analyzers
     // Resolved here rather than at the tap, so the moves that landed after it are read too. Taken
     // at the tap, a solve whose last algorithm was still in flight was called abandoned.
-    method = analyzers.resolve();
+    // A 2x2x2 is read for its moves alone: what its missing edges would say fits no method.
+    method = isTwoByTwo() ? null : analyzers.resolve();
     SolveAnalyzer analyzer = method == null ? null : analyzers.get(method);
     stepTimes = analyzer == null ? Collections.<StepTime>emptyList() : analyzer.getStepTimes();
     stoppedStep = analyzer == null ? null : analyzer.getStoppedStep();
@@ -309,9 +311,17 @@ public class SmartCubeSolveController
     return gyroTrack;
   }
 
-  /** True when a solve now would be broken down into steps: a 3x3 with a cube connected. */
+  /** True when the cube would drive a solve now: one of the puzzle being solved is connected. */
   public boolean isCubeDriven() {
-    return cubeDriven && SmartCubeManager.INSTANCE.isConnected();
+    return SmartCubeManager.INSTANCE.isConnectedFor(cubeType);
+  }
+
+  private boolean isTwoByTwo() {
+    return cubeType == CubeType.TWO_BY_TWO;
+  }
+
+  private StopPenalty penaltyOf(CubeState state) {
+    return StopPenalty.of(state, SmartCubeManager.sizeOf(cubeType));
   }
 
   public FollowMode getFollowMode() {
@@ -405,13 +415,14 @@ public class SmartCubeSolveController
     pickup = null;
     pickupRead = false;
     lastSolveMoveHostMs = 0;
-    if (!followable || scramble == null || !SmartCubeManager.INSTANCE.isConnected()) {
+    if (!followable || scramble == null || !isCubeDriven()) {
       phase = Phase.INACTIVE;
       notifyChanged();
       return;
     }
     try {
-      follower = new ScrambleFollower(scramble);
+      follower = isTwoByTwo()
+          ? ScrambleFollower.ofTwoByTwo(scramble) : new ScrambleFollower(scramble);
     } catch (RuntimeException e) {
       follower = null;
       phase = Phase.INACTIVE;
@@ -448,7 +459,7 @@ public class SmartCubeSolveController
     if (analyzing && (pendingRecord == null || settle.acceptsReading(nowMs))) {
       analyzers.onState(state);
     }
-    if (pendingRecord != null && settle.onState(StopPenalty.of(state), nowMs)) {
+    if (pendingRecord != null && settle.onState(penaltyOf(state), nowMs)) {
       scheduleHandover(); // a softer verdict shortens what is left to wait for
     }
     switch (phase) {

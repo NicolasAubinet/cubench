@@ -12,7 +12,9 @@ import com.cube.nanotimer.smartcube.step.ParityCheck;
 import com.cube.nanotimer.smartcube.step.SolveAnalyzer;
 import com.cube.nanotimer.vo.BlindMethod;
 import com.cube.nanotimer.vo.CubeMethod;
+import com.cube.nanotimer.vo.CubeType;
 import com.cube.nanotimer.vo.SolveStep;
+import com.cube.nanotimer.vo.SolveType;
 import java.util.Collections;
 import java.util.List;
 
@@ -55,6 +57,14 @@ import java.util.List;
 public final class StoredSolveReplay {
 
   private StoredSolveReplay() {
+  }
+
+  /**
+   * Whether solves of this type have a breakdown to read at all. A 2x2x2's scramble and moves are
+   * written in the same letters, and walked on a 3x3x3 they can look like the start of a solve.
+   */
+  public static boolean canRead(SolveType solveType) {
+    return solveType == null || solveType.getCubeTypeId() != CubeType.TWO_BY_TWO.getId();
   }
 
   /** A breakdown read afresh: which method the moves fitted, and how far they got. */

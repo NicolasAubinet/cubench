@@ -3,6 +3,7 @@ package com.cube.nanotimer.smartcube.scanner;
 import android.content.Context;
 import com.cube.nanotimer.smartcube.driver.CubeDriverRegistry;
 import com.cube.nanotimer.smartcube.drivers.GanDriver;
+import com.cube.nanotimer.smartcube.drivers.GiikerDriver;
 import com.cube.nanotimer.smartcube.drivers.MoyuV10Driver;
 import com.cube.nanotimer.smartcube.drivers.QiyiDriver;
 import com.cube.nanotimer.smartcube.transport.BleTransport;
@@ -34,5 +35,6 @@ public final class CubeScannerFactory {
     CubeDriverRegistry.INSTANCE.register(new MoyuV10Driver());
     CubeDriverRegistry.INSTANCE.register(new GanDriver());
     CubeDriverRegistry.INSTANCE.register(new QiyiDriver());
+    CubeDriverRegistry.INSTANCE.register(new GiikerDriver());
   }
 }

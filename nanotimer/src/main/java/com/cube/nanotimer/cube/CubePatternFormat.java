@@ -43,6 +43,23 @@ public final class CubePatternFormat {
     return CORNERS[slot];
   }
 
+  /** The same for a cube of {@code size} layers: the player's 2x2x2 is its 3x3x3's corners alone. */
+  public static String format(String facelets, int size) {
+    if (size != 2) {
+      return format(facelets);
+    }
+    CubieCube cube = new CubieCube();
+    if (facelets == null || !cube.fromFacelet(facelets)) {
+      return null;
+    }
+    int[] cp = new int[8];
+    int[] co = new int[8];
+    cube.toPermutation(cp, co, new int[12], new int[12]);
+    StringBuilder sb = new StringBuilder(100).append("{\"CORNERS\":");
+    appendOrbit(sb, cp, co, CORNERS);
+    return sb.append("}").toString();
+  }
+
   /**
    * @param facelets the 54 sticker colours, faces in URFDLB order
    * @return the state as a KTransformation's data, or null where the facelets are not a cube

@@ -1,6 +1,7 @@
 package com.cube.nanotimer.cube;
 
 import com.cube.nanotimer.smartcube.cube.CubieCube;
+import com.cube.nanotimer.smartcube.cube.TwoByTwo;
 import com.cube.nanotimer.smartcube.model.CubeMove;
 import com.cube.nanotimer.smartcube.model.CubeState;
 import com.cube.nanotimer.smartcube.model.Face;
@@ -21,6 +22,9 @@ import java.util.Map;
  * <p>A slice or wide token is followed as the outer turns the cube reports for it ({@code M} as
  * {@code R L'}, {@code r} as {@code L}), since the cube measures every turn against its own
  * centres. Progress still counts tokens, which is what the scramble on screen is written in.
+ *
+ * <p>A 2x2x2 scramble is followed as well (see {@link #ofTwoByTwo}): the same turns, with the states
+ * compared as the cube without centres or edges that it is.
  */
 public class ScrambleFollower {
 
@@ -49,6 +53,7 @@ public class ScrambleFollower {
   private final Map<String, Integer> partStates = new HashMap<>(); // mid-token -> its index
   private final Map<String, Integer> halfStates = new HashMap<>(); // half turn one quarter in -> 1 or 3
   private final CubieCube tracked = new CubieCube();
+  private final boolean twoByTwo;
   private final String start; // facelets the scramble is turned from, solved unless given
   private final Deque<Deviation> wrongMoves = new ArrayDeque<>(); // newest first: undo order
 
@@ -58,12 +63,17 @@ public class ScrambleFollower {
   private boolean lost;
 
   public ScrambleFollower(String[] scramble) {
-    this(parseOrThrow(scramble), CubieCube.SOLVED_FACELET);
+    this(parseOrThrow(scramble), CubieCube.SOLVED_FACELET, false);
+  }
+
+  /** Follows a 2x2x2 scramble, on a cube read as {@link TwoByTwo} describes. */
+  public static ScrambleFollower ofTwoByTwo(String[] scramble) {
+    return new ScrambleFollower(parseOrThrow(scramble), CubieCube.SOLVED_FACELET, true);
   }
 
   /** Follows {@code scramble} turned from {@code startFacelets} rather than from solved. */
   public static ScrambleFollower from(String[] scramble, String startFacelets) {
-    ScrambleFollower follower = new ScrambleFollower(parseOrThrow(scramble), startFacelets);
+    ScrambleFollower follower = new ScrambleFollower(parseOrThrow(scramble), startFacelets, false);
     follower.reset();
     return follower;
   }
@@ -78,7 +88,7 @@ public class ScrambleFollower {
       }
       tokens.add(steps);
     }
-    return new ScrambleFollower(tokens, CubieCube.SOLVED_FACELET);
+    return new ScrambleFollower(tokens, CubieCube.SOLVED_FACELET, false);
   }
 
   private static List<List<Step>> parseOrThrow(String[] scramble) {
@@ -89,12 +99,13 @@ public class ScrambleFollower {
     return tokens;
   }
 
-  private ScrambleFollower(List<List<Step>> tokens, String start) {
+  private ScrambleFollower(List<List<Step>> tokens, String start, boolean twoByTwo) {
+    this.twoByTwo = twoByTwo;
     this.start = start;
     tokens.removeIf(List::isEmpty); // a blank: skipping it tracks the same scramble
     CubieCube cube = new CubieCube();
     cube.fromFacelet(start);
-    fullStates.put(cube.toFaceCube(), 0);
+    fullStates.put(key(cube.toFaceCube()), 0);
     for (int i = 0; i < tokens.size(); i++) {
       List<Step> turns = tokens.get(i);
       if (i + 1 < tokens.size() && commute(turns, tokens.get(i + 1))) {
@@ -108,8 +119,17 @@ public class ScrambleFollower {
         applyStep(cube, step, step.quarters);
       }
       // A state met twice keeps its first index: turns that come back to it have done nothing.
-      fullStates.putIfAbsent(cube.toFaceCube(), ++moveCount);
+      fullStates.putIfAbsent(key(cube.toFaceCube()), ++moveCount);
     }
+  }
+
+  /**
+   * What says two states are the same place on the path. A 2x2x2 gets there by turning either half,
+   * and by turns that would leave different edges behind if it had any.
+   */
+  private String key(String facelets) {
+    CubieCube cube = new CubieCube();
+    return twoByTwo && cube.fromFacelet(facelets) ? TwoByTwo.held(cube).toFaceCube() : facelets;
   }
 
   /**
@@ -188,12 +208,12 @@ public class ScrambleFollower {
         applyStep(cube, turns.get(i), quarters[i]);
       }
       if (!untouched && !done) {
-        String facelets = cube.toFaceCube();
-        partStates.put(facelets, index);
+        String state = key(cube.toFaceCube());
+        partStates.put(state, index);
         if (turns.size() == 1 && turns.get(0).quarters == 2) {
-          halfStates.put(facelets, quarters[0]); // R left after R, R' left after R'
+          halfStates.put(state, quarters[0]); // R left after R, R' left after R'
         } else {
-          halfStates.remove(facelets);
+          halfStates.remove(state);
         }
       }
       return;
@@ -228,11 +248,12 @@ public class ScrambleFollower {
   /** Reconcile against an absolute state; only re-anchors when the move stream desynced. */
   public boolean onState(CubeState state) {
     String facelets = state.getFacelets();
-    if (tracked.toFaceCube().equals(facelets)) {
+    String before = tracked.toFaceCube();
+    if (before.equals(facelets)) {
       return false;
     }
     tracked.fromFacelet(facelets);
-    return apply(facelets, null);
+    return !key(before).equals(key(facelets)) && apply(facelets, null);
   }
 
   private boolean apply(String facelets, CubeMove move) {
@@ -240,9 +261,10 @@ public class ScrambleFollower {
     int prevHalf = halfLeft;
     String prevReverse = getReverseMoves();
     boolean prevLost = lost;
-    Integer full = fullStates.get(facelets);
-    Integer part = partStates.get(facelets);
-    halfLeft = full == null && part != null ? halfStates.getOrDefault(facelets, 0) : 0;
+    String state = key(facelets);
+    Integer full = fullStates.get(state);
+    Integer part = partStates.get(state);
+    halfLeft = full == null && part != null ? halfStates.getOrDefault(state, 0) : 0;
     if (full != null) {
       doneCount = full;
       wrongMoves.clear();

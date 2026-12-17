@@ -82,6 +82,8 @@ public class LiveCubeView implements CubeConnectionListener, CubeMoveListener, C
   /** The same cube, turned in Java: what the page is showing, and what a lost move is caught by. */
   private final CubieCube twin = new CubieCube();
   private int movesSinceState;
+  /** How many layers the connected cube has, which is how it is drawn. */
+  private int size = 3;
 
   /**
    * Whether the cube on screen has ever been pointed at a state the physical one was really in.
@@ -208,7 +210,11 @@ public class LiveCubeView implements CubeConnectionListener, CubeMoveListener, C
       // cube that happens to be a solve out of date.
       seeded = false;
     } else {
+      size = SmartCubeManager.INSTANCE.getCubeSize();
       inflate();
+      if (cube != null) {
+        cube.setSize(size);
+      }
       // A cube that connects without turning never reports a state change, so take what it holds.
       seed(SmartCubeManager.INSTANCE.getCurrentState());
     }
@@ -230,10 +236,17 @@ public class LiveCubeView implements CubeConnectionListener, CubeMoveListener, C
     // where they differ a move was missed, and pointing the cube at the state again is the whole
     // repair. Re-pointed on a long run of turns too, so the animated alg stays short.
     if (!seeded || movesSinceState >= RESEED_AFTER_MOVES
-        || !twin.toFaceCube().equals(state.getFacelets())) {
+        || !isDrawnAs(state.getFacelets())) {
       seed(state);
       refresh();
     }
+  }
+
+  /** Whether the cube on screen already looks like this: on a 2x2x2, whatever the edges say. */
+  private boolean isDrawnAs(String facelets) {
+    String drawn = twin.toFaceCube();
+    return drawn.equals(facelets) || size == 2
+        && CubePatternFormat.format(drawn, size).equals(CubePatternFormat.format(facelets, size));
   }
 
   @Override
@@ -257,7 +270,7 @@ public class LiveCubeView implements CubeConnectionListener, CubeMoveListener, C
     }
     movesSinceState = 0;
     cube.setState(CubePatternFormat.format(
-        obscured ? CubieCube.SOLVED_FACELET : twin.toFaceCube()));
+        obscured ? CubieCube.SOLVED_FACELET : twin.toFaceCube(), size));
   }
 
   private void inflate() {
@@ -275,6 +288,7 @@ public class LiveCubeView implements CubeConnectionListener, CubeMoveListener, C
       keepUnscaled(veil);
       cubeWeb = cubeLayout.findViewById(R.id.wvLiveCube);
       cube = new VirtualCube((WebView) cubeWeb, touchListener, this);
+      cube.setSize(size);
       cube.setGyroFollowing(true);
       // A gyro's yaw drifts and nothing else takes it back out: a GAN loses about 2° per slice.
       cube.setSquaring(true);

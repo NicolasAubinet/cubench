@@ -10,6 +10,8 @@
   Java -> JS surface:
     ntLiveState(pattern)    the state the cube is in now, as a KTransformation's data (see
                             CubePatternFormat). Clears everything animated so far.
+    ntLivePuzzle(id)        which puzzle to draw, "3x3x3" until asked or "2x2x2". Another one starts
+                            from nothing, so a state has to follow it.
     ntLiveMove(notation, ms) one turn, just made. ms is how long to draw it turning, or 0 for
                             the mirror's own speed: a turn a screen is stepping through for
                             somebody to WATCH is not a turn that has to keep up with hands.
@@ -142,6 +144,7 @@
   var CAMERA_TRIES = 25;
 
   var player = null;
+  var puzzle = "3x3x3";
   var readyNotified = false;
 
   function bridge(name) {
@@ -531,7 +534,7 @@
       return false;
     }
     player = document.createElement("twisty-player");
-    player.puzzle = "3x3x3";
+    player.puzzle = puzzle;
     player.visualization = "3D";
     player.background = "none";
     player.controlPanel = "none";
@@ -596,6 +599,28 @@
       }
     }, CAMERA_RETRY_MS);
   }
+
+  /**
+   * The player is built again rather than told of its new puzzle: the pose and the camera hang off
+   * objects that belong to the cube it was drawing, and would go on being written to that one.
+   */
+  window.ntLivePuzzle = function (id) {
+    if (id === puzzle) {
+      return;
+    }
+    puzzle = id;
+    stateSeq++; // a state still waiting for its kpuzzle was the other cube's
+    pendingPattern = null;
+    pendingMoves = [];
+    if (player) {
+      player.remove();
+      player = null;
+      puzzleObject = null;
+      poseHooked = false;
+      orbit = null;
+      cameraTries = 0;
+    }
+  };
 
   window.ntLiveState = function (pattern) {
     if (!ensurePlayer()) {

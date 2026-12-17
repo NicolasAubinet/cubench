@@ -1,7 +1,9 @@
 package com.cube.nanotimer.smartcube.transport;
 
+import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothGattCharacteristic;
 import java.util.function.Consumer;
+import no.nordicsemi.android.ble.data.Data;
 
 final class NordicCharacteristic implements BleCharacteristic {
 
@@ -26,13 +28,20 @@ final class NordicCharacteristic implements BleCharacteristic {
 
   @Override
   public void enableNotifications() {
-    manager.enableNotify(characteristic, (device, data) -> {
-      Consumer<int[]> consumer = valueConsumer;
-      byte[] value = data.getValue();
-      if (consumer != null && value != null) {
-        consumer.accept(toIntArray(value));
-      }
-    });
+    manager.enableNotify(characteristic, this::deliver);
+  }
+
+  @Override
+  public void read() {
+    manager.readFrom(characteristic, this::deliver);
+  }
+
+  private void deliver(BluetoothDevice device, Data data) {
+    Consumer<int[]> consumer = valueConsumer;
+    byte[] value = data.getValue();
+    if (consumer != null && value != null) {
+      consumer.accept(toIntArray(value));
+    }
   }
 
   @Override

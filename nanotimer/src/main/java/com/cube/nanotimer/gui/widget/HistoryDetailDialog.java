@@ -231,9 +231,10 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
       // Read the breakdown off the scramble and the moves rather than off what was stored beside
       // them, so a solve type whose method changed shows its whole history under the method it now
       // reads as. Falls back to what was recorded whenever the solve cannot be read again.
-      StoredSolveReplay.Result reread = StoredSolveReplay.reinterpret(solveTime.getScramble(),
-          solveTime.getSmartcubeMoves(), SolveTypeMethod.of(solveTime.getSolveType()),
-          SolveTypeMethod.blindMethodOf(solveTime.getSolveType()));
+      StoredSolveReplay.Result reread = !StoredSolveReplay.canRead(solveTime.getSolveType()) ? null
+          : StoredSolveReplay.reinterpret(solveTime.getScramble(),
+              solveTime.getSmartcubeMoves(), SolveTypeMethod.of(solveTime.getSolveType()),
+              SolveTypeMethod.blindMethodOf(solveTime.getSolveType()));
       // A solve that was read and fitted nothing keeps what was recorded here, the same as one that
       // could not be read at all: emptying it is the re-reading pass's to do, once and on the store,
       // rather than something the sheet does silently every time it opens.

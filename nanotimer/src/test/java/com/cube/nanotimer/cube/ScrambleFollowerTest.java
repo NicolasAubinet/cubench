@@ -383,4 +383,74 @@ public class ScrambleFollowerTest {
     assertFalse(follower.startAt(new CubeState(mirror.toFaceCube())));
     assertTrue(follower.isLost());
   }
+
+  private static final String[] TWO_BY_TWO = "R U' F2 R' U F R2 U2 F' R U'".split(" ");
+
+  private static CubieCube turned(String... moves) {
+    CubieCube cube = new CubieCube();
+    for (String move : moves) {
+      for (int i = 0; i < (move.endsWith("2") ? 2 : 1); i++) {
+        cube.applyMove(Face.valueOf(move.substring(0, 1)), move.endsWith("'"));
+      }
+    }
+    return cube;
+  }
+
+  @Test
+  public void followsATwoByTwoScramble() {
+    ScrambleFollower follower = ScrambleFollower.ofTwoByTwo(TWO_BY_TWO);
+    CubieCube mirror = new CubieCube();
+    for (int i = 0; i < TWO_BY_TWO.length; i++) {
+      for (int turn = 0; turn < (TWO_BY_TWO[i].endsWith("2") ? 2 : 1); turn++) {
+        turn(follower, mirror, Face.valueOf(TWO_BY_TWO[i].substring(0, 1)),
+            TWO_BY_TWO[i].endsWith("'"));
+      }
+      assertEquals(i + 1, follower.getDoneCount());
+      assertFalse(follower.isWrong());
+    }
+    assertTrue(follower.isComplete());
+  }
+
+  /** On a 2x2x2 these are one state, and on a 3x3x3 two: only the edges tell them apart. */
+  @Test
+  public void aTwoByTwoIsOnThePathWhateverTheWayThere() {
+    String[] scramble = {"R2", "U2", "R2", "F"};
+    CubeState other = new CubeState(turned("U2", "R2", "U2").toFaceCube());
+    ScrambleFollower follower = ScrambleFollower.ofTwoByTwo(scramble);
+    assertTrue(follower.startAt(other));
+    assertEquals(3, follower.getDoneCount());
+    assertFalse(new ScrambleFollower(scramble).startAt(other));
+  }
+
+  /** Scrambled on the far half and held differently, it is the same cube. */
+  @Test
+  public void aTwoByTwoIsOnThePathHoweverItIsHeld() {
+    ScrambleFollower follower = ScrambleFollower.ofTwoByTwo(new String[] {"R", "U"});
+    assertTrue(follower.startAt(new CubeState(turned("L").toFaceCube())));
+    assertEquals(1, follower.getDoneCount());
+  }
+
+  @Test
+  public void aWrongTurnOfATwoByTwoIsUndone() {
+    ScrambleFollower follower = ScrambleFollower.ofTwoByTwo(TWO_BY_TWO);
+    CubieCube mirror = new CubieCube();
+    turn(follower, mirror, Face.R, false);
+    turn(follower, mirror, Face.F, false);
+    assertTrue(follower.isWrong());
+    assertEquals("F'", follower.getReverseMoves());
+    turn(follower, mirror, Face.F, true);
+    assertFalse(follower.isWrong());
+    assertEquals(1, follower.getDoneCount());
+  }
+
+  /** The edges are forgotten when a 2x2x2 comes out solved: that is not a turn, nor a jump. */
+  @Test
+  public void aTwoByTwoLosingItsEdgesHasNotMoved() {
+    ScrambleFollower follower = ScrambleFollower.ofTwoByTwo(TWO_BY_TWO);
+    String[] edgesOnly = "R U' R U R U R U' R' U' R2".split(" ");
+    assertTrue(follower.startAt(new CubeState(turned(edgesOnly).toFaceCube())));
+    assertFalse(follower.onState(CubeState.SOLVED));
+    assertFalse(follower.isLost());
+    assertEquals(0, follower.getDoneCount());
+  }
 }
