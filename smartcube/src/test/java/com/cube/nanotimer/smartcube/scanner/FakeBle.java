@@ -23,6 +23,9 @@ final class FakeBle {
     private final String uuid;
     private final List<Consumer<int[]>> listeners = new ArrayList<>();
     final List<int[]> written = new ArrayList<>();
+    /** What a read is answered with; null for a characteristic that does not answer. */
+    int[] value;
+    int reads;
 
     Chr(String uuid) {
       this.uuid = uuid;
@@ -47,6 +50,14 @@ final class FakeBle {
 
     @Override
     public void enableNotifications() {}
+
+    @Override
+    public void read() {
+      reads++;
+      if (value != null) {
+        push(value);
+      }
+    }
 
     @Override
     public void write(int[] data) {
