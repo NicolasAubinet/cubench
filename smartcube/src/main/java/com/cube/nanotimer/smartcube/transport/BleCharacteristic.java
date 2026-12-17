@@ -11,5 +11,11 @@ public interface BleCharacteristic {
 
   void enableNotifications();
 
+  /**
+   * Ask for the current value, delivered to the value listeners as a notification would be. Queued
+   * behind whatever was asked before it, and answered by silence where it cannot be read.
+   */
+  void read();
+
   void write(int[] data);
 }
