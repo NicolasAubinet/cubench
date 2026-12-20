@@ -60,7 +60,17 @@ public final class LanguagePicker {
     if (current == null) {
       current = Locale.getDefault().getLanguage();
     }
-    return Arrays.asList(context.getResources().getStringArray(R.array.language_codes))
-        .indexOf(current);
+    String[] codes = context.getResources().getStringArray(R.array.language_codes);
+    int exact = Arrays.asList(codes).indexOf(current);
+    if (exact >= 0) {
+      return exact;
+    }
+    String bare = current.replace('_', '-').split("-")[0];
+    for (int i = 0; i < codes.length; i++) {
+      if (codes[i].replace('_', '-').split("-")[0].equalsIgnoreCase(bare)) {
+        return i;
+      }
+    }
+    return -1;
   }
 }
