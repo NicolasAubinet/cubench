@@ -1075,7 +1075,7 @@
   <string name="drill_practice_hint_pll">从所选情况中逐个练习 PLL。</string>
   <string name="drill_practice_hint_oll">从所选情况中逐个练习 OLL。</string>
   <string name="drill_practice_hint_cmll">从所选情况中逐个练习 CMLL。</string>
-  <string name="drill_practice_hint_cross">完成整个打乱，并找出其中最短的十字解。</string>
+  <string name="drill_practice_hint_cross">找出最短十字解</string>
   <string name="drill_practice_f2l">F2L</string>
   <string name="drill_practice_hint_f2l">逐个练习 F2L 棱角对，常见情况出现得更多。</string>
   <string name="drill_layer_colour_shared">同时用于顶层、PLL 和 F2L 打乱</string>
