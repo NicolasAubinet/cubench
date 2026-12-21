@@ -24,6 +24,8 @@ If you use a smart cube, the app shares which algorithm you turn for each case, 
 
 **What is kept, and for how long.** Under your sharing ID, the server keeps the algorithm you use for each case and the date the ID was first seen, for as long as sharing stays on. It also keeps a record of each vote it receives for 90 days, so that a batch of fake votes can be removed and the votes it replaced put back. Once a day, it combines everyone's votes into a share per algorithm for each case. A case is published only once 30 users have voted on it, and an algorithm that is not in the app's list only once 5 users turn it. These combined figures name nobody, and they are what the app shows. The app downloads them about once a week, for any smart cube user whether sharing is on or off; that download sends nothing about you, not even the sharing ID. Your IP address is used only to limit how often sends can be made: the server holds it in memory and never stores it, and the hosting provider's request logs keep it for a day. The sharing ID is never written to the server's logs.
 
+**Daily counts.** The server also counts how many users share algorithms, how many are new, how many changed an algorithm and how many votes and changes it received each day. These totals name nobody and are kept.
+
 **Turning it off.** Turning the switch off stops the sending, and the app asks the server to delete everything kept under your sharing ID (it keeps asking until the server confirms), then forgets the ID. Turning it back on starts with a new ID. If you uninstall the app without turning sharing off, what was sent stays on the server, under an ID that nobody can link to you.
 
 **Why (legal basis).** Showing every user which algorithms are actually used, from data that identifies nobody and that you can stop sending at any time (legitimate interest, article 6(1)(f) of the GDPR). Turning the switch off is your right to object.
@@ -60,7 +62,9 @@ The coach reads your solve statistics and writes you a practice plan every week.
 
 **Notifications.** The "plan ready" and reminder notifications are created on your phone; nothing is sent to show them. The reminder can be turned off in the settings.
 
-**Payments.** Subscriptions are handled by Google Play. I never see your payment details.
+**Subscriptions.** Google Play handles payments. I never see your payment details. To count subscribers and see whether people keep using the coach after the beta, the server keeps what Google Play last reported about your subscription (the product, its status and when the current period ends), and when it first and last checked. It links your Coach ID to a one-way code computed from the purchase token, without storing the token. It deletes this record 60 days after the reported end or the last check, whichever is later. If you request deletion, the server keeps one-way codes for up to two days to stop older checks still waiting to be saved from restoring the record.
+
+**Coach usage totals.** The server counts how many subscribers there are each day and how many received a plan in the previous 30 days. It also groups coach users by the week they joined and counts how many received plans in each of the next three weeks. These totals name nobody and are kept.
 
 # Website visits
 
