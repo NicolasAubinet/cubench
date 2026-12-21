@@ -848,7 +848,7 @@
   <string name="smart_cube_undo">撤销走错的转动</string>
 
   <string name="smart_cube_intro_title">智能魔方有哪些功能</string>
-  <string name="smart_cube_intro_continue">配对我的魔方</string>
+  <string name="smart_cube_intro_continue">配对魔方</string>
   <string name="smart_cube_help">智能魔方有哪些功能</string>
 
   <string name="smart_cube_searching_title">正在寻找你的魔方</string>
@@ -892,7 +892,7 @@
   <string name="smart_cube_auto_penalty_summary">距复原只差一步时停止计为 +2，差得更多则判为 DNF</string>
   <string name="usage_sharing">分享我使用的公式</string>
   <string name="usage_sharing_summary">使用随机 ID 发送你针对每种情况所使用的公式，用于统计魔友常用的公式。</string>
-  <string name="drill_pause_setting">专项练习各种情况之间的暂停</string>
+  <string name="drill_pause_setting">专项练习间隔</string>
   <string name="drill_pause_off">关闭</string>
   <string name="drill_pause_seconds">%1$s 秒</string>
   <string name="preferred_method_prompt">你使用哪种复原方法？应用会按该方法将复原拆分为阶段。这里设置默认方法，各计时类型也可单独设置。</string>
@@ -1072,9 +1072,9 @@
   <string name="case_group_f2l_stuck_both">都在其他槽位</string>
   <string name="drill_practice_cross">十字</string>
   <string name="drill_practice_cmll">CMLL</string>
-  <string name="drill_practice_hint_pll">从所选情况中逐个练习 PLL。</string>
-  <string name="drill_practice_hint_oll">从所选情况中逐个练习 OLL。</string>
-  <string name="drill_practice_hint_cmll">从所选情况中逐个练习 CMLL。</string>
+  <string name="drill_practice_hint_pll">PLL练习</string>
+  <string name="drill_practice_hint_oll">OLL练习</string>
+  <string name="drill_practice_hint_cmll">CMLL练习</string>
   <string name="drill_practice_hint_cross">找出最短十字解</string>
   <string name="drill_practice_f2l">F2L</string>
   <string name="drill_practice_hint_f2l">逐个练习 F2L 棱角对，常见情况出现得更多。</string>
@@ -1117,7 +1117,7 @@
   <string name="case_sheet_in_solves">复原中</string>
   <string name="case_sheet_in_drills">专项练习中</string>
   <string name="case_solves_label">复原</string>
-  <string name="case_solves_empty">还没有复原计时到这种情况。</string>
+  <string name="case_solves_empty">暂无该情况的计时记录</string>
   <string name="case_solves_cell_count">次数</string>
   <string name="case_solves_note">复原 %s</string>
   <string name="case_solves_note_type">复原 %1$s · %2$s</string>
@@ -1166,7 +1166,7 @@
   <string name="drill_planning_limit">规划限时</string>
   <string name="drill_planning_seconds">秒</string>
   <string name="drill_planning_hint">默认关闭：完整规划十字所需时间通常超过官方的 15 秒。</string>
-  <string name="drill_start">开始专项练习</string>
+  <string name="drill_start">专项练习</string>
   <string name="drill_connect_cube">连接魔方</string>
   <string name="drill_cases_family">%1$s 情况</string>
   <string name="drill_title_f2l">棱角对</string>
@@ -1204,7 +1204,7 @@
   <string name="drill_cross_step_forward">下一步</string>
 
   <string name="export_segment_backup">备份</string>
-  <string name="export_segment_csv">成绩导出为 CSV</string>
+  <string name="export_segment_csv">导出CSV成绩</string>
   <string name="backup_holds_everything">备份包含所有魔方、每次复原和全部设置。这里没有可勾选项，因为不会遗漏任何内容。</string>
   <string name="restore_restarts_the_app">恢复完成后，Cubench 会关闭并重新打开。</string>
   <string name="import_no_file_picker">此设备上没有可用于选择文件的应用。</string>
