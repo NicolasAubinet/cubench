@@ -268,6 +268,29 @@ public class QiyiParserTest {
     assertEquals(CubeState.SOLVED, moves.get(1).getStateAfter());
   }
 
+  @Test
+  public void aNewerConfirmationOfAnInferredFinishDoesNotRepeatTheLastTurn() {
+    QiyiParser parser = newParser();
+    parser.parse(cubeHello(after("L'", "F")), 1000);
+    parser.parse(stateChange(after("L'"), 9, 88, 2000, true), 1700);
+    List<QiyiEvent> confirmation =
+        parser.parse(stateChange(CubeState.SOLVED_FACELETS, 2, 88, 2100, true), 1750);
+    assertEquals(1, confirmation.size());
+    assertTrue(confirmation.get(0) instanceof QiyiEvent.AckRequestEvent);
+  }
+
+  @Test
+  public void aRealTurnAndItsUndoBetweenSolvedStatesAreKept() {
+    QiyiParser parser = newParser();
+    parser.parse(cubeHello(CubeState.SOLVED_FACELETS), 1000);
+    List<QiyiEvent.MoveEvent> moves = of(parser.parse(
+        stateChange(CubeState.SOLVED_FACELETS, 2, 88, 2100, true, new int[][] {{2000, 1}}), 1750),
+        QiyiEvent.MoveEvent.class);
+    assertEquals(2, moves.size());
+    assertEquals("L'", moves.get(0).getMove().getNotation());
+    assertEquals("L", moves.get(1).getMove().getNotation());
+  }
+
   /** Opposite faces commute, so either order fits: the unnamed turn goes after the named one. */
   @Test
   public void anUnnamedTurnThatCommutesGoesAfterThePacketsOwn() {
@@ -279,6 +302,31 @@ public class QiyiParserTest {
 
     assertEquals("R", moves.get(0).getMove().getNotation());
     assertEquals("L'", moves.get(1).getMove().getNotation());
+  }
+
+  @Test
+  public void commutingTurnsCannotAutoStopAnUnsolvedPacket() {
+    QiyiParser parser = oneTurnFromSolved();
+    List<QiyiEvent.MoveEvent> moves = of(parser.parse(
+        stateChange(after("L'", "R", "L"), 2, 3010, new int[0][]), 2300),
+        QiyiEvent.MoveEvent.class);
+
+    assertEquals(2, moves.size());
+    assertEquals("R", moves.get(0).getMove().getNotation());
+    assertEquals(after("L'", "R"), moves.get(0).getStateAfter().getFacelets());
+    assertEquals("L", moves.get(1).getMove().getNotation());
+    assertEquals(after("R"), moves.get(1).getStateAfter().getFacelets());
+  }
+
+  @Test
+  public void anUnavoidableButUnconfirmedSolvedIntermediateIsNotPublished() {
+    QiyiParser parser = oneTurnFromSolved();
+    List<QiyiEvent.MoveEvent> moves = of(parser.parse(
+        stateChange(after("U"), 8, 3010, new int[0][]), 2300), QiyiEvent.MoveEvent.class);
+
+    assertEquals(1, moves.size());
+    assertEquals("U", moves.get(0).getMove().getNotation());
+    assertEquals(after("U"), moves.get(0).getStateAfter().getFacelets());
   }
 
   @Test
@@ -347,6 +395,63 @@ public class QiyiParserTest {
   public void aReplyLevelWithTheKnownStateSaysNothing() {
     QiyiParser parser = oneTurnFromSolved();
     assertTrue(parser.parse(currentState(after("L'"), 3400), 2600).isEmpty());
+  }
+
+  @Test
+  public void aPollCannotInventASolvedIntermediateEither() {
+    QiyiParser parser = oneTurnFromSolved();
+    List<QiyiEvent> events = parser.parse(currentState(after("U"), 3010), 2300);
+    assertTrue(of(events, QiyiEvent.MoveEvent.class).isEmpty());
+    assertEquals(after("U"), single(events, QiyiEvent.StateEvent.class).getState().getFacelets());
+  }
+
+  @Test
+  public void staleOrImplausiblyDatedRepliesCannotRewindOrSolveTheCube() {
+    QiyiParser parser = oneTurnFromSolved();
+    assertTrue(parser.parse(currentState(after("L'", "F"), 2300), 2300).isEmpty());
+    assertTrue(parser.parse(currentState(CubeState.SOLVED_FACELETS, 2600), 2310).isEmpty());
+    assertTrue(parser.parse(currentState(CubeState.SOLVED_FACELETS, 14000), 2320).isEmpty());
+
+    QiyiEvent.MoveEvent move = single(parser.parse(currentState(CubeState.SOLVED_FACELETS, 3100),
+        2330), QiyiEvent.MoveEvent.class);
+    assertEquals("L", move.getMove().getNotation());
+  }
+
+  @Test
+  public void theRealSolvingPacketAfterARecoveryIsOnlyAcknowledged() {
+    QiyiParser parser = oneTurnFromSolved();
+    parser.parse(currentState(CubeState.SOLVED_FACELETS, 3010), 2300);
+    List<QiyiEvent> late = parser.parse(
+        stateChange(CubeState.SOLVED_FACELETS, 2, 88, 2800, true), 2350);
+    assertEquals(1, late.size());
+    assertTrue(late.get(0) instanceof QiyiEvent.AckRequestEvent);
+
+    QiyiEvent.MoveEvent next = single(parser.parse(
+        stateChange(after("U"), 8, 3400, new int[][] {{2800, 2}}), 2600), QiyiEvent.MoveEvent.class);
+    assertEquals("U", next.getMove().getNotation());
+    assertEquals(2500, next.getMove().getCubeTimestampMs());
+  }
+
+  @Test
+  public void aLateAckCannotSolveANewerTurnOrBlockItsPoll() {
+    QiyiParser parser = oneTurnFromSolved();
+    parser.parse(currentState(CubeState.SOLVED_FACELETS, 3010), 2300);
+    parser.parse(stateChange(after("U"), 8, 3400, new int[0][]), 2600);
+    List<QiyiEvent> late = parser.parse(
+        stateChange(CubeState.SOLVED_FACELETS, 2, 88, 2800, true), 2650);
+    assertEquals(1, late.size());
+    assertTrue(late.get(0) instanceof QiyiEvent.AckRequestEvent);
+    assertEquals("U'", single(parser.parse(currentState(CubeState.SOLVED_FACELETS, 3800), 2900),
+        QiyiEvent.MoveEvent.class).getMove().getNotation());
+  }
+
+  @Test
+  public void aReplyCanCrossTheUnsignedTickWrap() {
+    QiyiParser parser = newParser();
+    parser.parse(cubeHello(after("L'"), 88, 0xffffff00), 1000);
+    assertEquals("L", single(parser.parse(currentState(CubeState.SOLVED_FACELETS, 144), 1250),
+        QiyiEvent.MoveEvent.class).getMove().getNotation());
+    assertTrue(parser.parse(currentState(after("L'"), 0xffffff80), 1300).isEmpty());
   }
 
   @Test

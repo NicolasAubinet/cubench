@@ -1,6 +1,7 @@
 package com.cube.nanotimer.smartcube.drivers;
 
 import com.cube.nanotimer.smartcube.SmartCube;
+import com.cube.nanotimer.smartcube.cube.StopPenalty;
 import com.cube.nanotimer.smartcube.model.CubeBatteryListener;
 import com.cube.nanotimer.smartcube.model.CubeConnection;
 import com.cube.nanotimer.smartcube.model.CubeConnectionListener;
@@ -20,10 +21,8 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * A connected QiYi cube, translating parser events into the {@link SmartCube} callbacks.
@@ -39,6 +38,8 @@ final class QiyiCube implements SmartCube {
 
   /** Quiet this long after a turn, the state is asked for: a lost last turn shows in the reply. */
   private static final long QUIET_POLL_MS = 250;
+  // Auto-stop uses receipt time. Check sooner near solved, retaining the later check for slower turns.
+  private static final long FINISH_POLL_MS = 100;
 
   private final DiscoveredCube device;
   private final BlePeripheral peripheral;
@@ -55,15 +56,16 @@ final class QiyiCube implements SmartCube {
         thread.setDaemon(true);
         return thread;
       });
-  private final Object helloLock = new Object();
+  private final Object scheduleLock = new Object();
 
   private BleCharacteristic chr;
   private CubeState lastState = CubeState.SOLVED;
-  private CubeConnection connection = CubeConnection.CONNECTING;
+  private volatile CubeConnection connection = CubeConnection.CONNECTING;
   private Integer batteryLevel;
   private volatile boolean greeted;
   private ScheduledFuture<?> helloRetry;
-  private final AtomicInteger turnsSeen = new AtomicInteger(); // a poll behind a newer turn skips
+  private ScheduledFuture<?> finishPoll;
+  private ScheduledFuture<?> quietPoll;
 
   QiyiCube(DiscoveredCube device, BlePeripheral peripheral, QiyiParser parser) {
     this.device = device;
@@ -79,7 +81,7 @@ final class QiyiCube implements SmartCube {
     chr.addValueListener(this::onData);
     peripheral.addConnectionListener(up -> {
       if (!up) {
-        stopGreeting();
+        stopScheduler();
         setConnection(CubeConnection.LOST);
       }
     });
@@ -112,7 +114,7 @@ final class QiyiCube implements SmartCube {
 
   /** Keep saying hello until the cube says hello back; until then it reports nothing at all. */
   private void keepSayingHello() {
-    synchronized (helloLock) {
+    synchronized (scheduleLock) {
       if (helloRetry != null || scheduler.isShutdown()) {
         return;
       }
@@ -131,7 +133,7 @@ final class QiyiCube implements SmartCube {
   }
 
   private void stopGreeting() {
-    synchronized (helloLock) {
+    synchronized (scheduleLock) {
       if (helloRetry != null) {
         helloRetry.cancel(false);
         helloRetry = null;
@@ -149,7 +151,7 @@ final class QiyiCube implements SmartCube {
       greeted = true;
       stopGreeting();
     }
-    boolean turned = false;
+    boolean reportedTurn = false;
     for (QiyiEvent event : events) {
       if (event instanceof QiyiEvent.AckRequestEvent ack) {
         try {
@@ -158,41 +160,72 @@ final class QiyiCube implements SmartCube {
           // A failed ACK is not worth reacting to — the cube re-sends.
         }
       } else if (event instanceof QiyiEvent.HelloEvent hello) {
+        cancelPolls();
         lastState = hello.getState();
         notifyState(lastState);
       } else if (event instanceof QiyiEvent.StateEvent state) {
+        cancelPolls();
         lastState = state.getState();
         notifyState(lastState);
       } else if (event instanceof QiyiEvent.MoveEvent move) {
+        reportedTurn |= move.getMove().getHostTimestampMs() != null;
+        if (reportedTurn || move.getStateAfter().isSolved()) {
+          cancelPolls(); // an early poll may have caught only the first half of a double turn
+        }
         notifyMove(move.getMove());
         lastState = move.getStateAfter();
         notifyState(lastState);
-        turned = true;
       } else if (event instanceof QiyiEvent.BatteryEvent battery) {
         batteryLevel = battery.getLevel();
         notifyBattery(battery.getLevel());
       }
     }
-    if (turned && !lastState.isSolved()) {
+    if (reportedTurn && !lastState.isSolved()) {
       pollWhenQuiet();
     }
   }
 
   private void pollWhenQuiet() {
-    final int seen = turnsSeen.incrementAndGet();
+    synchronized (scheduleLock) {
+      if (scheduler.isShutdown()) {
+        return;
+      }
+      if (StopPenalty.of(lastState).isPlusTwo()) {
+        finishPoll = scheduler.schedule(this::pollState, FINISH_POLL_MS, TimeUnit.MILLISECONDS);
+      }
+      quietPoll = scheduler.schedule(this::pollState, QUIET_POLL_MS, TimeUnit.MILLISECONDS);
+    }
+  }
+
+  private void pollState() {
+    if (connection != CubeConnection.READY) {
+      return;
+    }
     try {
-      scheduler.schedule(() -> {
-        if (seen != turnsSeen.get() || connection != CubeConnection.READY) {
-          return;
-        }
-        try {
-          requestState();
-        } catch (RuntimeException e) {
-          // The next turn carries a lost one in its history anyway.
-        }
-      }, QUIET_POLL_MS, TimeUnit.MILLISECONDS);
-    } catch (RejectedExecutionException e) {
-      // Disconnected since: nothing left to poll.
+      requestState();
+    } catch (RuntimeException e) {
+      // The next turn also carries recent history.
+    }
+  }
+
+  private void cancelPolls() {
+    synchronized (scheduleLock) {
+      if (finishPoll != null) {
+        finishPoll.cancel(false);
+        finishPoll = null;
+      }
+      if (quietPoll != null) {
+        quietPoll.cancel(false);
+        quietPoll = null;
+      }
+    }
+  }
+
+  private void stopScheduler() {
+    synchronized (scheduleLock) {
+      stopGreeting();
+      cancelPolls();
+      scheduler.shutdownNow();
     }
   }
 
@@ -312,8 +345,7 @@ final class QiyiCube implements SmartCube {
 
   @Override
   public void disconnect() {
-    stopGreeting();
-    scheduler.shutdownNow();
+    stopScheduler();
     peripheral.disconnect();
     setConnection(CubeConnection.DISCONNECTED);
   }

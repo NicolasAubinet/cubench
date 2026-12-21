@@ -3,6 +3,7 @@ package com.cube.nanotimer.smartcube.scanner;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -23,6 +24,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
 import org.junit.Test;
 
 /**
@@ -109,6 +113,53 @@ public class QiyiScannerTest {
     cube.disconnect();
   }
 
+  @Test
+  public void aSolvingNotificationCancelsAllOutstandingPolls() throws InterruptedException {
+    CubeScanner scanner = rig();
+    List<DiscoveredCube> discovered = new ArrayList<>();
+    scanner.scan(discovered::add);
+    SmartCube cube = scanner.connect(discovered.get(0));
+    try {
+      chr.push(cubeHello(CubeState.SOLVED_FACELETS));
+      BlockingQueue<int[]> writes = new LinkedBlockingQueue<>();
+      chr.onWrite = writes::add;
+      chr.push(stateChange(U_FACELETS, 8, false));
+      chr.push(stateChange(CubeState.SOLVED_FACELETS, 7, true, 2100));
+      assertEquals(QiyiParser.OP_STATE_CHANGE, unframe(writes.remove())[2]); // ACK
+      assertNull(writes.poll(400, TimeUnit.MILLISECONDS));
+    } finally {
+      cube.disconnect();
+    }
+  }
+
+  @Test
+  public void aQuietCubeGetsAnotherChanceIfTheEarlyPollWasBeforeTheTurn() throws InterruptedException {
+    CubeScanner scanner = rig();
+    List<DiscoveredCube> discovered = new ArrayList<>();
+    scanner.scan(discovered::add);
+    SmartCube cube = scanner.connect(discovered.get(0));
+    try {
+      chr.push(cubeHello(CubeState.SOLVED_FACELETS));
+      BlockingQueue<int[]> writes = new LinkedBlockingQueue<>();
+      chr.onWrite = writes::add;
+      List<CubeMove> moves = new ArrayList<>();
+      cube.addMoveListener(moves::add);
+      chr.push(stateChange(U_FACELETS, 8, false));
+      int[] request = new QiyiParser(new int[6]).encodeRequestState();
+      assertArrayEquals(request, writes.poll(2, TimeUnit.SECONDS));
+      chr.push(snapshot(QiyiParser.OP_CURRENT_STATE, U_FACELETS, 2160));
+      assertArrayEquals(request, writes.poll(2, TimeUnit.SECONDS));
+      chr.push(snapshot(QiyiParser.OP_CURRENT_STATE, CubeState.SOLVED_FACELETS, 2400));
+      chr.push(stateChange(CubeState.SOLVED_FACELETS, 7, true, 2240));
+      assertEquals(QiyiParser.OP_STATE_CHANGE, unframe(writes.remove())[2]);
+      assertEquals(2, moves.size());
+      assertEquals("U'", moves.get(1).getNotation());
+      assertEquals(CubeState.SOLVED, cube.getCurrentState());
+    } finally {
+      cube.disconnect();
+    }
+  }
+
   /** The cube is mute until greeted, so anything it says at all is proof the hello landed. */
   @Test
   public void anyMessageStopsTheHelloLoopNotJustTheHelloReply() {
@@ -147,10 +198,14 @@ public class QiyiScannerTest {
 
   // Content layout: opcode, 4-byte big-endian tick count, 27 state bytes, move, battery.
   private static int[] cubeHello(String facelets) {
+    return snapshot(QiyiParser.OP_CUBE_HELLO, facelets, 1000);
+  }
+
+  private static int[] snapshot(int opcode, String facelets, int ticks) {
     int[] content = new int[34];
-    content[0] = QiyiParser.OP_CUBE_HELLO;
-    content[3] = 0x03; // 1000 ticks
-    content[4] = 0xE8;
+    content[0] = opcode;
+    content[3] = ticks >> 8;
+    content[4] = ticks & 0xFF;
     System.arraycopy(stateBytes(facelets), 0, content, 5, 27);
     content[33] = 88; // battery
     return frame(content);
@@ -158,10 +213,14 @@ public class QiyiScannerTest {
 
   /** The state change runs on past the battery to a needs-ACK flag 55 spare bytes later. */
   private static int[] stateChange(String facelets, int move, boolean needsAck) {
+    return stateChange(facelets, move, needsAck, 2000);
+  }
+
+  private static int[] stateChange(String facelets, int move, boolean needsAck, int ticks) {
     int[] content = new int[90];
     content[0] = QiyiParser.OP_STATE_CHANGE;
-    content[3] = 0x07; // 2000 ticks
-    content[4] = 0xD0;
+    content[3] = ticks >> 8;
+    content[4] = ticks & 0xFF;
     System.arraycopy(stateBytes(facelets), 0, content, 5, 27);
     content[32] = move;
     content[33] = 88; // battery

@@ -23,6 +23,7 @@ final class FakeBle {
     private final String uuid;
     private final List<Consumer<int[]>> listeners = new ArrayList<>();
     final List<int[]> written = new ArrayList<>();
+    Consumer<int[]> onWrite;
 
     Chr(String uuid) {
       this.uuid = uuid;
@@ -51,6 +52,9 @@ final class FakeBle {
     @Override
     public void write(int[] data) {
       written.add(data);
+      if (onWrite != null) {
+        onWrite.accept(data);
+      }
     }
   }
 

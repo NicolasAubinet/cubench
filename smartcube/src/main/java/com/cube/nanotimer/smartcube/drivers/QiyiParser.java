@@ -28,7 +28,8 @@ import java.util.List;
  * <p>A state can also be ahead of every record: report 8b7c5478 (2.2.2 build 91) auto-stopped
  * solved with the closing turn of its PLL missing, most likely a needs-ACK sent on the turn before
  * (no raw capture). Up to two turns no record names are then added, dated at the packet, after the
- * packet's own turn where either order fits, and never one that undoes its neighbour.
+ * packet's own turn where either order fits. An inferred path must never pass through solved:
+ * each intermediate state reaches the timer and can end a solve.
  *
  * <p>A turn can also come in no packet at all until the next one, which never comes after the
  * solving turn. {@code QiyiCube} asks for the state once the cube goes quiet, and a reply ahead of
@@ -164,31 +165,35 @@ public final class QiyiParser {
     if (!has(length, NEEDS_ACK_OFFSET)) {
       return List.of();
     }
-    // The cube asks to be acknowledged when it believes it reached solved. Firmware glitch: solving
-    // during fast slice moves (an H-perm) can make it skip the solved state change and send this one
-    // with a *non-solved* state instead. The spec is explicit — needs-ACK means solved, whatever the
-    // state bytes say. Trusting the bytes here would leave the model wrong for the rest of the
-    // session.
+    // ACK even a retransmission, but never replay a turn a newer packet or poll already covered.
     boolean needsAck = msg[NEEDS_ACK_OFFSET] == 1;
-    forcedSolved = needsAck;
-    CubeState state = needsAck ? CubeState.SOLVED : decodeState(msg, length);
     List<QiyiEvent> events = new ArrayList<>();
     if (needsAck) {
       events.add(new QiyiEvent.AckRequestEvent(encodeAck(msg)));
     }
+    long ticks = readTicks(msg);
+    if (lastTicks >= 0 && ticks < lastTicks) {
+      return events;
+    }
+    // Fast slices can leave the state bytes a turn behind the solved flag.
+    CubeState state = needsAck ? CubeState.SOLVED : decodeState(msg, length);
     addBattery(events, msg, length);
     if (state == null) {
       return events; // lastTicks stays put, so the next packet's history still covers this turn
     }
-    long ticks = readTicks(msg);
     if (ticks == lastTicks && known != null && known.equals(cubie(state))) {
       return events; // the same packet again, re-sent until acknowledged: its turns are already in
     }
+    forcedSolved = needsAck;
     int code = has(length, MOVE_OFFSET) ? msg[MOVE_OFFSET] : 0;
     Face face = code > 0 && code < FACE_BY_CODE.length ? FACE_BY_CODE[code] : null;
     List<QiyiEvent> turns = turnsTo(msg, ticks, face == null ? 0 : code, state, hostTimeMs);
     if (!turns.isEmpty()) {
       events.addAll(turns);
+    } else if (state.isSolved() && known != null && known.isSolved()) {
+      // A newer confirmation of an inferred finish has no intervening turns to replay.
+      lastTicks = ticks;
+      return events;
     } else if (face == null) {
       events.add(new QiyiEvent.StateEvent(state));
     } else {
@@ -200,22 +205,22 @@ public final class QiyiParser {
     return events;
   }
 
-  /**
-   * The cube's answer to {@link #encodeRequestState()}, laid out like a state change up to the
-   * battery. A turn whose state change never came (report 3807b92f: the solving turn, with no turn
-   * after it to carry it in its history) shows up here as up to two unnamed turns.
-   */
+  // The reply layout is assumed. Require a fresh timestamp and a state that round-trips exactly.
   private List<QiyiEvent> parseCurrentState(int[] msg, int length, long hostTimeMs) {
-    List<QiyiEvent> events = new ArrayList<>();
-    addBattery(events, msg, length);
-    CubeState state = decodeState(msg, length);
-    CubieCube target = cubie(state);
-    // Its bytes may disagree with the solved state a needs-ACK forced: the turn after decides.
-    if (target == null || known == null || forcedSolved) {
-      return events;
+    if (known == null || forcedSolved || !has(length, STATE_OFFSET + 26)) {
+      return List.of();
     }
     long ticks = readTicks(msg);
-    boolean dated = lastTicks >= 0 && ticks > lastTicks && ticks - lastTicks <= MAX_REPLY_TICKS;
+    if (ticks <= lastTicks || ticks - lastTicks > MAX_REPLY_TICKS) {
+      return List.of();
+    }
+    CubeState state = decodeState(msg, length);
+    CubieCube target = cubie(state);
+    if (target == null || !target.toFaceCube().equals(state.getFacelets())) {
+      return List.of();
+    }
+    List<QiyiEvent> events = new ArrayList<>();
+    addBattery(events, msg, length);
     if (!known.equals(target)) {
       int[] found = null;
       for (int extra = 1; extra <= MAX_UNREPORTED && found == null; extra++) {
@@ -225,20 +230,13 @@ public final class QiyiParser {
         events.add(new QiyiEvent.StateEvent(state));
       } else {
         // Turned somewhere between the last packet and this reply: dated halfway.
-        long at = dated ? (lastTicks + ticks) / 2 : -1;
+        long at = (lastTicks + ticks) / 2;
         long arrivedMs = hostTimeMs - Math.round((ticks - at) / 1.6);
-        CubieCube walk = cubie(known);
-        for (int i = 1; i < found.length; i++) {
-          long stampMs = dated ? fitTimestamp(at, arrivedMs) : clock.lastStamp(hostTimeMs);
-          QiyiEvent.MoveEvent move = move(walk, found[i], stampMs, null);
-          events.add(i < found.length - 1 ? move : new QiyiEvent.MoveEvent(move.getMove(), state));
-        }
+        events.addAll(emit(List.of(), 0, found, at, state, arrivedMs));
       }
     }
-    if (dated) {
-      lastTicks = ticks; // what the reply showed is no longer owed by the next packet's history
-    }
-    remember(state);
+    lastTicks = ticks;
+    known = target;
     return events;
   }
 
@@ -251,7 +249,8 @@ public final class QiyiParser {
     }
     List<long[]> history = historySince(msg, ticks);
     List<List<long[]>> prefixes = history.isEmpty() ? List.of(history) : List.of(history, List.of());
-    for (int extra = 0; extra <= MAX_UNREPORTED; extra++) {
+    int limit = known.isSolved() && target.isSolved() ? 0 : MAX_UNREPORTED;
+    for (int extra = 0; extra <= limit; extra++) {
       for (List<long[]> prefix : prefixes) {
         int[] unreported = unreported(prefix, code, extra, target);
         if (unreported != null) {
@@ -280,11 +279,15 @@ public final class QiyiParser {
     return found;
   }
 
-  /**
-   * {@code extra} turn codes that, with {@code prefix} and {@code code}, take the known state to
-   * {@code target}, or null. Element 0 says how many of them go before {@code code}.
-   */
+  // Element 0 says how many inferred turns go before the packet's own turn.
   private int[] unreported(List<long[]> prefix, int code, int extra, CubieCube target) {
+    CubieCube start = prefix.isEmpty() ? known : cubie(known);
+    for (long[] record : prefix) {
+      apply(start, (int) record[1]);
+      if (extra > 0 && start.isSolved()) {
+        return null;
+      }
+    }
     int combos = 1;
     for (int i = 0; i < extra; i++) {
       combos *= FACE_BY_CODE.length - 1;
@@ -296,23 +299,7 @@ public final class QiyiParser {
         turns[i] = 1 + c % (FACE_BY_CODE.length - 1);
       }
       for (int before = 0; before < splits; before++) {
-        if (cancels(turns, code, before)) {
-          continue;
-        }
-        CubieCube walk = cubie(known);
-        for (long[] record : prefix) {
-          apply(walk, (int) record[1]);
-        }
-        for (int i = 0; i < extra; i++) {
-          if (i == before && code != 0) {
-            apply(walk, code);
-          }
-          apply(walk, turns[i]);
-        }
-        if (before == extra && code != 0) {
-          apply(walk, code);
-        }
-        if (walk.equals(target)) {
+        if (matches(start, turns, code, before, target)) {
           int[] found = new int[extra + 1];
           found[0] = before;
           System.arraycopy(turns, 0, found, 1, extra);
@@ -323,24 +310,20 @@ public final class QiyiParser {
     return null;
   }
 
-  /** Whether an added turn undoes its neighbour, a pair any state agrees with and no cube made. */
-  private static boolean cancels(int[] turns, int code, int before) {
-    List<Integer> order = new ArrayList<>();
-    for (int i = 0; i <= turns.length; i++) {
-      if (i == before && code != 0) {
-        order.add(code);
+  private static boolean matches(CubieCube start, int[] turns, int code, int before,
+      CubieCube target) {
+    CubieCube walk = cubie(start);
+    int count = turns.length + (code == 0 ? 0 : 1);
+    int previous = 0;
+    for (int i = 0, inferred = 0; i < count; i++) {
+      int next = code != 0 && i == before ? code : turns[inferred++];
+      if (i > 0 && (walk.isSolved() || next == (previous % 2 == 1 ? previous + 1 : previous - 1))) {
+        return false; // no invented finish or cancelling pair
       }
-      if (i < turns.length) {
-        order.add(turns[i]);
-      }
+      apply(walk, next);
+      previous = next;
     }
-    for (int i = 1; i < order.size(); i++) {
-      int a = order.get(i - 1);
-      if (order.get(i) == (a % 2 == 1 ? a + 1 : a - 1)) {
-        return true;
-      }
-    }
-    return false;
+    return walk.equals(target);
   }
 
   private List<QiyiEvent> emit(List<long[]> prefix, int code, int[] found, long ticks,
@@ -401,12 +384,14 @@ public final class QiyiParser {
     known = cubie(state);
   }
 
-  private static long readTicks(int[] msg) {
+  private long readTicks(int[] msg) {
     return readTicks(msg, TS_OFFSET);
   }
 
-  private static long readTicks(int[] msg, int off) {
-    return ((long) msg[off] << 24) | (msg[off + 1] << 16) | (msg[off + 2] << 8) | msg[off + 3];
+  private long readTicks(int[] msg, int off) {
+    long raw = ((long) msg[off] << 24) | (msg[off + 1] << 16) | (msg[off + 2] << 8) | msg[off + 3];
+    // The signed 32-bit difference stays small across the unsigned counter's wrap.
+    return lastTicks < 0 ? raw : lastTicks + (int) (raw - lastTicks);
   }
 
   /**
