@@ -43,9 +43,12 @@ public class CoachPayload {
    * 19 nothing new but that the app shows a step drill holding more cases than it deals at once
    * ({@link #LONG_STEP_DRILL_VERSION}), 20 nothing new but that the app shows an F2L practice set
    * ({@link #F2L_PRACTICE_VERSION}), 21 nothing new but that the app runs a first-pair drill
-   * ({@link #FIRST_PAIR_DRILL_VERSION}); an older payload is still read, and is simply missing
-   * them. */
-  public static final int VERSION = 21;
+   * ({@link #FIRST_PAIR_DRILL_VERSION}), 22 nothing new but that the app titles a focus on looking
+   * by its figures ({@link #LOOKING_TITLE_VERSION}); older payloads are still read. */
+  public static final int VERSION = 22;
+
+  /** The first app that says "more looking than turning" only above half the step. */
+  public static final int LOOKING_TITLE_VERSION = 22;
 
   /** The first payload from an app that runs a first-pair drill, which needs drill spec 8. */
   public static final int FIRST_PAIR_DRILL_VERSION = 21;

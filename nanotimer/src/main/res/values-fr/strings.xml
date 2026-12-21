@@ -1581,6 +1581,7 @@
   <string name="coach_reason_slow_case">Cas qui vous coûtent du temps</string>
   <string name="coach_reason_slow_under_pressure">Connus, mais lents en résolution</string>
   <string name="coach_reason_recognition_heavy">Plus de temps en pause qu\'en exécution</string>
+  <string name="coach_reason_recognition">Temps passé en pause</string>
   <string name="coach_reason_two_look_oll">La dernière couche en 2-look</string>
   <string name="coach_reason_inconsistent_case">Cas qui tournent mal</string>
   <string name="coach_reason_slow_step">Une plus grande part de la résolution que d\'habitude</string>

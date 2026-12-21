@@ -305,7 +305,8 @@ public class CoachPlanView {
       return Utils.toSmartCubeCaseHeadline(activity, area.getCodes().get(0));
     }
     String family = CoachFocusFigure.familyOf(area);
-    return family != null ? Utils.toSmartCubeStepLocalizedName(activity, family, 0) : title(area);
+    return family != null ? Utils.toSmartCubeStepLocalizedName(activity, family, 0)
+        : title(area, payload);
   }
 
   private void scrollTo(View target) {
@@ -689,7 +690,7 @@ public class CoachPlanView {
     int colour = colour(area);
     header(card, rank, CoachFocusFigure.familyOf(area), colour);
     PlanCardLight.apply(card, R.drawable.coach_focus_card, colour);
-    ((TextView) card.findViewById(R.id.tvCoachAreaTitle)).setText(title(area));
+    ((TextView) card.findViewById(R.id.tvCoachAreaTitle)).setText(title(area, payload));
     CoachFocusFigure figure = CoachFocusFigure.of(activity, area, payload);
     showFigure(card, figure, colour);
 
@@ -885,6 +886,21 @@ public class CoachPlanView {
    */
   private String title(FocusArea area) {
     return CoachDayText.reasonTitle(activity, area.getReason());
+  }
+
+  private String title(FocusArea area, CoachPayload payload) {
+    return area.getReason() == FocusArea.Reason.RECOGNITION_HEAVY && !moreLooking(area, payload)
+        ? activity.getString(R.string.coach_reason_recognition) : title(area);
+  }
+
+  static boolean moreLooking(FocusArea area, CoachPayload payload) {
+    if (area.getCodes().isEmpty()) {
+      return false;
+    }
+    String step = "families." + area.getCodes().get(0);
+    Double looking = payload.value(step + ".recognition_ms");
+    Double mean = payload.value(step + ".mean_ms");
+    return looking != null && mean != null && looking * 2 > mean;
   }
 
   /**

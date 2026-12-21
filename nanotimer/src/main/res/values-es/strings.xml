@@ -1580,6 +1580,7 @@
   <string name="coach_reason_slow_case">Casos que te cuestan tiempo</string>
   <string name="coach_reason_slow_under_pressure">Conocidos, pero lentos al resolver</string>
   <string name="coach_reason_recognition_heavy">Más tiempo buscando que girando</string>
+  <string name="coach_reason_recognition">Tiempo dedicado a buscar</string>
   <string name="coach_reason_two_look_oll">La última capa en 2-look</string>
   <string name="coach_reason_inconsistent_case">Casos que salen mal</string>
   <string name="coach_reason_slow_step">Se lleva más de la resolución de lo habitual</string>

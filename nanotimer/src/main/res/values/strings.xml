@@ -1636,6 +1636,7 @@
   <string name="coach_reason_slow_case">Cases costing you time</string>
   <string name="coach_reason_slow_under_pressure">Known, but slow in a solve</string>
   <string name="coach_reason_recognition_heavy">More looking than turning</string>
+  <string name="coach_reason_recognition">Time spent looking</string>
   <string name="coach_reason_two_look_oll">Two looks at the last layer</string>
   <string name="coach_reason_inconsistent_case">Cases that go wrong</string>
   <string name="coach_reason_slow_step">Taking more of the solve than usual</string>
