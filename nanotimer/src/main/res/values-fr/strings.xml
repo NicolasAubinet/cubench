@@ -1852,15 +1852,19 @@
   <string name="coach_fb_edit">Modifier</string>
   <string name="coach_fb_thanks_toast">Merci de m\'aider à améliorer le coach</string>
   <plurals name="coach_fb_next_in">
-    <item quantity="one">Dans %d jour, une fois noté</item>
-    <item quantity="other">Dans %d jours, une fois noté</item>
+    <item quantity="one">Dans %d jour</item>
+    <item quantity="other">Dans %d jours</item>
   </plurals>
   <plurals name="coach_fb_next_in_hours">
-    <item quantity="one">Dans %d heure, une fois noté</item>
-    <item quantity="other">Dans %d heures, une fois noté</item>
+    <item quantity="one">Dans %d heure</item>
+    <item quantity="other">Dans %d heures</item>
   </plurals>
-  <string name="coach_fb_rate_before">Notez ce plan quand vous voulez d\'ici là.</string>
-  <string name="coach_fb_rate_now">Noter ↓</string>
+  <plurals name="coach_fb_solves_and_rating">
+    <item quantity="one">encore\u00A0%d\u00A0résolution +\u00A0votre\u00A0note</item>
+    <item quantity="other">encore\u00A0%d\u00A0résolutions +\u00A0votre\u00A0note</item>
+  </plurals>
+  <string name="coach_fb_needs_rating">Votre prochain plan a besoin de votre note.</string>
+  <string name="coach_fb_rate_now">Noter\u00A0↓</string>
   <string name="coach_fb_due_held">Prévu maintenant, en attente de votre note</string>
   <string name="coach_fb_due_held_body">Le coach l\'écrit dès que vous avez noté celui-ci.</string>
   <string name="coach_menu_feedback_show">Afficher l\'avis sur les plans</string>

@@ -366,8 +366,7 @@ public class CoachPlanStatus {
           String days = lastDay(schedule)
               ? quantity(R.plurals.coach_hours, schedule.getHoursUntilDue())
               : quantity(R.plurals.coach_days, schedule.getDaysUntilDue());
-          value = schedule.getSolvesNeeded() == 0 ? lit(days) : TextUtils.concat(lit(days),
-              " · ", lit(quantity(R.plurals.coach_more_solves, schedule.getSolvesNeeded())));
+          value = withSolves(days, schedule);
           break;
         case NEEDS_SOLVES:
           value = lit(quantity(R.plurals.coach_more_solves, schedule.getSolvesNeeded()));
@@ -400,14 +399,14 @@ public class CoachPlanStatus {
     boolean due = held && schedule.getState() != PlanSchedule.State.NOT_DUE
         && schedule.getState() != PlanSchedule.State.NEEDS_SOLVES;
     if (held && schedule.getState() == PlanSchedule.State.NOT_DUE) {
-      value = lit(lastDay(schedule)
+      value = withSolves(lastDay(schedule)
           ? quantity(R.plurals.coach_fb_next_in_hours, schedule.getHoursUntilDue())
-          : quantity(R.plurals.coach_fb_next_in, schedule.getDaysUntilDue()));
+          : quantity(R.plurals.coach_fb_next_in, schedule.getDaysUntilDue()), schedule);
+    } else if (held && schedule.getState() == PlanSchedule.State.NEEDS_SOLVES) {
+      value = colored(quantity(R.plurals.coach_fb_solves_and_rating, schedule.getSolvesNeeded()),
+          R.color.warning);
     } else if (due) {
-      SpannableString amber = new SpannableString(activity.getString(R.string.coach_fb_due_held));
-      amber.setSpan(new ForegroundColorSpan(ContextCompat.getColor(activity, R.color.warning)), 0,
-          amber.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-      value = amber;
+      value = colored(activity.getString(R.string.coach_fb_due_held), R.color.warning);
       sentence = null;
       waiting = false;
     }
@@ -473,7 +472,7 @@ public class CoachPlanStatus {
   }
 
   /**
-   * The line under the docked row, only while the next plan waits on a rating: when to rate and a
+   * The line under the docked row, only while the next plan waits on a rating: that it does, and a
    * "Rate now" that scrolls to the stars.
    */
   private void showRateNow(boolean held, boolean due) {
@@ -485,7 +484,7 @@ public class CoachPlanStatus {
       return;
     }
     String said = activity.getString(due ? R.string.coach_fb_due_held_body
-        : R.string.coach_fb_rate_before);
+        : R.string.coach_fb_needs_rating);
     String link = activity.getString(R.string.coach_fb_rate_now);
     SpannableString text = new SpannableString(said + " " + link);
     text.setSpan(new ForegroundColorSpan(ContextCompat.getColor(activity, R.color.lightblue)),
@@ -866,11 +865,22 @@ public class CoachPlanStatus {
     return activity.getResources().getQuantityString(plural, count, count);
   }
 
+  /** The wait, then the solves still needed if any. A narrow row breaks between the two only. */
+  private CharSequence withSolves(String wait, PlanSchedule schedule) {
+    int needed = schedule.getSolvesNeeded();
+    return needed == 0 ? lit(wait) : TextUtils.concat(lit(wait.replace(' ', '\u00A0')), "\u00A0· ",
+        lit(quantity(R.plurals.coach_more_solves, needed).replace(' ', '\u00A0')));
+  }
+
   /** A figure in white, which is what the eye is after on the strip. */
   private CharSequence lit(String figure) {
-    SpannableString text = new SpannableString(figure);
-    text.setSpan(new ForegroundColorSpan(ContextCompat.getColor(activity, R.color.white)), 0,
-        figure.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    return colored(figure, R.color.white);
+  }
+
+  private CharSequence colored(String said, int color) {
+    SpannableString text = new SpannableString(said);
+    text.setSpan(new ForegroundColorSpan(ContextCompat.getColor(activity, color)), 0,
+        said.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     return text;
   }
 }

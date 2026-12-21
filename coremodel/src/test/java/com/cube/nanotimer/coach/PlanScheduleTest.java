@@ -132,6 +132,40 @@ public class PlanScheduleTest {
     Assert.assertFalse(PlanSchedule.of(PLAN, 300, 5, now - MINUTE, now).nudgeDue(0));
   }
 
+  @Test
+  public void testAnUnratedPlanIsToldTwiceAndNoMore() {
+    long first = PLAN + 6 * DAY + 5 * 60 * MINUTE; // the job ran a few hours late
+    long second = PLAN + 8 * DAY;
+    Assert.assertTrue(schedule(SINCE, first).nudgeDue(0, true));
+    Assert.assertFalse(schedule(SINCE, second - 1).nudgeDue(first, true));
+    Assert.assertTrue(schedule(SINCE, second).nudgeDue(first, true));
+    Assert.assertTrue(schedule(5, second).nudgeDue(first, true));
+    Assert.assertFalse(schedule(SINCE, PLAN + 30 * DAY).nudgeDue(second, true));
+  }
+
+  @Test
+  public void testTheSecondNudgeIsForARatingOnlyAndNeverOnTheHeelsOfTheFirst() {
+    long second = PLAN + 8 * DAY;
+    Assert.assertFalse(schedule(5, second).nudgeDue(PLAN + 6 * DAY, false));
+    Assert.assertFalse(schedule(SINCE, second).nudgeDue(PLAN + 6 * DAY, false));
+    Assert.assertFalse(schedule(SINCE, second).nudgeDue(second - 60 * MINUTE, true));
+    Assert.assertTrue(schedule(SINCE, second + DAY).nudgeDue(second - 60 * MINUTE, true));
+    Assert.assertFalse(schedule(SINCE, second + 5 * DAY).nudgeDue(second + DAY, true));
+  }
+
+  @Test
+  public void testALateFirstReminderReschedulesTheSecond() {
+    long second = PLAN + 8 * DAY;
+    long first = second - DAY / 2;
+    long retry = schedule(SINCE, second).deferredRatingReminderAt(first);
+    Assert.assertEquals(first + DAY, retry);
+    Assert.assertFalse(schedule(SINCE, retry - 1).nudgeDue(first, true));
+    Assert.assertTrue(schedule(SINCE, retry).nudgeDue(first, true));
+    Assert.assertFalse(schedule(SINCE, retry).nudgeDue(first, false));
+    Assert.assertEquals(0, schedule(SINCE, retry).deferredRatingReminderAt(retry));
+    Assert.assertEquals(0, schedule(SINCE, retry).deferredRatingReminderAt(first));
+  }
+
   /** A nudge a session holds back is still owed, so the job comes back for it. */
   @Test
   public void testANudgeHeldBackByASessionIsStillOwed() {
@@ -143,7 +177,7 @@ public class PlanScheduleTest {
     Assert.assertFalse(schedule(SINCE, now).nudgeOwed(0));
   }
 
-  /** A plan held for a rating is worth telling with enough solves too, still once per plan. */
+  /** A plan held for a rating is worth telling even with enough solves. */
   @Test
   public void testAnOwedRatingIsToldEvenWithEnoughSolves() {
     long now = PLAN + 6 * DAY + MINUTE;

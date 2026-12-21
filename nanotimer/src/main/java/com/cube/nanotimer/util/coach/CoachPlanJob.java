@@ -194,14 +194,20 @@ final class CoachPlanJob {
   }
 
   /**
-   * Tells the solver once per plan, the day before the next one is due, how many solves it still
-   * needs, or that it waits for the last plan's rating. A session holds it back, so the job comes
-   * back when the session is over.
+   * Tells the solver, the day before the next plan is due, how many solves it still needs, or that
+   * it waits for the last plan's rating, which is told once more if it stays missing. A session
+   * holds it back, so the job comes back when the session is over.
    */
   private static void remind(Context context, SolveType solveType, PlanSchedule schedule,
       long now, boolean owesRating) {
     long lastNudgeAt = Options.INSTANCE.getCoachLastNudgeAt();
-    if (!Options.INSTANCE.isCoachNudgeOn() || !schedule.nudgeOwed(lastNudgeAt, owesRating)) {
+    if (!Options.INSTANCE.isCoachNudgeOn()) {
+      return;
+    }
+    if (!schedule.nudgeOwed(lastNudgeAt, owesRating)) {
+      if (owesRating) {
+        CoachPlanWorker.deferRatingReminder(context, schedule.deferredRatingReminderAt(lastNudgeAt));
+      }
       return;
     }
     if (!schedule.nudgeDue(lastNudgeAt, owesRating)) {
