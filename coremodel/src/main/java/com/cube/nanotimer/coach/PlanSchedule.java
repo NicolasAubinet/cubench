@@ -21,6 +21,9 @@ public final class PlanSchedule {
   /** The day before the next plan is due, the solver is told how many solves it still needs. */
   public static final long NUDGE_AFTER_MS = PERIOD_MS - DAY_MS;
 
+  /** Two days after that, a solver who still has not rated the last plan is told once more. */
+  public static final long SECOND_NUDGE_AFTER_MS = NUDGE_AFTER_MS + 2 * DAY_MS;
+
   public enum State {
     /** Less than a week since the last plan. */
     NOT_DUE,
@@ -136,10 +139,24 @@ public final class PlanSchedule {
     return nudgeOwed(lastNudgeAt, false);
   }
 
-  /** As {@link #nudgeOwed(long)}, with the next plan held for the last one's rating or not. */
+  /**
+   * As {@link #nudgeOwed(long)}, with the next plan held for the last one's rating or not. A rating
+   * still owed is told a second time, {@link #SECOND_NUDGE_AFTER_MS} after the plan.
+   */
   public boolean nudgeOwed(long lastNudgeAt, boolean ratingOwed) {
-    return !isFirst() && (solvesNeeded > 0 || ratingOwed)
-        && now >= lastPlanAt + NUDGE_AFTER_MS && lastNudgeAt < lastPlanAt;
+    if (isFirst() || (solvesNeeded == 0 && !ratingOwed)) {
+      return false;
+    }
+    if (lastNudgeAt < lastPlanAt) {
+      return now >= lastPlanAt + NUDGE_AFTER_MS;
+    }
+    return ratingOwed && secondNudgeOwed(lastNudgeAt);
+  }
+
+  /** A day apart at least: the first one may have come late. */
+  private boolean secondNudgeOwed(long lastNudgeAt) {
+    long secondAt = lastPlanAt + SECOND_NUDGE_AFTER_MS;
+    return now >= secondAt && lastNudgeAt < secondAt && now >= lastNudgeAt + DAY_MS;
   }
 
   private boolean inSession() {

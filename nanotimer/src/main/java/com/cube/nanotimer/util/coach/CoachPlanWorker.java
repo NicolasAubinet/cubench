@@ -30,6 +30,7 @@ public final class CoachPlanWorker extends Worker {
   private static final String WEEKLY = "coach_plan_weekly";
   private static final String ONCE = "coach_plan_once";
   private static final String REMINDER = "coach_plan_reminder";
+  private static final String SECOND_REMINDER = "coach_plan_second_reminder";
   private static final String DUE = "coach_plan_due";
   private static final String DEBUG_SOLVE_TYPE = "debug_solve_type";
   private static final String ON_SCREEN = "on_screen";
@@ -73,11 +74,12 @@ public final class CoachPlanWorker extends Worker {
   }
 
   /**
-   * Runs the job again on the two days no other run is sure to fall on: the day the solver is to
-   * be reminded of the solves the next plan needs, and the day that plan is due, which a solver
-   * who already has the solves may spend away from the app.
+   * Runs the job again on the days no other run is sure to fall on: the day the solver is to be
+   * reminded of the solves or the rating the next plan needs, the day that plan is due, which a
+   * solver who already has the solves may spend away from the app, and the day a rating still
+   * missing is asked for again.
    *
-   * @param newPlan whether a plan was just written, which moves both days
+   * @param newPlan whether a plan was just written, which moves all three days
    */
   static void scheduleAfterPlan(Context context, boolean newPlan) {
     long now = System.currentTimeMillis();
@@ -87,6 +89,7 @@ public final class CoachPlanWorker extends Worker {
     }
     runAt(context, REMINDER, lastPlanAt + PlanSchedule.NUDGE_AFTER_MS - now, newPlan);
     runAt(context, DUE, lastPlanAt + PlanSchedule.PERIOD_MS - now, newPlan);
+    runAt(context, SECOND_REMINDER, lastPlanAt + PlanSchedule.SECOND_NUDGE_AFTER_MS - now, newPlan);
   }
 
   private static void runAt(Context context, String name, long wait, boolean replace) {

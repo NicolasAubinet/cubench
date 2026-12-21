@@ -1448,7 +1448,7 @@
     <item quantity="other">Avalie seu plano atual e faça mais %1$d resoluções com smart cube em %2$s para recebê-lo.</item>
   </plurals>
   <string name="coach_reminder_setting">Lembrete de resoluções</string>
-  <string name="coach_reminder_setting_summary">Uma notificação na véspera do seu próximo plano, quando ainda faltam resoluções ou sua avaliação</string>
+  <string name="coach_reminder_setting_summary">Uma notificação na véspera do seu próximo plano, quando ainda faltam resoluções ou sua avaliação, e mais uma se sua avaliação continuar faltando</string>
   <string name="coach_sends_body">Uma vez por semana, em segundo plano, o Cubench envia ao coach um resumo das suas resoluções de %1$s e dos seus treinos, e um modelo de IA escreve com ele um plano de treino feito para você. As suas resoluções em si ficam no seu celular.</string>
   <string name="coach_next_retry">O coach não conseguiu escrever este plano. Será pedido de novo em %1$s.</string>
   <string name="coach_writing">Escrevendo seu plano, leva alguns minutos…</string>
