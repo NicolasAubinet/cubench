@@ -328,6 +328,7 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
       liveCube = new LiveCubeView(null);
       liveCube.bind((ViewStub) findViewById(R.id.stubLiveCube));
       liveCube.start(); // called from a connection replayed in onResume, or after it
+      liveCube.holdHeadingForCase();
       cubeReady = true;
       return true;
     }
@@ -343,7 +344,7 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
       return false;
     }
     cube.setGyroFollowing(followGyro);
-    // No squaring: it snapped real peeks and regrips away, and the gyro drifts little enough now.
+    cube.holdHeadingForCase();
     // How it stands when it is let go of, which each drill answers for itself.
     cube.setHold(restingRotation());
     if (standsOnMat()) {
@@ -377,6 +378,15 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
    */
   protected boolean mirrorsCube() {
     return false;
+  }
+
+  /** The solved case is still up, so any adjustment lands before recognition starts again. */
+  protected void updateHeadingBetweenReps() {
+    if (liveCube != null) {
+      liveCube.holdHeadingForCase();
+    } else {
+      cube.holdHeadingForCase();
+    }
   }
 
   /**

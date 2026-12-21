@@ -514,8 +514,7 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
       });
       session.setGripReader(() -> {
         long now = System.currentTimeMillis();
-        return SmartCubeManager.INSTANCE.getGyroReference().frameOver(
-            SmartCubeManager.INSTANCE.getOrientationsBetween(now - GRIP_READ_MS, now), now);
+        return cube.gripOver(now - GRIP_READ_MS, now);
       });
     }
     initRecording(spec);
@@ -694,6 +693,7 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
    * hold is charged to nobody.
    */
   private void onRepFinished(DrillRep rep) {
+    updateHeadingBetweenReps();
     recorder.record(rep);
     if (runsAtStart != null) {
       // Saved rep by rep, so a run left part way still moves the next one on.

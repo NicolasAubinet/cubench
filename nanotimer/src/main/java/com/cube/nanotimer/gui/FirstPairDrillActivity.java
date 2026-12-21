@@ -352,6 +352,7 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
   }
 
   private void endRep() {
+    updateHeadingBetweenReps();
     long pace = baseline.getTurnMs();
     long hesitation = rep.hesitationMs(pace);
     boolean clean = hesitation < baseline.getTargetMs();
@@ -377,6 +378,7 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
     if (phase != Phase.TURNING || finished) {
       return;
     }
+    updateHeadingBetweenReps();
     if (recorder != null) {
       recorder.recordFirstPairSkipped(scramble, rep.getMoves(), rep.getStartMs(), inspectionMs);
     }

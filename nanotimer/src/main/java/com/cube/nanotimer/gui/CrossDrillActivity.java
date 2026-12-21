@@ -420,6 +420,7 @@ public class CrossDrillActivity extends DrillScreenActivity {
   }
 
   private void onRepFinished(CrossDrillRep rep) {
+    updateHeadingBetweenReps();
     recorder.record(rep);
     handler.removeCallbacks(planningRanOut);
     handler.removeCallbacks(stalledHint);

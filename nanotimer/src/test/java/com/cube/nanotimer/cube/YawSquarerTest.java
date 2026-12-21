@@ -2,121 +2,202 @@ package com.cube.nanotimer.cube;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 
 import com.cube.nanotimer.smartcube.model.CubeOrientation;
 import com.cube.nanotimer.smartcube.model.CubeRotation;
-import java.util.ArrayList;
-import java.util.List;
+import com.cube.nanotimer.smartcube.model.OrientationHistory;
+import org.junit.Before;
 import org.junit.Test;
 
-/**
- * The drawn cube is squared once it rests, without touching the tilt. The page draws a pose as the
- * cube's rotation into the scene, so the gyro's world, and its yaw drift, multiply on the left.
- */
 public class YawSquarerTest {
+  private static final CubeOrientation ANCHOR = yaw(51);
+  private final OrientationHistory history = new OrientationHistory();
+  private final YawSquarer squarer = new YawSquarer(history::between);
+  private long now;
 
-  private static final CubeOrientation REST = new CubeOrientation(1, 0, 0, 0);
-  private static final long FRAME_MS = 16;
+  @Before
+  public void connect() {
+    squarer.reset(ANCHOR);
+  }
 
   @Test
-  public void aDriftedGripIsSquaredWithWhiteOrYellowUp() {
-    for (CubeRotation grip : upOrDownOnTop()) {
-      for (double drift : new double[] {-9, -4, 3, 8}) {
-        CubeOrientation pose = settle(new YawSquarer(), reading(grip, drift, 0));
-        assertEquals(grip + " drift " + drift, 0, pose.angleToDegrees(grip.quaternion()), 0.5);
+  public void aPauseCannotEraseARealQuarterTurnTakenInSmallSteps() {
+    CubeOrientation held = squarer.nextCaseReference(null);
+    for (int angle = 9; angle <= 90; angle += 9) {
+      for (int i = 0; i < 40; i++) {
+        history.onSample(reading(angle), now += 100);
+      }
+      held = squarer.nextCaseReference(held);
+      assertPose(yawInScene(angle), held, reading(angle));
+    }
+  }
+
+  @Test
+  public void aPreviousCorrectionCannotLockOutTheReturnGrip() {
+    repeat(9, 3);
+    assertPose(yawInScene(0), squarer.reference(), reading(9));
+    repeat(-2, 3);
+    assertPose(yawInScene(0), squarer.reference(), reading(-2));
+  }
+
+  @Test
+  public void aLongPeekBetweenShortRepsDoesNotVote() {
+    burst(reading(18));
+    CubeOrientation held = squarer.nextCaseReference(null);
+    assertSame(ANCHOR, held);
+    for (int i = 0; i < 100; i++) {
+      history.onSample(reading(-30), now += 100);
+    }
+    burst(reading(18));
+    held = squarer.nextCaseReference(held);
+    assertPose(yawInScene(-42), held, reading(-36));
+    assertPose(yawInScene(12), held, reading(18));
+  }
+
+  @Test
+  public void aCaseKeepsItsHeadingUntilTheResultAndThenMovesOnlyOneStep() {
+    CubeOrientation held = squarer.nextCaseReference(null);
+    for (int i = 0; i < 6; i++) {
+      burst(reading(27));
+      now += 500;
+    }
+    assertPose(yawInScene(27), held, reading(27));
+    assertPose(yawInScene(3), squarer.reference(), reading(27));
+    held = squarer.nextCaseReference(held);
+    assertPose(yawInScene(21), held, reading(27));
+    assertPose(yawInScene(0), squarer.reference(), reading(27));
+  }
+
+  @Test
+  public void aSliceOrRegripChangesNeitherTheEstimateNorTheTilt() {
+    double half = Math.toRadians(15) / 2;
+    CubeOrientation tilt = new CubeOrientation(Math.cos(half), Math.sin(half), 0, 0);
+    for (CubeRotation grip : CubeRotation.all()) {
+      CubeOrientation q = grip.quaternion();
+      CubeOrientation held = new CubeOrientation(q.getW(), q.getX(), -q.getZ(), q.getY());
+      CubeOrientation tilted = tilt.multiply(held);
+      CubeOrientation input = reading(-17).multiply(tilted);
+      burst(input);
+      squarer.finishWindow();
+    }
+    for (CubeRotation grip : CubeRotation.all()) {
+      CubeOrientation q = grip.quaternion();
+      CubeOrientation held = new CubeOrientation(q.getW(), q.getX(), -q.getZ(), q.getY());
+      assertPose(tilt.multiply(q), squarer.reference(), reading(-17).multiply(tilt).multiply(held));
+    }
+  }
+
+  @Test
+  public void gradualDriftCanCrossTheFortyFiveDegreeBoundaryInEitherDirection() {
+    for (int direction : new int[] {-1, 1}) {
+      squarer.reset(ANCHOR);
+      for (int angle = 4; angle <= 100; angle += 4) {
+        repeat(direction * angle, 2);
+        assertPose(yawInScene(0), squarer.reference(), reading(direction * angle));
       }
     }
   }
 
   @Test
-  public void theTiltIsKept() {
-    for (CubeRotation grip : upOrDownOnTop()) {
-      CubeOrientation pose = settle(new YawSquarer(), reading(grip, 8, 15));
-      CubeOrientation untouched = CubeRotation.continuousFrame(REST, reading(grip, 0, 15));
-      assertEquals(grip.toString(), 0, pose.angleToDegrees(untouched), 0.5);
+  public void anAmbiguousFrontOrDisagreeingBurstsLeaveTheHeadingAlone() {
+    repeat(44, 3);
+    repeat(-44, 2);
+    repeat(16, 1);
+    repeat(-12, 1);
+    now += 30_000;
+    repeat(-12, 1);
+    assertSame(ANCHOR, squarer.reference());
+  }
+
+  @Test
+  public void theFirstMoveAfterABreakDoesNotApplyAnOldBurst() {
+    repeat(18, 1);
+    burst(reading(18));
+    squarer.onTurn(now + 30_000);
+    assertSame(ANCHOR, squarer.reference());
+  }
+
+  @Test
+  public void aSwingThroughSeveralHeadingsIsNotAConsistentGrip() {
+    for (int i = 0; i < 3; i++) {
+      for (int angle = -10; angle <= 40; angle += 10) {
+        history.onSample(reading(angle), now += 100);
+        squarer.onTurn(now);
+      }
+      squarer.finishWindow();
+    }
+    assertSame(ANCHOR, squarer.reference());
+  }
+
+  @Test
+  public void onePacketAndAHighTiltAreNotEvidence() {
+    for (int i = 0; i < 3; i++) {
+      squarer.onTurn(now);
+      squarer.onTurn(now);
+      for (int j = 0; j < 5; j++) {
+        history.onSample(reading(20), now += 100);
+      }
+      squarer.finishWindow();
+      burst(reading(20).multiply(new CubeOrientation(Math.cos(0.3), Math.sin(0.3), 0, 0)));
+      squarer.finishWindow();
+    }
+    assertSame(ANCHOR, squarer.reference());
+  }
+
+  @Test
+  public void straightenAndDisconnectDiscardTheEstimateAndAnyPendingEvidence() {
+    repeat(20, 3);
+    burst(reading(20));
+    CubeOrientation fresh = yaw(-39);
+    squarer.reset(fresh);
+    repeat(20, 1);
+    assertSame(fresh, squarer.reference());
+    squarer.reset(null);
+    repeat(20, 3);
+    assertNull(squarer.nextCaseReference(fresh));
+  }
+
+  @Test
+  public void theCorrectedDealAndTheRecordedSolveUseTheirOwnFronts() {
+    repeat(-30, 6);
+    CubeOrientation held = squarer.nextCaseReference(null);
+    history.onSample(reading(-48), now);
+    assertEquals('F', GyroReference.frameOver(held, history.between(now, now), now + 500).faceAt('F'));
+    assertEquals('R', GyroReference.frameOf(ANCHOR, reading(-48)).faceAt('F'));
+  }
+
+  private void repeat(double angle, int times) {
+    for (int i = 0; i < times; i++) {
+      burst(reading(angle));
+      squarer.finishWindow();
     }
   }
 
-  @Test
-  public void aSideFaceOnTopIsLeftAlone() {
-    CubeRotation grip = CubeRotation.byNotation("x");
-    CubeOrientation pose = settle(new YawSquarer(), reading(grip, 8, 0));
-    assertEquals(8, pose.angleToDegrees(grip.quaternion()), 0.5);
-  }
-
-  @Test
-  public void aPeekToTheSideIsLeftAlone() {
-    CubeRotation grip = CubeRotation.byNotation("x2");
-    CubeOrientation pose = settle(new YawSquarer(), reading(grip, 15, 0));
-    assertEquals(15, pose.angleToDegrees(grip.quaternion()), 0.5);
-  }
-
-  @Test
-  public void nothingIsCorrectedBeforeTheCubeHasRested() {
-    CubeRotation grip = CubeRotation.byNotation("x2");
-    YawSquarer squarer = new YawSquarer();
-    CubeOrientation pose = null;
-    for (long t = 0; t < 400; t += FRAME_MS) {
-      pose = squarer.pose(REST, reading(grip, 8, 0), t);
-    }
-    assertEquals(8, pose.angleToDegrees(grip.quaternion()), 0.5);
-  }
-
-  /** A regrip, a flip or a slice after squaring reads square at once: same drift, same fix. */
-  @Test
-  public void theCorrectionHoldsThroughRotationsAndSlices() {
-    YawSquarer squarer = new YawSquarer();
-    long t = settleUntil(squarer, reading(CubeRotation.byNotation("x2"), 8, 0));
-    for (CubeRotation grip : CubeRotation.all()) {
-      t += FRAME_MS;
-      CubeOrientation pose = squarer.pose(REST, reading(grip, 8, 0), t);
-      assertEquals(grip.toString(), 0, pose.angleToDegrees(grip.quaternion()), 0.5);
+  private void burst(CubeOrientation reading) {
+    for (int i = 0; i < 6; i++) {
+      now += 100;
+      history.onSample(reading, now);
+      squarer.onTurn(now);
     }
   }
 
-  @Test
-  public void resetDropsTheCorrection() {
-    CubeRotation grip = CubeRotation.byNotation("x2");
-    YawSquarer squarer = new YawSquarer();
-    long t = settleUntil(squarer, reading(grip, 8, 0));
-    squarer.reset();
-    CubeOrientation pose = squarer.pose(REST, reading(grip, 8, 0), t + FRAME_MS);
-    assertEquals(8, pose.angleToDegrees(grip.quaternion()), 0.5);
+  private static void assertPose(CubeOrientation expected, CubeOrientation reference,
+      CubeOrientation reading) {
+    assertEquals(0, CubeRotation.continuousFrame(reference, reading).angleToDegrees(expected), 0.01);
   }
 
-  @Test
-  public void noReferenceDrawsNothing() {
-    assertNull(new YawSquarer().pose(null, REST, 0));
+  private static CubeOrientation reading(double angle) {
+    return ANCHOR.multiply(yaw(angle));
   }
 
-  private static List<CubeRotation> upOrDownOnTop() {
-    List<CubeRotation> grips = new ArrayList<>(CubeRotation.withFaceUp('U'));
-    grips.addAll(CubeRotation.withFaceUp('D'));
-    return grips;
-  }
-
-  private static CubeOrientation settle(YawSquarer squarer, CubeOrientation reading) {
-    return squarer.pose(REST, reading, settleUntil(squarer, reading) + FRAME_MS);
-  }
-
-  private static long settleUntil(YawSquarer squarer, CubeOrientation reading) {
-    long t = 0;
-    for (; t < 2000; t += FRAME_MS) {
-      squarer.pose(REST, reading, t);
-    }
-    return t;
-  }
-
-  /** Held at {@code grip}, tipped by {@code tilt}, with the gyro's yaw off by {@code drift} degrees. */
-  private static CubeOrientation reading(CubeRotation grip, double drift, double tilt) {
-    CubeOrientation q = grip.quaternion();
-    CubeOrientation held = new CubeOrientation(q.getW(), q.getX(), -q.getZ(), q.getY());
-    return about(0, 0, 1, drift).multiply(held).multiply(about(1, 0, 0, tilt));
-  }
-
-  private static CubeOrientation about(double x, double y, double z, double degrees) {
+  private static CubeOrientation yaw(double degrees) {
     double half = Math.toRadians(degrees) / 2;
-    double s = Math.sin(half);
-    return new CubeOrientation(Math.cos(half), x * s, y * s, z * s);
+    return new CubeOrientation(Math.cos(half), 0, 0, Math.sin(half));
+  }
+
+  private static CubeOrientation yawInScene(double degrees) {
+    double half = Math.toRadians(degrees) / 2;
+    return new CubeOrientation(Math.cos(half), 0, Math.sin(half), 0);
   }
 }

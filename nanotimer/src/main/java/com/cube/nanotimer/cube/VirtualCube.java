@@ -2,7 +2,6 @@ package com.cube.nanotimer.cube;
 
 import android.content.pm.ApplicationInfo;
 import android.graphics.Color;
-import android.os.SystemClock;
 import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
@@ -56,16 +55,9 @@ public class VirtualCube implements GyroReferenceListener {
   private final WebView webView;
   private final ReadyListener readyListener;
 
-  /**
-   * The grip the pose is measured from: the session's, taken once by {@link SmartCubeManager} and
-   * shared with the frames the replay is spelled in, so the two never disagree.
-   *
-   * <p>⚠️ <b>Nothing here may take a reference of its own, or re-take this one.</b> Both were tried.
-   * Re-anchoring redefines "however you are holding it right now" as square, so the cube on screen
-   * snapped to white-top-green-front whatever was really in the hand — once at every seed, and later
-   * once at every scramble's first move. The whole point of a mirror is that it does not do that.
-   */
-  private final GyroReference gyroReference = SmartCubeManager.INSTANCE.getGyroReference();
+  // Only the correction is held for a case. Peeks and regrips still reach the page in full.
+  private boolean holdingHeading;
+  private volatile CubeOrientation caseReference;
 
   /** The document has run, so {@code window.ntLive*} exist and may be called. */
   private boolean pageLoaded;
@@ -76,9 +68,6 @@ public class VirtualCube implements GyroReferenceListener {
   /** How it stands while it is following nothing, or null for square. */
   private CubeOrientation hold;
   private boolean paused;
-  /** Read on the page's thread, so volatile. See {@link #setSquaring}. */
-  private volatile boolean squaring;
-  private final YawSquarer squarer = new YawSquarer();
 
   /** What the cube is showing: the state it was pointed at, plus the turns made since. */
   private String pattern;
@@ -113,7 +102,9 @@ public class VirtualCube implements GyroReferenceListener {
   /** The reference arrived, was re-taken, or went with the cube: the page follows it or stops. */
   @Override
   public void onGyroReferenceChanged() {
-    squarer.reset();
+    if (holdingHeading) {
+      caseReference = SmartCubeManager.INSTANCE.displayReference();
+    }
     refreshGyro();
   }
 
@@ -233,12 +224,21 @@ public class VirtualCube implements GyroReferenceListener {
     return "window.ntLiveHold(" + q.getW() + "," + q.getX() + "," + q.getY() + "," + q.getZ() + ");";
   }
 
-  /**
-   * Whether the followed pose is squared against yaw drift each time the cube rests, for a screen
-   * where the cube is held square: see {@link YawSquarer}. Only the drawn cube changes.
-   */
-  public void setSquaring(boolean squaring) {
-    this.squaring = squaring;
+  /** Take the connection's correction between reps, never while the user is studying the case. */
+  public void holdHeadingForCase() {
+    holdingHeading = true;
+    caseReference = SmartCubeManager.INSTANCE.nextCaseReference(caseReference);
+  }
+
+  /** Deal a back slot in the same frame the user will see. */
+  public CubeRotation gripOver(long fromMs, long untilMs) {
+    return GyroReference.frameOver(displayReference(),
+        SmartCubeManager.INSTANCE.getOrientationsBetween(fromMs, untilMs), untilMs);
+  }
+
+  private CubeOrientation displayReference() {
+    CubeOrientation held = caseReference;
+    return held != null ? held : SmartCubeManager.INSTANCE.displayReference();
   }
 
   /** Whether this cube should follow the physical one's orientation, if there is one to follow. */
@@ -254,7 +254,7 @@ public class VirtualCube implements GyroReferenceListener {
    * to follow, nothing to draw. Nor a cube whose screen is away, which is what {@code paused} is.
    */
   private void refreshGyro() {
-    boolean on = gyroWanted && !paused && gyroReference.isSet();
+    boolean on = gyroWanted && !paused && displayReference() != null;
     if (on != gyroOn) {
       gyroOn = on;
       evaluate("window.ntLiveGyro(" + gyroOn + ");");
@@ -438,11 +438,9 @@ public class VirtualCube implements GyroReferenceListener {
      */
     @JavascriptInterface
     public String orientation() {
-      CubeOrientation reference = gyroReference.get();
+      CubeOrientation reference = displayReference();
       CubeOrientation reading = SmartCubeManager.INSTANCE.getOrientation();
-      CubeOrientation pose = squaring
-          ? squarer.pose(reference, reading, SystemClock.uptimeMillis())
-          : CubeRotation.continuousFrame(reference, reading);
+      CubeOrientation pose = CubeRotation.continuousFrame(reference, reading);
       return pose == null ? ""
           : pose.getW() + "," + pose.getX() + "," + pose.getY() + "," + pose.getZ();
     }

@@ -115,8 +115,9 @@ public enum SmartCubeManager {
   private volatile CubeState currentState;
   private volatile CubeStateCorrection correction = CubeStateCorrection.none();
 
-  // One reference for every reader of the gyro: the frames, the live mirror and the stored track.
+  // Only the live mirror follows the drift estimate. Recorded solves keep the original anchor.
   private final GyroReference gyroReference = new GyroReference();
+  private final YawSquarer yaw = new YawSquarer(this::getOrientationsBetween);
   private CubeOrientation stillCandidate; // main thread only, like the two below
   private long stillSince;
   private boolean anchoring;
@@ -291,6 +292,15 @@ public enum SmartCubeManager {
     return gyroReference;
   }
 
+  CubeOrientation displayReference() {
+    return yaw.reference();
+  }
+
+  /** Include even a short rep's last turns in the heading for the next case. */
+  CubeOrientation nextCaseReference(CubeOrientation held) {
+    return yaw.nextCaseReference(held);
+  }
+
   /**
    * Take the grip again, whatever stands now: the cube is being held the way it should be measured
    * from. The old one stays up until the new one is ready, so nothing on screen goes blank while the
@@ -438,16 +448,15 @@ public enum SmartCubeManager {
           } else {
             held = gyroReference.anchorHolding(reading, grip);
           }
+          if (held) {
+            probe("ANCHOR " + System.currentTimeMillis() + " via=" + (still ? "still" : "timeout")
+                + " " + reading.getW() + " " + reading.getX()
+                + " " + reading.getY() + " " + reading.getZ());
+            notifyGyroReferenceChanged(); // a slot deal in the callback needs the new heading
+          }
           if (listener != null) {
             listener.onStraightened(held);
           }
-          if (!held) {
-            return; // held another face up: the grip already standing is kept
-          }
-          probe("ANCHOR " + System.currentTimeMillis() + " via=" + (still ? "still" : "timeout")
-              + " " + reading.getW() + " " + reading.getX()
-              + " " + reading.getY() + " " + reading.getZ());
-          notifyGyroReferenceChanged();
           return;
         }
       } else if (timedOut) {
@@ -476,6 +485,7 @@ public enum SmartCubeManager {
   }
 
   private void notifyGyroReferenceChanged() {
+    yaw.reset(gyroReference.get());
     for (GyroReferenceListener listener : gyroReferenceListeners) {
       listener.onGyroReferenceChanged();
     }
@@ -663,6 +673,9 @@ public enum SmartCubeManager {
 
   private void onCubeMove(CubeMove move) {
     mainHandler.post(() -> {
+      if (move.getHostTimestampMs() != null) {
+        yaw.onTurn(move.getHostTimestampMs());
+      }
       for (CubeMoveListener listener : moveListeners) {
         listener.onMove(move);
       }
@@ -679,6 +692,7 @@ public enum SmartCubeManager {
     mainHandler.post(() -> {
       this.solving = solving;
       if (!solving) {
+        yaw.finishWindow();
         solveEndedAt = SystemClock.uptimeMillis();
       }
       if (!solving && gyroReconnectOwed) {

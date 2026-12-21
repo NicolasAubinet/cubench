@@ -2,85 +2,144 @@ package com.cube.nanotimer.cube;
 
 import com.cube.nanotimer.smartcube.model.CubeOrientation;
 import com.cube.nanotimer.smartcube.model.CubeRotation;
+import com.cube.nanotimer.smartcube.model.OrientationHistory;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * Keeps a drawn cube square while the gyro's yaw drifts, for a screen where the cube is held
- * square in the hands, as it is through a drill.
+ * The connection's estimate of yaw drift, for the live mirror only. A pause can be a long look
+ * round the back of a case. Instead, look for a grip the hands repeatedly turn in. Two separate
+ * bursts must agree, and each can move the display only a few degrees.
  *
- * <p>A gyro loses yaw while the cube is being turned (about 20° over a set of algorithms on a GAN
- * i4), and nothing in the cube's data can tell which way is front. But the solver holds the cube
- * square to their body almost all the time, so once it has been held still for a moment, whatever
- * separates the drawn cube from the nearest square grip is drift, and is taken back out of the yaw.
- * Gravity already fixes the up face, so only the yaw is corrected, and only while the white or
- * yellow face is on top, which covers every drill grip.
+ * <p>Measure against the original anchor every time. Squaring a single 9° peek used to put a
+ * subsequent -2° grip outside the 10° correction limit. The agreement test here compares
+ * observations with one another, not with the last correction. Near half way between two fronts
+ * we cannot choose the right quarter; that is still a job for Straighten.
  *
- * <p>Regrips, rotations and slices need nothing special: the gyro follows them (it turns with the
- * core), and a cube resting after one is square again, with the same small drift left to remove.
- * A hold further off square than {@link #MAX_CORRECTION_DEGREES} is taken as deliberate and left
- * alone; drift corrected every time the cube rests never gets that far (about 2° per M2, so
- * under 10° for any one last-layer algorithm). A peek at a side face is usually further.
- *
- * <p>For the drawn cube only. The session's {@link GyroReference} is never changed, so the frames a
- * solve is reconstructed in are not affected.
+ * <p>Fed on the main thread, independently of whether a WebView is drawing. Only the resulting
+ * reference crosses to the renderer. The reference stored with a solve never changes here.
  */
-public final class YawSquarer {
+final class YawSquarer {
+  interface History {
+    List<OrientationHistory.Sample> between(long fromMs, long toMs);
+  }
 
-  /** How long the cube must be held still before it is squared. */
-  private static final long SETTLE_MS = 500;
-  /** Movement below this still counts as still; a GAN i4 at rest reads about 1° of noise. */
-  private static final double STILL_DEGREES = 4;
-  /** Further off square than this is a deliberate hold or a peek at a side, not drift. */
-  static final double MAX_CORRECTION_DEGREES = 10;
-  /** Time constant of the ease onto square, so the correction is not seen as a jump. */
-  private static final double EASE_MS = 150;
+  private static final long WINDOW_MS = 1000;
+  private static final long NEAR_TURN_MS = 180;
+  private static final long AGREEMENT_MS = 15_000;
+  private static final double MAX_TILT = 25;
+  private static final double MIN_CONCENTRATION = 0.8;
+  private static final double AGREEMENT_DEGREES = 10;
+  private static final double MAX_UNAMBIGUOUS = 36;
+  private static final double MAX_STEP = 6;
 
-  /** The reading the current still stretch started at, and when. */
-  private CubeOrientation stillFrom;
-  private long stillFromMs;
-  private long lastMs = -1;
-  /** Yaw added to the reference, in degrees about the vertical. */
-  private double correctionDegrees;
+  private final History history;
+  private final List<Long> turns = new ArrayList<>();
+  private CubeOrientation anchor;
+  private volatile CubeOrientation display;
+  private double correction;
+  private Double previous;
+  private long previousMs;
+  private long lastHostMs;
 
-  /**
-   * The pose to draw {@code reading} at, as {@link CubeRotation#continuousFrame} but with the drift
-   * taken out. Null where there is no reference or no reading.
-   */
-  public synchronized CubeOrientation pose(CubeOrientation reference, CubeOrientation reading,
-      long nowMs) {
-    if (reference == null || reading == null) {
-      return null;
+  YawSquarer(History history) {
+    this.history = history;
+  }
+
+  void reset(CubeOrientation reference) {
+    turns.clear();
+    previous = null;
+    lastHostMs = Long.MIN_VALUE;
+    correction = 0;
+    anchor = reference;
+    display = reference;
+  }
+
+  CubeOrientation reference() {
+    return display;
+  }
+
+  /** A long rep may have earned several steps. Show at most one during its result beat. */
+  CubeOrientation nextCaseReference(CubeOrientation held) {
+    finishWindow();
+    if (held == null || display == null) {
+      return display;
     }
-    long elapsedMs = lastMs < 0 ? 0 : Math.max(0, nowMs - lastMs);
-    lastMs = nowMs;
-    if (stillFrom == null || stillFrom.angleToDegrees(reading) > STILL_DEGREES) {
-      stillFrom = reading;
-      stillFromMs = nowMs;
-    } else if (nowMs - stillFromMs >= SETTLE_MS && isUpOrDownOnTop(reading)) {
-      double offSquare = CubeRotation.yawOffSquare(
-          corrected(reference).deltaTo(CubeRotation.upright(reading)));
-      if (Math.abs(offSquare) <= MAX_CORRECTION_DEGREES) {
-        correctionDegrees += offSquare * (1 - Math.exp(-elapsedMs / EASE_MS));
+    CubeOrientation delta = held.deltaTo(display);
+    double degrees = Math.IEEEremainder(
+        2 * Math.toDegrees(Math.atan2(delta.getZ(), delta.getW())), 360);
+    return Math.abs(degrees) <= MAX_STEP ? display : turn(held, Math.copySign(MAX_STEP, degrees));
+  }
+
+  /** One timestamp per delivery, on the same clock as the gyro, even for a packet of old turns. */
+  void onTurn(long hostMs) {
+    if (anchor == null || hostMs <= lastHostMs) {
+      return;
+    }
+    if (!turns.isEmpty() && hostMs - lastHostMs > AGREEMENT_MS) {
+      turns.clear(); // a turn after a break must not publish the grip from before it
+    } else if (!turns.isEmpty() && hostMs - turns.get(0) >= WINDOW_MS) {
+      finishWindow();
+    }
+    lastHostMs = hostMs;
+    turns.add(hostMs);
+  }
+
+  /** Also close a short burst at a rep boundary, before the next case is dealt. */
+  void finishWindow() {
+    if (turns.size() >= 2) {
+      long first = turns.get(0);
+      observe(history.between(first, lastHostMs));
+    }
+    turns.clear();
+  }
+
+  private void observe(List<OrientationHistory.Sample> samples) {
+    double x = 0;
+    double y = 0;
+    int count = 0;
+    for (OrientationHistory.Sample sample : samples) {
+      if (!nearTurn(sample.getTimestampMs())) {
+        continue;
+      }
+      CubeOrientation reading = sample.getOrientation();
+      CubeOrientation upright = CubeRotation.upright(reading);
+      if (reading.angleToDegrees(upright) > MAX_TILT) {
+        continue;
+      }
+      // Four times the angle puts all four fronts at the same point on the circle.
+      double angle = Math.toRadians(4 * CubeRotation.yawOffSquare(anchor.deltaTo(upright)));
+      x += Math.cos(angle);
+      y += Math.sin(angle);
+      count++;
+    }
+    if (count < 3 || Math.hypot(x, y) < MIN_CONCENTRATION * count) {
+      return;
+    }
+    double heading = Math.toDegrees(Math.atan2(y, x)) / 4;
+    if (previous != null && lastHostMs - previousMs <= AGREEMENT_MS) {
+      double difference = Math.IEEEremainder(heading - previous, 90);
+      double step = Math.IEEEremainder(previous + difference / 2 - correction, 90);
+      if (Math.abs(difference) <= AGREEMENT_DEGREES && Math.abs(step) <= MAX_UNAMBIGUOUS) {
+        correction += Math.max(-MAX_STEP, Math.min(MAX_STEP, step));
+        display = turn(anchor, correction);
       }
     }
-    return CubeRotation.continuousFrame(corrected(reference), reading);
+    previous = heading;
+    previousMs = lastHostMs;
   }
 
-  /** Drops the correction, for a reference just taken: it is exact until the cube drifts again. */
-  public synchronized void reset() {
-    stillFrom = null;
-    lastMs = -1;
-    correctionDegrees = 0;
-  }
-
-  /** With a side face on top, the vertical is off the axis the reference turns about. */
-  private static boolean isUpOrDownOnTop(CubeOrientation reading) {
-    char up = CubeRotation.upFace(reading);
-    return up == 'U' || up == 'D';
-  }
-
-  private CubeOrientation corrected(CubeOrientation reference) {
-    // The gyro's vertical is its z axis.
-    double half = Math.toRadians(correctionDegrees) / 2;
+  private static CubeOrientation turn(CubeOrientation reference, double degrees) {
+    double half = Math.toRadians(degrees) / 2;
     return reference.multiply(new CubeOrientation(Math.cos(half), 0, 0, Math.sin(half)));
+  }
+
+  private boolean nearTurn(long timestampMs) {
+    for (long turn : turns) {
+      if (Math.abs(turn - timestampMs) <= NEAR_TURN_MS) {
+        return true;
+      }
+    }
+    return false;
   }
 }

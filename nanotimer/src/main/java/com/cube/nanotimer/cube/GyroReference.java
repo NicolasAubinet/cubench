@@ -8,17 +8,16 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The grip every frame of a solve is measured from, and every pose the live mirror is drawn at:
+ * The grip every frame of a solve is measured from, and the starting point for the live mirror:
  * one uprighted reading, taken once per gyro session and held for the whole of it.
  *
  * <p>Owned by {@link SmartCubeManager}, which takes it, and shared by everything that reads the
- * gyro: {@link RotationTracker} resolves its frames against it, the live mirror draws against it,
+ * gyro: {@link RotationTracker} resolves its frames against it, {@link YawSquarer} adjusts it for display,
  * and the stored gyro track is written beside it. One holder rather than one per reader.
  *
  * <p>⚠️ <b>It used to be re-taken at the first move of every scramble, and that is the fault this
  * replaced.</b> Uprighting already settles the up face from gravity, so a fresh reading adds
- * nothing but the yaw — and yaw wanders by hundredths of a degree a minute, so one datum outlives a
- * whole session of solving. What re-taking it did add was a jump: the grip you finish a solve in is
+ * nothing but the yaw. What re-taking it did add was a jump: the grip you finish a solve in is
  * not the grip you start scrambling in, and at that first move the cube on screen swung by the
  * difference. Taken once, there is nothing to swing.
  *
@@ -168,9 +167,17 @@ public final class GyroReference {
    * @param untilMs when the stretch ends, so the last reading is worth the time it actually stood
    */
   public CubeRotation frameOver(List<OrientationHistory.Sample> readings, long untilMs) {
-    CubeRotation settled = mostHeldOver(readings, untilMs - GRIP_WINDOW_MS, untilMs);
+    return frameOver(reference, readings, untilMs);
+  }
+
+  static CubeRotation frameOver(CubeOrientation reference, List<OrientationHistory.Sample> readings,
+      long untilMs) {
+    if (reference == null) {
+      return null;
+    }
+    CubeRotation settled = mostHeldOver(reference, readings, untilMs - GRIP_WINDOW_MS, untilMs);
     // A gyro silent through the window says nothing about the grip; the stretch before it may.
-    return settled != null ? settled : mostHeldOver(readings, Long.MIN_VALUE, untilMs);
+    return settled != null ? settled : mostHeldOver(reference, readings, Long.MIN_VALUE, untilMs);
   }
 
   /**
@@ -178,8 +185,8 @@ public final class GyroReference {
    * before the window still counts for the part of it that falls inside — a grip held without a
    * fresh reading is held all the same.
    */
-  private CubeRotation mostHeldOver(List<OrientationHistory.Sample> readings, long fromMs,
-      long untilMs) {
+  private static CubeRotation mostHeldOver(CubeOrientation reference,
+      List<OrientationHistory.Sample> readings, long fromMs, long untilMs) {
     Map<String, Long> held = new HashMap<String, Long>();
     CubeRotation best = null;
     long bestMs = -1;
@@ -187,7 +194,7 @@ public final class GyroReference {
       long stands = Math.max(readings.get(i).getTimestampMs(), fromMs);
       long until = Math.min(
           i + 1 < readings.size() ? readings.get(i + 1).getTimestampMs() : untilMs, untilMs);
-      CubeRotation frame = until <= stands ? null : frameOf(readings.get(i).getOrientation());
+      CubeRotation frame = until <= stands ? null : frameOf(reference, readings.get(i).getOrientation());
       if (frame == null) {
         continue;
       }
