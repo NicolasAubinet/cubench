@@ -153,6 +153,19 @@ public class PlanScheduleTest {
     Assert.assertFalse(schedule(SINCE, second + 5 * DAY).nudgeDue(second + DAY, true));
   }
 
+  @Test
+  public void testALateFirstReminderReschedulesTheSecond() {
+    long second = PLAN + 8 * DAY;
+    long first = second - DAY / 2;
+    long retry = schedule(SINCE, second).deferredRatingReminderAt(first);
+    Assert.assertEquals(first + DAY, retry);
+    Assert.assertFalse(schedule(SINCE, retry - 1).nudgeDue(first, true));
+    Assert.assertTrue(schedule(SINCE, retry).nudgeDue(first, true));
+    Assert.assertFalse(schedule(SINCE, retry).nudgeDue(first, false));
+    Assert.assertEquals(0, schedule(SINCE, retry).deferredRatingReminderAt(retry));
+    Assert.assertEquals(0, schedule(SINCE, retry).deferredRatingReminderAt(first));
+  }
+
   /** A nudge a session holds back is still owed, so the job comes back for it. */
   @Test
   public void testANudgeHeldBackByASessionIsStillOwed() {
@@ -164,7 +177,7 @@ public class PlanScheduleTest {
     Assert.assertFalse(schedule(SINCE, now).nudgeOwed(0));
   }
 
-  /** A plan held for a rating is worth telling with enough solves too, still once per plan. */
+  /** A plan held for a rating is worth telling even with enough solves. */
   @Test
   public void testAnOwedRatingIsToldEvenWithEnoughSolves() {
     long now = PLAN + 6 * DAY + MINUTE;

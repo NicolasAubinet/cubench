@@ -92,6 +92,13 @@ public final class CoachPlanWorker extends Worker {
     runAt(context, SECOND_REMINDER, lastPlanAt + PlanSchedule.SECOND_NUDGE_AFTER_MS - now, newPlan);
   }
 
+  /** Keep the normal check free to run immediately if the solver rates before this reminder. */
+  static void deferRatingReminder(Context context, long at) {
+    if (at != 0) {
+      runAt(context, SECOND_REMINDER, Math.max(1, at - System.currentTimeMillis()), true);
+    }
+  }
+
   private static void runAt(Context context, String name, long wait, boolean replace) {
     if (wait <= 0) {
       return; // that day has come: every run of the job looks at it from here on

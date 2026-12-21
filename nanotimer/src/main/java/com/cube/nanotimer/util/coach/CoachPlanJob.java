@@ -201,7 +201,13 @@ final class CoachPlanJob {
   private static void remind(Context context, SolveType solveType, PlanSchedule schedule,
       long now, boolean owesRating) {
     long lastNudgeAt = Options.INSTANCE.getCoachLastNudgeAt();
-    if (!Options.INSTANCE.isCoachNudgeOn() || !schedule.nudgeOwed(lastNudgeAt, owesRating)) {
+    if (!Options.INSTANCE.isCoachNudgeOn()) {
+      return;
+    }
+    if (!schedule.nudgeOwed(lastNudgeAt, owesRating)) {
+      if (owesRating) {
+        CoachPlanWorker.deferRatingReminder(context, schedule.deferredRatingReminderAt(lastNudgeAt));
+      }
       return;
     }
     if (!schedule.nudgeDue(lastNudgeAt, owesRating)) {

@@ -150,13 +150,20 @@ public final class PlanSchedule {
     if (lastNudgeAt < lastPlanAt) {
       return now >= lastPlanAt + NUDGE_AFTER_MS;
     }
-    return ratingOwed && secondNudgeOwed(lastNudgeAt);
+    long secondAt = secondNudgeAt(lastNudgeAt);
+    return ratingOwed && secondAt != 0 && now >= secondAt;
   }
 
-  /** A day apart at least: the first one may have come late. */
-  private boolean secondNudgeOwed(long lastNudgeAt) {
-    long secondAt = lastPlanAt + SECOND_NUDGE_AFTER_MS;
-    return now >= secondAt && lastNudgeAt < secondAt && now >= lastNudgeAt + DAY_MS;
+  private long secondNudgeAt(long lastNudgeAt) {
+    long dayEight = lastPlanAt + SECOND_NUDGE_AFTER_MS;
+    return isFirst() || lastNudgeAt < lastPlanAt || lastNudgeAt >= dayEight
+        ? 0 : Math.max(dayEight, lastNudgeAt + DAY_MS);
+  }
+
+  /** When to retry a day-eight reminder held back by a late first one, or 0 if no retry is needed. */
+  public long deferredRatingReminderAt(long lastNudgeAt) {
+    long retry = secondNudgeAt(lastNudgeAt);
+    return now >= lastPlanAt + SECOND_NUDGE_AFTER_MS && retry > now ? retry : 0;
   }
 
   private boolean inSession() {
