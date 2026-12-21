@@ -298,7 +298,7 @@ public enum SmartCubeManager {
 
   /** Include even a short rep's last turns in the heading for the next case. */
   CubeOrientation nextCaseReference(CubeOrientation held) {
-    return yaw.nextCaseReference(held);
+    return yaw.nextCaseReference(held, System.currentTimeMillis());
   }
 
   /**
@@ -485,7 +485,7 @@ public enum SmartCubeManager {
   }
 
   private void notifyGyroReferenceChanged() {
-    yaw.reset(gyroReference.get());
+    yaw.reset(gyroReference.get(), System.currentTimeMillis());
     for (GyroReferenceListener listener : gyroReferenceListeners) {
       listener.onGyroReferenceChanged();
     }
@@ -692,7 +692,7 @@ public enum SmartCubeManager {
     mainHandler.post(() -> {
       this.solving = solving;
       if (!solving) {
-        yaw.finishWindow();
+        yaw.finishWindow(System.currentTimeMillis());
         solveEndedAt = SystemClock.uptimeMillis();
       }
       if (!solving && gyroReconnectOwed) {

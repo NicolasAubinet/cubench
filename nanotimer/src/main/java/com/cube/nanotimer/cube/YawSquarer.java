@@ -46,10 +46,10 @@ final class YawSquarer {
     this.history = history;
   }
 
-  void reset(CubeOrientation reference) {
+  void reset(CubeOrientation reference, long nowMs) {
     turns.clear();
     previous = null;
-    lastHostMs = Long.MIN_VALUE;
+    lastHostMs = nowMs; // a buffered packet from before Straighten belongs to the old anchor
     correction = 0;
     anchor = reference;
     display = reference;
@@ -60,10 +60,13 @@ final class YawSquarer {
   }
 
   /** A long rep may have earned several steps. Show at most one during its result beat. */
-  CubeOrientation nextCaseReference(CubeOrientation held) {
-    finishWindow();
+  CubeOrientation nextCaseReference(CubeOrientation held, long nowMs) {
+    boolean turned = finishWindow(nowMs);
     if (held == null || display == null) {
       return display;
+    }
+    if (!turned) {
+      return held; // skipping an untouched case must not spend another step
     }
     CubeOrientation delta = held.deltaTo(display);
     double degrees = Math.IEEEremainder(
@@ -76,22 +79,22 @@ final class YawSquarer {
     if (anchor == null || hostMs <= lastHostMs) {
       return;
     }
-    if (!turns.isEmpty() && hostMs - lastHostMs > AGREEMENT_MS) {
-      turns.clear(); // a turn after a break must not publish the grip from before it
-    } else if (!turns.isEmpty() && hostMs - turns.get(0) >= WINDOW_MS) {
-      finishWindow();
+    if (!turns.isEmpty() && hostMs - turns.get(0) >= WINDOW_MS) {
+      finishWindow(hostMs);
     }
     lastHostMs = hostMs;
     turns.add(hostMs);
   }
 
-  /** Also close a short burst at a rep boundary, before the next case is dealt. */
-  void finishWindow() {
-    if (turns.size() >= 2) {
+  /** Returns whether the window has recent turns, even if too few to form a new estimate. */
+  boolean finishWindow(long nowMs) {
+    boolean recent = !turns.isEmpty() && nowMs - lastHostMs <= AGREEMENT_MS;
+    if (recent && turns.size() >= 2) {
       long first = turns.get(0);
       observe(history.between(first, lastHostMs));
     }
     turns.clear();
+    return recent;
   }
 
   private void observe(List<OrientationHistory.Sample> samples) {

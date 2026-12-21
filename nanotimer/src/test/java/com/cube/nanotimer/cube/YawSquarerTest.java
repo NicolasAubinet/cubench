@@ -18,17 +18,17 @@ public class YawSquarerTest {
 
   @Before
   public void connect() {
-    squarer.reset(ANCHOR);
+    squarer.reset(ANCHOR, now);
   }
 
   @Test
   public void aPauseCannotEraseARealQuarterTurnTakenInSmallSteps() {
-    CubeOrientation held = squarer.nextCaseReference(null);
+    CubeOrientation held = squarer.nextCaseReference(null, now);
     for (int angle = 9; angle <= 90; angle += 9) {
       for (int i = 0; i < 40; i++) {
         history.onSample(reading(angle), now += 100);
       }
-      held = squarer.nextCaseReference(held);
+      held = squarer.nextCaseReference(held, now);
       assertPose(yawInScene(angle), held, reading(angle));
     }
   }
@@ -44,29 +44,30 @@ public class YawSquarerTest {
   @Test
   public void aLongPeekBetweenShortRepsDoesNotVote() {
     burst(reading(18));
-    CubeOrientation held = squarer.nextCaseReference(null);
+    CubeOrientation held = squarer.nextCaseReference(null, now);
     assertSame(ANCHOR, held);
     for (int i = 0; i < 100; i++) {
       history.onSample(reading(-30), now += 100);
     }
     burst(reading(18));
-    held = squarer.nextCaseReference(held);
+    held = squarer.nextCaseReference(held, now);
     assertPose(yawInScene(-42), held, reading(-36));
     assertPose(yawInScene(12), held, reading(18));
   }
 
   @Test
   public void aCaseKeepsItsHeadingUntilTheResultAndThenMovesOnlyOneStep() {
-    CubeOrientation held = squarer.nextCaseReference(null);
+    CubeOrientation held = squarer.nextCaseReference(null, now);
     for (int i = 0; i < 6; i++) {
       burst(reading(27));
       now += 500;
     }
     assertPose(yawInScene(27), held, reading(27));
     assertPose(yawInScene(3), squarer.reference(), reading(27));
-    held = squarer.nextCaseReference(held);
+    held = squarer.nextCaseReference(held, now);
     assertPose(yawInScene(21), held, reading(27));
     assertPose(yawInScene(0), squarer.reference(), reading(27));
+    assertSame(held, squarer.nextCaseReference(held, now + 2000));
   }
 
   @Test
@@ -79,7 +80,7 @@ public class YawSquarerTest {
       CubeOrientation tilted = tilt.multiply(held);
       CubeOrientation input = reading(-17).multiply(tilted);
       burst(input);
-      squarer.finishWindow();
+      squarer.finishWindow(now);
     }
     for (CubeRotation grip : CubeRotation.all()) {
       CubeOrientation q = grip.quaternion();
@@ -91,7 +92,7 @@ public class YawSquarerTest {
   @Test
   public void gradualDriftCanCrossTheFortyFiveDegreeBoundaryInEitherDirection() {
     for (int direction : new int[] {-1, 1}) {
-      squarer.reset(ANCHOR);
+      squarer.reset(ANCHOR, now);
       for (int angle = 4; angle <= 100; angle += 4) {
         repeat(direction * angle, 2);
         assertPose(yawInScene(0), squarer.reference(), reading(direction * angle));
@@ -119,13 +120,30 @@ public class YawSquarerTest {
   }
 
   @Test
+  public void finishingARepAfterABreakDoesNotUseAnOldBurstEither() {
+    repeat(18, 1);
+    burst(reading(18));
+    assertSame(ANCHOR, squarer.nextCaseReference(ANCHOR, now + 30_000));
+    assertSame(ANCHOR, squarer.reference());
+  }
+
+  @Test
+  public void lateDeliveriesFromBeforeStraightenDoNotVoteAgainstIt() {
+    squarer.reset(ANCHOR, 1500);
+    repeat(18, 2);
+    assertSame(ANCHOR, squarer.reference());
+    repeat(18, 3);
+    assertPose(yawInScene(6), squarer.reference(), reading(18));
+  }
+
+  @Test
   public void aSwingThroughSeveralHeadingsIsNotAConsistentGrip() {
     for (int i = 0; i < 3; i++) {
       for (int angle = -10; angle <= 40; angle += 10) {
         history.onSample(reading(angle), now += 100);
         squarer.onTurn(now);
       }
-      squarer.finishWindow();
+      squarer.finishWindow(now);
     }
     assertSame(ANCHOR, squarer.reference());
   }
@@ -138,9 +156,9 @@ public class YawSquarerTest {
       for (int j = 0; j < 5; j++) {
         history.onSample(reading(20), now += 100);
       }
-      squarer.finishWindow();
+      squarer.finishWindow(now);
       burst(reading(20).multiply(new CubeOrientation(Math.cos(0.3), Math.sin(0.3), 0, 0)));
-      squarer.finishWindow();
+      squarer.finishWindow(now);
     }
     assertSame(ANCHOR, squarer.reference());
   }
@@ -150,18 +168,18 @@ public class YawSquarerTest {
     repeat(20, 3);
     burst(reading(20));
     CubeOrientation fresh = yaw(-39);
-    squarer.reset(fresh);
+    squarer.reset(fresh, now);
     repeat(20, 1);
     assertSame(fresh, squarer.reference());
-    squarer.reset(null);
+    squarer.reset(null, now);
     repeat(20, 3);
-    assertNull(squarer.nextCaseReference(fresh));
+    assertNull(squarer.nextCaseReference(fresh, now));
   }
 
   @Test
   public void theCorrectedDealAndTheRecordedSolveUseTheirOwnFronts() {
     repeat(-30, 6);
-    CubeOrientation held = squarer.nextCaseReference(null);
+    CubeOrientation held = squarer.nextCaseReference(null, now);
     history.onSample(reading(-48), now);
     assertEquals('F', GyroReference.frameOver(held, history.between(now, now), now + 500).faceAt('F'));
     assertEquals('R', GyroReference.frameOf(ANCHOR, reading(-48)).faceAt('F'));
@@ -170,7 +188,7 @@ public class YawSquarerTest {
   private void repeat(double angle, int times) {
     for (int i = 0; i < times; i++) {
       burst(reading(angle));
-      squarer.finishWindow();
+      squarer.finishWindow(now);
     }
   }
 
