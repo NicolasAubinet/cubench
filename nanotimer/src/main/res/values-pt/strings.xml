@@ -1854,15 +1854,19 @@
   <string name="coach_fb_edit">Editar</string>
   <string name="coach_fb_thanks_toast">Obrigado por me ajudar a melhorar o coach</string>
   <plurals name="coach_fb_next_in">
-    <item quantity="one">Em %d dia, depois de avaliado</item>
-    <item quantity="other">Em %d dias, depois de avaliado</item>
+    <item quantity="one">Em %d dia</item>
+    <item quantity="other">Em %d dias</item>
   </plurals>
   <plurals name="coach_fb_next_in_hours">
-    <item quantity="one">Em %d hora, depois de avaliado</item>
-    <item quantity="other">Em %d horas, depois de avaliado</item>
+    <item quantity="one">Em %d hora</item>
+    <item quantity="other">Em %d horas</item>
   </plurals>
-  <string name="coach_fb_rate_before">Avalie este plano quando quiser até lá.</string>
-  <string name="coach_fb_rate_now">Avaliar ↓</string>
+  <plurals name="coach_fb_solves_and_rating">
+    <item quantity="one">mais\u00A0%d\u00A0resolução +\u00A0sua\u00A0avaliação</item>
+    <item quantity="other">mais\u00A0%d\u00A0resoluções +\u00A0sua\u00A0avaliação</item>
+  </plurals>
+  <string name="coach_fb_needs_rating">O próximo plano precisa da sua avaliação.</string>
+  <string name="coach_fb_rate_now">Avaliar\u00A0↓</string>
   <string name="coach_fb_due_held">Previsto agora, aguardando sua avaliação</string>
   <string name="coach_fb_due_held_body">O coach o escreve assim que você avaliar este.</string>
   <string name="coach_menu_feedback_show">Mostrar a avaliação dos planos</string>

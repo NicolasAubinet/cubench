@@ -1911,15 +1911,19 @@
   <string name="coach_fb_edit">Edit</string>
   <string name="coach_fb_thanks_toast">Thank you for helping make the coach better</string>
   <plurals name="coach_fb_next_in">
-    <item quantity="one">In %d day, once rated</item>
-    <item quantity="other">In %d days, once rated</item>
+    <item quantity="one">In %d day</item>
+    <item quantity="other">In %d days</item>
   </plurals>
   <plurals name="coach_fb_next_in_hours">
-    <item quantity="one">In %d hour, once rated</item>
-    <item quantity="other">In %d hours, once rated</item>
+    <item quantity="one">In %d hour</item>
+    <item quantity="other">In %d hours</item>
   </plurals>
-  <string name="coach_fb_rate_before">Rate this plan any time before then.</string>
-  <string name="coach_fb_rate_now">Rate now ↓</string>
+  <plurals name="coach_fb_solves_and_rating">
+    <item quantity="one">%d\u00A0more\u00A0solve +\u00A0your\u00A0rating</item>
+    <item quantity="other">%d\u00A0more\u00A0solves +\u00A0your\u00A0rating</item>
+  </plurals>
+  <string name="coach_fb_needs_rating">Your next plan needs your rating.</string>
+  <string name="coach_fb_rate_now">Rate\u00A0now\u00A0↓</string>
   <string name="coach_fb_due_held">Due now, waiting for your rating</string>
   <string name="coach_fb_due_held_body">The coach writes it as soon as you\'ve rated this one.</string>
   <string name="coach_menu_feedback_show">Show plan feedback</string>
