@@ -157,6 +157,24 @@ public class QiyiParserTest {
     return cube.toFaceCube();
   }
 
+  @Test
+  public void aLateHelloIsAckedWithoutRewindingTheFirstTurnOrItsHistory() {
+    QiyiParser parser = newParser();
+    parser.parse(stateChange(after("R"), 4, 1200, new int[0][]), 1000);
+    for (int ticks : new int[] {1000, 1200}) {
+      List<QiyiEvent> late = parser.parse(cubeHello(CubeState.SOLVED_FACELETS, 77, ticks), 1010);
+      assertEquals(1, late.size());
+      assertTrue(late.get(0) instanceof QiyiEvent.AckRequestEvent);
+      assertEquals(88, parser.getBatteryLevel());
+    }
+
+    QiyiEvent.MoveEvent next = single(parser.parse(
+        stateChange(after("R", "U"), 8, 1400, new int[][] {{1200, 4}}), 1125),
+        QiyiEvent.MoveEvent.class);
+    assertEquals("U", next.getMove().getNotation());
+    assertEquals(after("R", "U"), next.getStateAfter().getFacelets());
+  }
+
   /** Report 53c092d2: the Rb perm's closing L2 arrived as one L. */
   @Test
   public void aTurnWhoseStateChangeWasLostIsReplayedFromTheHistory() {

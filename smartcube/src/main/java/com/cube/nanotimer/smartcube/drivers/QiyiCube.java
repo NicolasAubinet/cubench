@@ -1,6 +1,7 @@
 package com.cube.nanotimer.smartcube.drivers;
 
 import com.cube.nanotimer.smartcube.SmartCube;
+import com.cube.nanotimer.smartcube.cube.CubeStateCorrection;
 import com.cube.nanotimer.smartcube.cube.StopPenalty;
 import com.cube.nanotimer.smartcube.model.CubeBatteryListener;
 import com.cube.nanotimer.smartcube.model.CubeConnection;
@@ -169,7 +170,7 @@ final class QiyiCube implements SmartCube {
         notifyState(lastState);
       } else if (event instanceof QiyiEvent.MoveEvent move) {
         reportedTurn |= move.getMove().getHostTimestampMs() != null;
-        if (reportedTurn || move.getStateAfter().isSolved()) {
+        if (reportedTurn || parser.corrected(move.getStateAfter()).isSolved()) {
           cancelPolls(); // an early poll may have caught only the first half of a double turn
         }
         notifyMove(move.getMove());
@@ -180,17 +181,17 @@ final class QiyiCube implements SmartCube {
         notifyBattery(battery.getLevel());
       }
     }
-    if (reportedTurn && !lastState.isSolved()) {
-      pollWhenQuiet();
+    if (reportedTurn) {
+      pollWhenQuiet(parser.corrected(lastState));
     }
   }
 
-  private void pollWhenQuiet() {
+  private void pollWhenQuiet(CubeState corrected) {
     synchronized (scheduleLock) {
-      if (scheduler.isShutdown()) {
+      if (scheduler.isShutdown() || corrected.isSolved()) {
         return;
       }
-      if (StopPenalty.of(lastState).isPlusTwo()) {
+      if (StopPenalty.of(corrected).isPlusTwo()) {
         finishPoll = scheduler.schedule(this::pollState, FINISH_POLL_MS, TimeUnit.MILLISECONDS);
       }
       quietPoll = scheduler.schedule(this::pollState, QUIET_POLL_MS, TimeUnit.MILLISECONDS);
@@ -336,6 +337,14 @@ final class QiyiCube implements SmartCube {
   @Override
   public boolean supportsStateReset() {
     return false;
+  }
+
+  @Override
+  public void setRecoveryCorrection(CubeStateCorrection correction) {
+    parser.setRecoveryCorrection(correction);
+    if (correction.apply(lastState).isSolved()) {
+      cancelPolls();
+    }
   }
 
   @Override

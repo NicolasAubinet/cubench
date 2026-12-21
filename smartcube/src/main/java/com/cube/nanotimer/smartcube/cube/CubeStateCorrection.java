@@ -1,6 +1,5 @@
-package com.cube.nanotimer.cube;
+package com.cube.nanotimer.smartcube.cube;
 
-import com.cube.nanotimer.smartcube.cube.CubieCube;
 import com.cube.nanotimer.smartcube.model.CubeState;
 
 /**
@@ -25,9 +24,11 @@ public final class CubeStateCorrection {
 
   /** {@code real · reported⁻¹}, or null where nothing needs correcting. */
   private final CubieCube offset;
+  private final CubieCube reportedSolved;
 
   private CubeStateCorrection(CubieCube offset) {
     this.offset = offset;
+    reportedSolved = offset == null ? new CubieCube() : offset.inverse();
   }
 
   /** Report states as the cube gives them. */
@@ -55,6 +56,11 @@ public final class CubeStateCorrection {
 
   public boolean isNone() {
     return offset == null;
+  }
+
+  /** Whether a candidate intermediate state would be solved after correction. */
+  public boolean isSolved(CubieCube reported) {
+    return reportedSolved.equals(reported);
   }
 
   /** The correction itself as facelets, to be handed back to {@link #stored}; null where none. */

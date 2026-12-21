@@ -9,6 +9,8 @@ import static org.junit.Assert.fail;
 
 import com.cube.nanotimer.smartcube.SmartCube;
 import com.cube.nanotimer.smartcube.crypto.Aes128;
+import com.cube.nanotimer.smartcube.cube.CubeStateCorrection;
+import com.cube.nanotimer.smartcube.cube.CubieCube;
 import com.cube.nanotimer.smartcube.drivers.QiyiDriver;
 import com.cube.nanotimer.smartcube.drivers.QiyiParser;
 import com.cube.nanotimer.smartcube.model.CubeBrand;
@@ -111,6 +113,64 @@ public class QiyiScannerTest {
     assertEquals(CubeState.SOLVED, states.get(states.size() - 1));
     assertEquals(3, chr.written.size()); // hello + 2 acks
     cube.disconnect();
+  }
+
+  @Test
+  public void recoveryNeverPublishesAnInferredFinishAtTheUsersSolvedReference() {
+    CubeScanner scanner = rig();
+    List<DiscoveredCube> discovered = new ArrayList<>();
+    scanner.scan(discovered::add);
+    SmartCube cube = scanner.connect(discovered.get(0));
+    try {
+      CubieCube reported = new CubieCube();
+      reported.applyMove(Face.F, false);
+      CubeStateCorrection captured = CubeStateCorrection.capturedFrom(new CubeState(reported.toFaceCube()));
+      CubeStateCorrection restored = CubeStateCorrection.stored(captured.getFacelets());
+      cube.setRecoveryCorrection(restored);
+      reported.applyMove(Face.L, true);
+      chr.push(cubeHello(reported.toFaceCube()));
+
+      List<CubeState> states = new ArrayList<>();
+      cube.addStateListener(state -> states.add(restored.apply(state)));
+      reported.applyMove(Face.R, false);
+      reported.applyMove(Face.L, false);
+      chr.push(stateChange(reported.toFaceCube(), 2, false)); // only L was named
+      assertEquals(2, states.size());
+      assertFalse(states.get(0).isSolved());
+      assertFalse(states.get(1).isSolved());
+      assertEquals(reported.toFaceCube(), cube.getCurrentState().getFacelets());
+
+      reported.applyMove(Face.R, true);
+      chr.push(stateChange(reported.toFaceCube(), 3, false, 2200));
+      assertEquals(CubeState.SOLVED, states.get(2));
+    } finally {
+      cube.disconnect();
+    }
+  }
+
+  @Test
+  public void aFirmwareFinishCanStillBeOneTurnShortOfTheUsersFinish() throws InterruptedException {
+    CubeScanner scanner = rig();
+    List<DiscoveredCube> discovered = new ArrayList<>();
+    scanner.scan(discovered::add);
+    SmartCube cube = scanner.connect(discovered.get(0));
+    try {
+      chr.push(cubeHello(U_FACELETS));
+      CubeStateCorrection correction = CubeStateCorrection.capturedFrom(cube.getCurrentState());
+      cube.setRecoveryCorrection(correction);
+      BlockingQueue<int[]> writes = new LinkedBlockingQueue<>();
+      chr.onWrite = writes::add;
+      chr.push(stateChange(CubeState.SOLVED_FACELETS, 7, true));
+      assertEquals(QiyiParser.OP_STATE_CHANGE, unframe(writes.remove())[2]);
+      assertFalse(correction.apply(cube.getCurrentState()).isSolved());
+      assertArrayEquals(new QiyiParser(new int[6]).encodeRequestState(),
+          writes.poll(2, TimeUnit.SECONDS));
+      chr.push(snapshot(QiyiParser.OP_CURRENT_STATE, U_FACELETS, 2160));
+      assertTrue(correction.apply(cube.getCurrentState()).isSolved());
+      assertNull(writes.poll(400, TimeUnit.MILLISECONDS));
+    } finally {
+      cube.disconnect();
+    }
   }
 
   @Test

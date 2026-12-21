@@ -1,5 +1,6 @@
 package com.cube.nanotimer.smartcube;
 
+import com.cube.nanotimer.smartcube.cube.CubeStateCorrection;
 import com.cube.nanotimer.smartcube.model.CubeBatteryListener;
 import com.cube.nanotimer.smartcube.model.CubeConnection;
 import com.cube.nanotimer.smartcube.model.CubeConnectionListener;
@@ -74,6 +75,9 @@ public interface SmartCube {
    * so a drift there has to be corrected on this side instead.
    */
   boolean supportsStateReset();
+
+  /** Use the app's solved reference for move recovery. Listeners still receive raw states. */
+  default void setRecoveryCorrection(CubeStateCorrection correction) {}
 
   /** Re-zero the gyroscope orientation reference (where supported). */
   void resetGyro();
