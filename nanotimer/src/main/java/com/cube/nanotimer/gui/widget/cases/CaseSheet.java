@@ -812,8 +812,7 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
         .mine(mine)
         .onClick(v -> choose(moves));
     // All marks that apply: a choice does not stop an algorithm being the recommended one.
-    // "The one you use" comes from the execution, and only shows where it differs from the star.
-    if (one != null && one == usual && (used != null || !declared)) {
+    if (one != null && one == usual) {
       row.mark(used != null ? R.string.case_algorithm_used : R.string.case_algorithm_mine, true);
     }
     if (declared && isTimerOnly()) {
