@@ -149,7 +149,7 @@ public class CoachPlanView {
     List<FocusArea> focus = stored.getPlan().getFocus();
     if (!focus.isEmpty() && focus.get(0).isHighPriority()) {
       String advice = activity.getString(R.string.coach_priority_advice,
-          shortName(focus.get(0), stored.getPayload()));
+          priorityName(focus, stored.getPayload()));
       said[1] = said[1] == null ? advice : said[1] + " " + advice;
     }
     fill(hero, R.id.tvAnalysisPlanWin, said[0]);
@@ -301,6 +301,17 @@ public class CoachPlanView {
       }
     });
     return chip;
+  }
+
+  private String priorityName(List<FocusArea> focus, CoachPayload payload) {
+    FocusArea first = focus.get(0);
+    String name = shortName(first, payload);
+    for (int i = 1; i < focus.size(); i++) {
+      if (name.equals(shortName(focus.get(i), payload))) {
+        return title(first, payload);
+      }
+    }
+    return name;
   }
 
   /** A focus in a word or two: its one case, else its step, else its title. */
