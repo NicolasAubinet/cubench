@@ -1,11 +1,10 @@
-package com.cube.nanotimer.cube;
+package com.cube.nanotimer.smartcube.cube;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
-import com.cube.nanotimer.smartcube.cube.CubieCube;
 import com.cube.nanotimer.smartcube.model.CubeState;
 import com.cube.nanotimer.smartcube.model.Face;
 import org.junit.Test;
@@ -94,6 +93,8 @@ public class CubeStateCorrectionTest {
 
     assertEquals(captured.getFacelets(), restored.getFacelets());
     assertTrue(restored.apply(reported).isSolved());
+    assertTrue(restored.isSolved(twoTwistedCorners()));
+    assertFalse(restored.isSolved(new CubieCube()));
   }
 
   // The cube's own model having been put right behind our back (another app, a battery drain) is

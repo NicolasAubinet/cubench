@@ -11,6 +11,7 @@ import android.os.SystemClock;
 import android.util.Log;
 import com.cube.nanotimer.Options;
 import com.cube.nanotimer.smartcube.SmartCube;
+import com.cube.nanotimer.smartcube.cube.CubeStateCorrection;
 import com.cube.nanotimer.smartcube.model.CubeBatteryListener;
 import com.cube.nanotimer.smartcube.model.CubeConnection;
 import com.cube.nanotimer.smartcube.model.CubeConnectionListener;
@@ -265,7 +266,7 @@ public enum SmartCubeManager {
     // press is the one to square the mirror to and to measure every later frame from.
     reanchorGyro();
     if (current.supportsStateReset()) {
-      setCorrection(CubeStateCorrection.none()); // the cube can be told, so nothing is left to correct
+      setCorrection(current, CubeStateCorrection.none());
       bleExecutor.execute(() -> current.syncState(new CubeState(CubeState.SOLVED_FACELETS)));
       return;
     }
@@ -273,12 +274,13 @@ public enum SmartCubeManager {
     // Deliberately not realigning the cube's own model as well: it would then no longer be reporting
     // from its own anchor, and the correction measured against that anchor would land twice.
     CubeState reported = current.getCurrentState();
-    setCorrection(CubeStateCorrection.capturedFrom(reported));
+    setCorrection(current, CubeStateCorrection.capturedFrom(reported));
     publishState(correction.apply(reported));
   }
 
-  private void setCorrection(CubeStateCorrection newCorrection) {
+  private void setCorrection(SmartCube current, CubeStateCorrection newCorrection) {
     correction = newCorrection;
+    current.setRecoveryCorrection(newCorrection);
     DiscoveredCube device = connectedDevice;
     // A cube reached without its MAC (a manual pairing that never learnt one) still gets corrected
     // for as long as it stays connected; there is just no key to store the correction under.
@@ -580,6 +582,7 @@ public enum SmartCubeManager {
     connectedDevice = device;
     correction = device.getMacAddress() == null ? CubeStateCorrection.none()
         : CubeStateCorrection.stored(Options.INSTANCE.getSmartCubeStateOffset(device.getMacAddress()));
+    connected.setRecoveryCorrection(correction);
     currentState = correction.apply(connected.getCurrentState());
     battery = connected.getBatteryLevel();
     // Each listener checks the cube is still the current one. A replaced cube's transport reports
