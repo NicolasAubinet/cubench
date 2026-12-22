@@ -11,6 +11,25 @@ public class F2lHabitsTest {
   private static final int SOLVE_FLOOR = CoachPayloadBuilder.FAMILY_FLOOR;
   private static final int CASE_FLOOR = CoachPayloadBuilder.CASE_FLOOR;
 
+  @Test
+  public void listedStreakUsesEveryComparablePairEvenWhenItsTimeIsRejected() throws Exception {
+    List<PairExecution> pairs = new ArrayList<>();
+    for (int i = 0; i < 10; i++) {
+      pairs.add(PairExecution.of(i, "pair_26", 1000 + i, i < 5 ? 7 + i : 11, 7, i < 5));
+    }
+    pairs.add(2, PairExecution.unlisted(1, 200));
+    pairs.add(3, pair(1, "pair_27", 12, 7, false));
+    MoveFigure before = F2lHabits.cases(pairs, CASE_FLOOR).get(0);
+    Assert.assertEquals(Integer.valueOf(5), MoveFigure.fromJson(before.toJson()).getListedStreak());
+
+    pairs.add(0, PairExecution.of(12, "pair_26", 60000, 13, 7, false));
+    MoveFigure after = F2lHabits.cases(pairs, CASE_FLOOR).get(0);
+    Assert.assertEquals(Integer.valueOf(0), after.getListedStreak());
+    Assert.assertEquals(10, after.getCount());
+    Assert.assertEquals(0.5, after.getOffListRate(), 0);
+    Assert.assertEquals(2, after.getExtraMoves(), 0);
+  }
+
   /**
    * A listed algorithm costs nothing even where a shorter one is listed too: the recommended one is
    * often the longer (owner, 2026-09-19). Only what went in off the list is counted.

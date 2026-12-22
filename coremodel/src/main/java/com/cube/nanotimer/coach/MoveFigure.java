@@ -24,9 +24,10 @@ public class MoveFigure {
   private final Double offListRate;
   private final Double turnedMoves;
   private final Double usualMoves;
+  private final Integer listedStreak;
 
   private MoveFigure(String code, int count, double extraMoves, double rejectionRate,
-      Double offListRate, Double turnedMoves, Double usualMoves) {
+      Double offListRate, Double turnedMoves, Double usualMoves, Integer listedStreak) {
     this.code = code;
     this.count = count;
     this.extraMoves = extraMoves;
@@ -34,6 +35,7 @@ public class MoveFigure {
     this.offListRate = offListRate;
     this.turnedMoves = turnedMoves;
     this.usualMoves = usualMoves;
+    this.listedStreak = listedStreak;
   }
 
   /**
@@ -42,9 +44,9 @@ public class MoveFigure {
    * @param offListRate how many of them were turned with none of the case's listed algorithms
    */
   static MoveFigure pairCase(String code, int count, double extraMoves, double offListRate,
-      double rejectionRate) {
+      double rejectionRate, Integer listedStreak) {
     return new MoveFigure(code, count, extraMoves, rejectionRate, Double.valueOf(offListRate),
-        null, null);
+        null, null, listedStreak);
   }
 
   /**
@@ -54,14 +56,14 @@ public class MoveFigure {
   static MoveFigure total(int count, double turnedMoves, double usualMoves, double extraMoves,
       double rejectionRate) {
     return new MoveFigure(null, count, extraMoves, rejectionRate, null,
-        Double.valueOf(turnedMoves), Double.valueOf(usualMoves));
+        Double.valueOf(turnedMoves), Double.valueOf(usualMoves), null);
   }
 
   /** The same for one last layer step, {@code oll} or {@code pll}, a mean per execution. */
   static MoveFigure step(String code, int count, double turnedMoves, double usualMoves,
       double extraMoves, double rejectionRate) {
     return new MoveFigure(code, count, extraMoves, rejectionRate, null,
-        Double.valueOf(turnedMoves), Double.valueOf(usualMoves));
+        Double.valueOf(turnedMoves), Double.valueOf(usualMoves), null);
   }
 
   /** The case, the last layer step for a step's total, or null for the whole F2L. */
@@ -86,6 +88,11 @@ public class MoveFigure {
   /** How often a case went in with none of its listed algorithms; null for a total. */
   public Double getOffListRate() {
     return offListRate;
+  }
+
+  /** Consecutive listed occurrences from the latest comparable pair, null before v23 or outside F2L. */
+  public Integer getListedStreak() {
+    return listedStreak;
   }
 
   /** The moves the whole F2L took a solve, or a last layer step an execution; null for a case. */
@@ -114,6 +121,9 @@ public class MoveFigure {
     if ("off_list_rate".equals(name)) {
       return offListRate;
     }
+    if ("listed_streak".equals(name)) {
+      return listedStreak == null ? null : listedStreak.doubleValue();
+    }
     if ("turned_moves".equals(name)) {
       return turnedMoves;
     }
@@ -131,6 +141,9 @@ public class MoveFigure {
     if (offListRate != null) {
       json.put("off_list_rate", hundredths(offListRate.doubleValue()));
     }
+    if (listedStreak != null) {
+      json.put("listed_streak", listedStreak);
+    }
     if (turnedMoves != null) {
       json.put("turned_moves", tenths(turnedMoves.doubleValue()));
     }
@@ -145,7 +158,8 @@ public class MoveFigure {
         json.getDouble("extra_moves"), json.getDouble("rejection_rate"),
         json.has("off_list_rate") ? Double.valueOf(json.getDouble("off_list_rate")) : null,
         json.has("turned_moves") ? Double.valueOf(json.getDouble("turned_moves")) : null,
-        json.has("usual_moves") ? Double.valueOf(json.getDouble("usual_moves")) : null);
+        json.has("usual_moves") ? Double.valueOf(json.getDouble("usual_moves")) : null,
+        json.has("listed_streak") ? Integer.valueOf(json.getInt("listed_streak")) : null);
   }
 
   /** Moves go out to a tenth: a mean of whole turns is not finer than that. */
