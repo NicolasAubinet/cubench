@@ -488,7 +488,14 @@
 
   <string name="release_notes_features_html">
     <![CDATA[
-    <u><b>v2.2.2 <i>(Nueva versión)</i></b></u><br/>
+    <u><b>v2.2.3 <i>(Nueva versión)</i></b></u><br/>
+    <b>Smart cubes</b>
+    <ul>
+      <li>Un nuevo algoritmo reduce la deriva para estabilizar la orientación del cubo 3D durante las resoluciones y los drills</li>
+      <li>Mejor compatibilidad con los cubos QiYi: menos giros omitidos o contados dos veces y menos paradas prematuras del cronómetro</li>
+      <li>Coach: indicaciones más claras sobre lo que te falta para recibir tu próximo plan de entrenamiento</li>
+    </ul>
+    <u><b>v2.2.2</b></u><br/>
     <b>Smart cubes</b>
     <ul>
       <li>Compatibilidad con más modelos de smart cubes QiYi</li>

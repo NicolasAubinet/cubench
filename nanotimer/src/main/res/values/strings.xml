@@ -507,7 +507,14 @@
 
   <string name="release_notes_features_html">
     <![CDATA[
-    <u><b>v2.2.2 <i>(New version)</i></b></u><br/>
+    <u><b>v2.2.3 <i>(New version)</i></b></u><br/>
+    <b>Smart cubes</b>
+    <ul>
+      <li>New drift reduction algorithm for a more stable 3D cube orientation during solves and drills</li>
+      <li>Improved QiYi support: fewer missed moves, duplicate turns and premature timer stops</li>
+      <li>Coach: clearer information about what’s needed to receive your next training plan</li>
+    </ul>
+    <u><b>v2.2.2</b></u><br/>
     <b>Smart cubes</b>
     <ul>
       <li>Support for more QiYi smart cube models</li>
