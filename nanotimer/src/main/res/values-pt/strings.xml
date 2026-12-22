@@ -1767,7 +1767,7 @@
   <string name="coach_potential">Potencial de melhoria</string>
   <string name="coach_potential_spoken">Potencial de melhoria: %1$d de 5</string>
   <string name="coach_high_priority">Prioridade alta</string>
-  <string name="coach_priority_advice">Dedique a maior parte do treino desta semana a este ponto: %1$s.</string>
+  <string name="coach_potential_hint">Quanto mais barras, mais tempo você pode ganhar por resolução.</string>
   <string name="analysis_help_plan_potential">Quanto mais barras, mais tempo você pode ganhar por resolução ao treinar esse ponto. Quando um ponto se destaca, ele recebe a indicação “Prioridade alta”. Dedique a ele a maior parte do treino desta semana.</string>
   <string name="analysis_help_plan_drills">Treinos</string>
   <string name="analysis_help_plan_drills_body">O botão de cada ponto abre um treino feito para você. Um caso sai do treino quando você bate a meta dele algumas vezes.</string>

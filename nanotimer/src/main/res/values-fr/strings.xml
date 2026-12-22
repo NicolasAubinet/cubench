@@ -1765,7 +1765,7 @@
   <string name="coach_potential">Potentiel de progression</string>
   <string name="coach_potential_spoken">Potentiel de progression : %1$d sur 5</string>
   <string name="coach_high_priority">Priorité élevée</string>
-  <string name="coach_priority_advice">Cette semaine, travaillez surtout ce point\u00a0: %1$s.</string>
+  <string name="coach_potential_hint">Plus il y a de barres, plus vous pourriez gagner de temps par résolution.</string>
   <string name="analysis_help_plan_potential">Plus il y a de barres, plus vous pourriez gagner de temps par résolution en travaillant ce point. Si un point se démarque nettement, il porte la mention « Priorité élevée ». Consacrez-lui la majeure partie de votre temps de pratique cette semaine.</string>
   <string name="analysis_help_plan_drills">Drills</string>
   <string name="analysis_help_plan_drills_body">Le bouton d\'un point ouvre un drill fait pour vous. Un cas sort du drill une fois que vous avez battu son objectif quelques fois.</string>
