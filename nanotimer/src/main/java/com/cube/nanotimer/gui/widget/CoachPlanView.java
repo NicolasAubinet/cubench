@@ -722,8 +722,7 @@ public class CoachPlanView {
     if (drill == null && needsUpdate(area)) {
       bindUpdate(card);
     }
-    // Every case the drill deals is shown: a card naming some gets rows for the rest, a card about
-    // a step gets the charts. Not for a cross or a pair drill, which have no flat picture to show.
+    // Last-layer drills also show cases beyond the ones named in the plan.
     if (drill != null && drill.getType() != DrillSpec.Type.CROSS
         && drill.getType() != DrillSpec.Type.F2L_PAIR
         && drill.getType() != DrillSpec.Type.F2L_BACK_SLOT
@@ -1109,13 +1108,15 @@ public class CoachPlanView {
     };
   }
 
-  /**
-   * An F2L case, named by its most voted algorithm, the one its drill starts on, and never by its
-   * number, which is the site's and not something a solver knows it by. The button shows the case
-   * itself.
-   */
+  /** Show the top algorithm in the same orientation as the pair, rather than its internal number. */
   private View pairRow(LinearLayout parent, CoachPayload payload, final String code) {
-    View row = inflater.inflate(R.layout.coach_pair_row, parent, false);
+    View row = inflater.inflate(R.layout.coach_case_row, parent, false);
+    String picture = CaseAlgorithms.pairPicture(code);
+    if (picture != null) {
+      PairCaseView pair = row.findViewById(R.id.vCoachCasePair);
+      pair.setPicture(picture);
+      pair.setVisibility(View.VISIBLE);
+    }
     fill(row, R.id.tvCoachCaseName,
         CaseAlgorithms.asPictured(code, CaseAlgorithms.firstListed(code)));
     Double extra = payload.value("f2l_habits." + code + ".extra_moves");
@@ -1125,7 +1126,7 @@ public class CoachPlanView {
     Double offList = payload.value("f2l_habits." + code + ".off_list_rate");
     fill(row, R.id.tvCoachCaseCost, count == null || offList == null ? null
         : activity.getString(R.string.coach_pair_off_list, count.intValue(), rounded(offList)));
-    row.findViewById(R.id.buCoachPairCase).setOnClickListener(caseOpener(code));
+    row.setOnClickListener(caseOpener(code));
     return row;
   }
 

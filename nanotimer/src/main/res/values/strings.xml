@@ -1685,7 +1685,6 @@
   <string name="coach_rotations_cost">Each rotation adds %1$s&#160;s between two turns.</string>
   <string name="coach_pair_extra">%1$s extra moves on average</string>
   <string name="coach_pair_off_list">%1$d times, %2$d%% off the usual algorithms</string>
-  <string name="coach_pair_show">Show case</string>
   <string name="coach_percent">%1$d%%</string>
   <string name="coach_plan_title">This week\'s focus</string>
   <string name="coach_preview_title">Your plan would look like this</string>
