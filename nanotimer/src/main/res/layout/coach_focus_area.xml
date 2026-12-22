@@ -92,10 +92,11 @@
        android:layout_width="0dp"
        android:layout_weight="1"
        android:layout_height="wrap_content"
-       android:layout_marginEnd="8dp"
+       android:layout_marginEnd="3dp"
+       android:gravity="end"
        android:text="@string/coach_potential"
        android:textColor="@color/secondary_text"
-       android:textSize="13sp"/>
+       android:textSize="11.5sp"/>
   </LinearLayout>
 
   <!-- The figure the focus leads with, from the payload. Gone for a focus with none to lead with. -->
