@@ -228,6 +228,16 @@
          android:orientation="horizontal"/>
     </HorizontalScrollView>
 
+    <TextView
+       android:id="@+id/tvAnalysisPlanPotentialHint"
+       android:layout_width="match_parent"
+       android:layout_height="wrap_content"
+       android:layout_marginTop="8dp"
+       android:text="@string/coach_potential_hint"
+       android:textColor="@color/secondary_text"
+       android:textSize="12sp"
+       android:visibility="gone"/>
+
     <!-- Where the status card moves while it counts down to the next plan. -->
     <LinearLayout
        android:id="@+id/llAnalysisPlanDock"

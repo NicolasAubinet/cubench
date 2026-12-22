@@ -147,22 +147,18 @@ public class CoachPlanView {
         DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date(stored.getWrittenAt()))));
     String[] said = splitWin(stored.getPlan().getHeadline());
     List<FocusArea> focus = stored.getPlan().getFocus();
-    List<String> names = new ArrayList<>();
-    for (FocusArea area : focus) {
-      names.add(shortName(area, stored.getPayload()));
-    }
-    if (!focus.isEmpty() && focus.get(0).isHighPriority()) {
-      String advice = activity.getString(R.string.coach_priority_advice,
-          priorityName(names, title(focus.get(0), stored.getPayload())));
-      said[1] = said[1] == null ? advice : said[1] + " " + advice;
-    }
     fill(hero, R.id.tvAnalysisPlanWin, said[0]);
     fill(hero, R.id.tvAnalysisPlanHeadline, said[1]);
     LinearLayout chips = hero.findViewById(R.id.llAnalysisPlanChips);
     chips.removeAllViews();
+    boolean hasPotential = false;
     for (int i = 0; i < focus.size(); i++) {
-      chips.addView(chip(chips, i, focus.get(i), names.get(i)));
+      FocusArea area = focus.get(i);
+      hasPotential |= area.getPotential() > 0;
+      chips.addView(chip(chips, i, area, shortName(area, stored.getPayload())));
     }
+    hero.findViewById(R.id.tvAnalysisPlanPotentialHint)
+        .setVisibility(hasPotential ? View.VISIBLE : View.GONE);
     // A single focus is the card right under it, so a chip would point at nothing new.
     hero.findViewById(R.id.hsAnalysisPlanChips)
         .setVisibility(focus.size() > 1 ? View.VISIBLE : View.GONE);
@@ -305,12 +301,6 @@ public class CoachPlanView {
       }
     });
     return chip;
-  }
-
-  static String priorityName(List<String> names, String title) {
-    String first = names.get(0);
-    // The title alone can also match another step, e.g. freezes on both F2L and cross.
-    return names.lastIndexOf(first) > 0 && !first.equals(title) ? first + " — " + title : first;
   }
 
   /** A focus in a word or two: its one case, else its step, else its title. */
@@ -785,8 +775,7 @@ public class CoachPlanView {
     float dp = activity.getResources().getDisplayMetrics().density;
     LinearLayout row = card.findViewById(R.id.llCoachPotential);
     row.setVisibility(View.VISIBLE);
-    row.findViewById(R.id.tvCoachPotential).setContentDescription(
-        activity.getString(R.string.coach_potential_spoken, bars));
+    row.setContentDescription(activity.getString(R.string.coach_potential_spoken, bars));
     for (int i = 0; i < 5; i++) {
       View segment = new View(activity);
       GradientDrawable shape = new GradientDrawable();
@@ -794,8 +783,8 @@ public class CoachPlanView {
       shape.setColor(i < bars ? colour : 0x30FFFFFF);
       segment.setBackground(shape);
       LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(
-          Math.round(16 * dp), Math.round(6 * dp));
-      size.setMarginStart(Math.round(3 * dp));
+          Math.round(12 * dp), Math.round(5 * dp));
+      size.setMarginStart(i == 0 ? 0 : Math.round(2 * dp));
       row.addView(segment, size);
     }
     if (priority) {
