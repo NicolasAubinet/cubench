@@ -16,7 +16,14 @@
   <com.cube.nanotimer.gui.widget.LastLayerCaseView
      android:id="@+id/vCoachCaseChart"
      android:layout_width="38dp"
-     android:layout_height="38dp"/>
+     android:layout_height="38dp"
+     android:visibility="gone"/>
+
+  <com.cube.nanotimer.gui.widget.PairCaseView
+     android:id="@+id/vCoachCasePair"
+     android:layout_width="48dp"
+     android:layout_height="48dp"
+     android:visibility="gone"/>
 
   <LinearLayout
      android:layout_width="0dp"

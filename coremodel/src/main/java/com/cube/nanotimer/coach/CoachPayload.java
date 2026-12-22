@@ -44,8 +44,9 @@ public class CoachPayload {
    * ({@link #LONG_STEP_DRILL_VERSION}), 20 nothing new but that the app shows an F2L practice set
    * ({@link #F2L_PRACTICE_VERSION}), 21 nothing new but that the app runs a first-pair drill
    * ({@link #FIRST_PAIR_DRILL_VERSION}), 22 nothing new but that the app titles a focus on looking
-   * by its figures ({@link #LOOKING_TITLE_VERSION}); older payloads are still read. */
-  public static final int VERSION = 22;
+   * by its figures ({@link #LOOKING_TITLE_VERSION}), 23 the current listed streak per F2L case;
+   * older payloads are still read. */
+  public static final int VERSION = 23;
 
   /** The first app that says "more looking than turning" only above half the step. */
   public static final int LOOKING_TITLE_VERSION = 22;

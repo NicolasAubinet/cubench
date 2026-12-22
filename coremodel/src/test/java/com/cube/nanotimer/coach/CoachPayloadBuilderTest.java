@@ -364,6 +364,9 @@ public class CoachPayloadBuilderTest {
     Assert.assertNull(payload.value("f2l_moves.off_list_rate"));
     Assert.assertEquals(0, payload.value("f2l_habits.pair_23.extra_moves"), 1e-9);
     Assert.assertEquals(0, payload.value("f2l_habits.pair_23.off_list_rate"), 1e-9);
+    Assert.assertEquals(payload.getF2lMoveWindow().doubleValue(),
+        payload.value("f2l_habits.pair_23.listed_streak"), 0);
+    Assert.assertEquals(0, payload.value("f2l_habits.pair_4.listed_streak"), 0);
     Assert.assertEquals(1, payload.value("f2l_habits.pair_4.extra_moves"), 1e-9);
     Assert.assertEquals(0.25, payload.value("f2l_habits.pair_4.off_list_rate"), 1e-9);
     Assert.assertTrue(payload.holds("pair_23"));

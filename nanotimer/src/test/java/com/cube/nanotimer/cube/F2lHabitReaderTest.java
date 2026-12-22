@@ -8,6 +8,7 @@ import com.cube.nanotimer.vo.CubeMethod;
 import com.cube.nanotimer.vo.SolveTime;
 
 import java.util.List;
+import java.util.Map;
 
 import org.junit.Test;
 
@@ -33,6 +34,26 @@ public class F2lHabitReaderTest {
       assertTrue(pair.isListed());
       assertEquals(pair.getUsualMoves(), pair.getMoves());
     }
+  }
+
+  @Test
+  public void newestPairComesFirstEvenWhenACaseRepeatsInOneSolve() {
+    List<SolveTime> solves = CaseExecutionsTest.solves(PAIRS);
+    solves.addAll(CaseExecutionsTest.solves(PAIRS));
+    solves.get(0).setId(2);
+    solves.get(1).setId(9);
+    SolveReading.Execution off = new SolveReading.Execution("f2l", "pair_4", 800, 8, 3, false, 1);
+    SolveReading.Execution on = new SolveReading.Execution("f2l", "pair_4", 500, 3, 3, true, 1);
+    SolveReadings readings = new SolveReadings(Map.of(
+        2L, SolveReading.toJson(new SolveReading(List.of(off, on))),
+        9L, SolveReading.toJson(new SolveReading(List.of(on)))));
+
+    List<PairExecution> pairs = F2lHabitReader.readFrom(solves, readings);
+    assertEquals(3, pairs.size());
+    assertEquals(2, pairs.get(0).getSolveId());
+    assertTrue(pairs.get(0).isListed());
+    assertEquals(8, pairs.get(1).getMoves());
+    assertEquals(9, pairs.get(2).getSolveId());
   }
 
   @Test

@@ -62,7 +62,7 @@ public final class CoachCodes {
       "drills", "evidence", "excess_ms", "extra_moves", "f2l_groups", "f2l_habits", "f2l_moves",
       "f2l_rotation_cases", "f2l_rotations", "families", "final_auf", "family_mean_ms", "fumble_mean_ms",
       "fumble_rate", "gap_ms", "known_cases",
-      "language", "learning_cases", "ll_habits", "ll_moves", "long_crosses", "mean_ms", "method",
+      "language", "learning_cases", "listed_streak", "ll_habits", "ll_moves", "long_crosses", "mean_ms", "method",
       "moves", "off_list_rate", "oll_looks", "optimal_moves", "pairs", "parts", "path", "pause_ms", "pll_looks", "previous", "puzzle",
       "reason", "recent_mean_ms", "recognition_ms", "rejection_rate", "rotated", "rotated_pairs",
       "rotations", "run", "schema_version", "share", "since", "skip_rate", "slot", "solve",

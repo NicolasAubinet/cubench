@@ -74,6 +74,7 @@ public class LastLayerHabitsTest {
 
     Assert.assertEquals(1, cases.size());
     Assert.assertEquals("pll_gb", cases.get(0).getCode());
+    Assert.assertNull(cases.get(0).getListedStreak());
     Assert.assertEquals(1, cases.get(0).getExtraMoves(), 1e-9);
     Assert.assertEquals(0.25, cases.get(0).getOffListRate().doubleValue(), 1e-9);
   }

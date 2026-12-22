@@ -1632,7 +1632,6 @@
   <string name="coach_rotations_cost">Cada rotação acrescenta %1$s&#160;s entre dois movimentos.</string>
   <string name="coach_pair_extra">%1$s movimentos a mais em média</string>
   <string name="coach_pair_off_list">%1$d vezes, %2$d%% fora dos algoritmos habituais</string>
-  <string name="coach_pair_show">Ver o caso</string>
   <string name="coach_percent">%1$d%%</string>
   <string name="coach_plan_title">Em que se concentrar</string>
   <string name="coach_preview_title">Seu plano seria assim</string>

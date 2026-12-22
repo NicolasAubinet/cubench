@@ -22,13 +22,16 @@ public final class F2lHabitReader {
   }
 
   /**
-   * @param solves the window's solves, whatever they were solved as: only CFOP is read
+   * @param solves the window's solves, newest first: only CFOP is read
+   * @return pairs newest first, including repeated cases within a solve
    * @param readings where each solve's executions come from, read there only where none was kept
    */
   public static List<PairExecution> readFrom(List<SolveTime> solves, SolveReadings readings) {
     List<PairExecution> pairs = new ArrayList<PairExecution>();
     for (SolveTime solve : solves) {
-      for (SolveReading.Execution execution : readings.of(solve)) {
+      List<SolveReading.Execution> executions = readings.of(solve);
+      for (int i = executions.size() - 1; i >= 0; i--) {
+        SolveReading.Execution execution = executions.get(i);
         if (!SolveReading.F2L.equals(execution.getFamily())) {
           continue;
         }

@@ -163,7 +163,7 @@ public class CoachPayloadBuilder {
    * @param drillCount how many drills those reps came from
    * @param knowledge where every case with a status stands, of every method: the ones belonging to
    *     this method's own steps are picked out here
-   * @param executions every F2L pair of the {@link #F2L_MOVE_WINDOW}'s solves, and every last layer
+   * @param executions every F2L pair of the {@link #F2L_MOVE_WINDOW}'s solves, newest pair first, and every last layer
    *     step of them taken in one algorithm, replayed and set against the algorithms its case is
    *     usually taught with; empty where nothing could be replayed
    * @param f2lSolveCount how many solves that window actually held, sent beside the figures so

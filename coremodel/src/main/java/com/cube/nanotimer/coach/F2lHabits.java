@@ -1,6 +1,7 @@
 package com.cube.nanotimer.coach;
 
 import com.cube.nanotimer.session.AlgorithmFigures;
+import com.cube.nanotimer.step.F2lPairCases;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -146,7 +147,17 @@ final class F2lHabits {
       return null;
     }
     return MoveFigure.pairCase(code, count, extra / count, (double) offList / count,
-        (double) (kept.length - count) / kept.length);
+        (double) (kept.length - count) / kept.length,
+        F2lPairCases.isCase(code) ? listedStreak(ofCase) : null);
+  }
+
+  // A time outlier still tells us which algorithm was turned.
+  private static int listedStreak(List<PairExecution> ofCase) {
+    int listedStreak = 0;
+    while (listedStreak < ofCase.size() && ofCase.get(listedStreak).isListed()) {
+      listedStreak++;
+    }
+    return listedStreak;
   }
 
   private static double[] asArray(List<Long> values) {
