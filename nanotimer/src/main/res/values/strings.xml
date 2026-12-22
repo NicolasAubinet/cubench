@@ -507,7 +507,22 @@
 
   <string name="release_notes_features_html">
     <![CDATA[
-    <u><b>v2.2.2 <i>(New version)</i></b></u><br/>
+    <u><b>v2.2.3 <i>(New version)</i></b></u><br/>
+    <b>Smart cubes</b>
+    <ul>
+      <li>New drift reduction algorithm for a more stable 3D cube orientation during solves and drills</li>
+      <li>Improved QiYi support: fewer missed moves, duplicate turns and premature timer stops</li>
+    </ul>
+    <b>Coach</b>
+    <ul>
+      <li>Training plans now always include three areas to work on</li>
+      <li>Improved detection of your weaknesses relative to your solving level</li>
+      <li>New improvement potential indicator for each focus</li>
+      <li>More varied training plans, favoring different drills when their improvement potential is similar</li>
+      <li>More accurate tracking of your progress between training plans</li>
+      <li>Clearer information about what’s needed to receive your next training plan</li>
+    </ul>
+    <u><b>v2.2.2</b></u><br/>
     <b>Smart cubes</b>
     <ul>
       <li>Support for more QiYi smart cube models</li>
@@ -1806,6 +1821,11 @@
   <string name="analysis_help_plan_body">Plans are part of the Cubench coach. The coach reads your smart cube solves, finds what costs you the most time, and turns it into a plan for the week, with drills for your weak points.</string>
   <string name="analysis_help_plan_cards">This week\'s focus</string>
   <string name="analysis_help_plan_cards_body">Up to three things to work on, the one worth the most first. Each says what is happening, why, and what to do about it.</string>
+  <string name="coach_potential">Improvement potential</string>
+  <string name="coach_potential_spoken">Improvement potential: %1$d out of 5</string>
+  <string name="coach_high_priority">High priority</string>
+  <string name="coach_priority_advice">Spend most of your practice time this week on “%1$s”.</string>
+  <string name="analysis_help_plan_potential">More bars mean working on this area could save you more time per solve. When one area stands out, it gets a High priority badge. Give it most of your practice time this week.</string>
   <string name="analysis_help_plan_drills">Drills</string>
   <string name="analysis_help_plan_drills_body">The button on a focus opens a drill made for you. Each case leaves the drill once you have beaten its target a few times.</string>
   <string name="analysis_help_plan_practice_body">Under the plan, the cases costing you the most, ready to practice between plans.</string>

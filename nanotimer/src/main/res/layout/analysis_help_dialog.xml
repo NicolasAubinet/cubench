@@ -195,6 +195,11 @@
         </LinearLayout>
 
         <LinearLayout style="@style/HelpTermRow">
+          <TextView android:text="@string/coach_potential" style="@style/HelpTermName"/>
+          <TextView android:text="@string/analysis_help_plan_potential" style="@style/HelpTermText"/>
+        </LinearLayout>
+
+        <LinearLayout style="@style/HelpTermRow">
           <TextView android:text="@string/analysis_help_plan_drills" style="@style/HelpTermName"/>
           <TextView android:text="@string/analysis_help_plan_drills_body" style="@style/HelpTermText"/>
         </LinearLayout>

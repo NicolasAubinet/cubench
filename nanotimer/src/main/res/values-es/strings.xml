@@ -488,7 +488,22 @@
 
   <string name="release_notes_features_html">
     <![CDATA[
-    <u><b>v2.2.2 <i>(Nueva versión)</i></b></u><br/>
+    <u><b>v2.2.3 <i>(Nueva versión)</i></b></u><br/>
+    <b>Smart cubes</b>
+    <ul>
+      <li>Un nuevo algoritmo reduce la deriva para estabilizar la orientación del cubo 3D durante las resoluciones y los drills</li>
+      <li>Mejor compatibilidad con los cubos QiYi: menos giros omitidos o contados dos veces y menos paradas prematuras del cronómetro</li>
+    </ul>
+    <b>Coach</b>
+    <ul>
+      <li>Los planes de entrenamiento ahora siempre incluyen tres puntos que trabajar</li>
+      <li>Mejor detección de tus puntos débiles en función de tu nivel</li>
+      <li>Nuevo indicador del potencial de mejora de cada punto del plan</li>
+      <li>Planes más variados: cuando el potencial de mejora es similar, el Coach da prioridad a drills diferentes</li>
+      <li>Seguimiento más preciso de tu progreso de un plan a otro</li>
+      <li>Indicaciones más claras sobre lo que te falta para recibir tu próximo plan de entrenamiento</li>
+    </ul>
+    <u><b>v2.2.2</b></u><br/>
     <b>Smart cubes</b>
     <ul>
       <li>Compatibilidad con más modelos de smart cubes QiYi</li>
@@ -1746,6 +1761,11 @@
   <string name="analysis_help_plan_body">Los planes son parte del coach de Cubench. El coach lee tus resoluciones con smart cube, encuentra lo que más tiempo te cuesta y lo convierte en un plan para la semana, con drills para tus puntos débiles.</string>
   <string name="analysis_help_plan_cards">En qué centrarte</string>
   <string name="analysis_help_plan_cards_body">Hasta tres cosas que trabajar, empezando por la que más vale. Cada una explica qué pasa, por qué y qué hacer.</string>
+  <string name="coach_potential">Potencial de mejora</string>
+  <string name="coach_potential_spoken">Potencial de mejora: %1$d de 5</string>
+  <string name="coach_high_priority">Prioridad alta</string>
+  <string name="coach_priority_advice">Dedica la mayor parte de tu práctica de esta semana a este punto: %1$s.</string>
+  <string name="analysis_help_plan_potential">Cuantas más barras haya, más tiempo podrías ahorrar por resolución al trabajar este punto. Si un punto destaca claramente, lleva la etiqueta «Prioridad alta». Dedícale la mayor parte de tu práctica esta semana.</string>
   <string name="analysis_help_plan_drills">Drills</string>
   <string name="analysis_help_plan_drills_body">El botón de cada punto abre un drill pensado para ti. Un caso sale del drill cuando has batido su objetivo varias veces.</string>
   <string name="analysis_help_plan_practice_body">Debajo del plan, los casos que más te cuestan, listos para practicar entre planes.</string>
