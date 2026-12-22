@@ -493,7 +493,15 @@
     <ul>
       <li>Un nuevo algoritmo reduce la deriva para estabilizar la orientación del cubo 3D durante las resoluciones y los drills</li>
       <li>Mejor compatibilidad con los cubos QiYi: menos giros omitidos o contados dos veces y menos paradas prematuras del cronómetro</li>
-      <li>Coach: indicaciones más claras sobre lo que te falta para recibir tu próximo plan de entrenamiento</li>
+    </ul>
+    <b>Coach</b>
+    <ul>
+      <li>Los planes de entrenamiento ahora siempre incluyen tres puntos que trabajar</li>
+      <li>Mejor detección de tus puntos débiles en función de tu nivel</li>
+      <li>Nuevo indicador del potencial de mejora de cada punto del plan</li>
+      <li>Planes más variados: cuando el potencial de mejora es similar, el Coach da prioridad a drills diferentes</li>
+      <li>Seguimiento más preciso de tu progreso de un plan a otro</li>
+      <li>Indicaciones más claras sobre lo que te falta para recibir tu próximo plan de entrenamiento</li>
     </ul>
     <u><b>v2.2.2</b></u><br/>
     <b>Smart cubes</b>

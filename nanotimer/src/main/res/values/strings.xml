@@ -512,7 +512,15 @@
     <ul>
       <li>New drift reduction algorithm for a more stable 3D cube orientation during solves and drills</li>
       <li>Improved QiYi support: fewer missed moves, duplicate turns and premature timer stops</li>
-      <li>Coach: clearer information about what’s needed to receive your next training plan</li>
+    </ul>
+    <b>Coach</b>
+    <ul>
+      <li>Training plans now always include three areas to work on</li>
+      <li>Improved detection of your weaknesses relative to your solving level</li>
+      <li>New improvement potential indicator for each focus</li>
+      <li>More varied training plans, favoring different drills when their improvement potential is similar</li>
+      <li>More accurate tracking of your progress between training plans</li>
+      <li>Clearer information about what’s needed to receive your next training plan</li>
     </ul>
     <u><b>v2.2.2</b></u><br/>
     <b>Smart cubes</b>
