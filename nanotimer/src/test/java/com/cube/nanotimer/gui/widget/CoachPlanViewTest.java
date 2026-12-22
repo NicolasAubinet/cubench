@@ -1,6 +1,7 @@
 package com.cube.nanotimer.gui.widget;
 
 import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -9,9 +10,18 @@ import com.cube.nanotimer.coach.FocusArea;
 
 import org.junit.Test;
 
+import java.util.Arrays;
 import java.util.Collections;
 
 public class CoachPlanViewTest {
+
+  @Test
+  public void priorityKeepsTheStepWhenTheTitleCanAlsoDescribeAnotherStep() {
+    String title = "Freezes while turning";
+    assertEquals("F2L — Freezes while turning",
+        CoachPlanView.priorityName(Arrays.asList("F2L", "Cross", "F2L"), title));
+    assertEquals("F2L", CoachPlanView.priorityName(Arrays.asList("F2L", "Cross", "PLL"), title));
+  }
 
   @Test
   public void moreLookingThanTurningRequiresMoreThanHalfOfThatStep() {

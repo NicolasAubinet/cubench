@@ -1753,6 +1753,11 @@
   <string name="analysis_help_plan_body">Los planes son parte del coach de Cubench. El coach lee tus resoluciones con smart cube, encuentra lo que más tiempo te cuesta y lo convierte en un plan para la semana, con drills para tus puntos débiles.</string>
   <string name="analysis_help_plan_cards">En qué centrarte</string>
   <string name="analysis_help_plan_cards_body">Hasta tres cosas que trabajar, empezando por la que más vale. Cada una explica qué pasa, por qué y qué hacer.</string>
+  <string name="coach_potential">Potencial de mejora</string>
+  <string name="coach_potential_spoken">Potencial de mejora: %1$d de 5</string>
+  <string name="coach_high_priority">Prioridad alta</string>
+  <string name="coach_priority_advice">Dedica la mayor parte de tu práctica de esta semana a este punto: %1$s.</string>
+  <string name="analysis_help_plan_potential">Cuantas más barras haya, más tiempo podrías ahorrar por resolución al trabajar este punto. Si un punto destaca claramente, lleva la etiqueta «Prioridad alta». Dedícale la mayor parte de tu práctica esta semana.</string>
   <string name="analysis_help_plan_drills">Drills</string>
   <string name="analysis_help_plan_drills_body">El botón de cada punto abre un drill pensado para ti. Un caso sale del drill cuando has batido su objetivo varias veces.</string>
   <string name="analysis_help_plan_practice_body">Debajo del plan, los casos que más te cuestan, listos para practicar entre planes.</string>

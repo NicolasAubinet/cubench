@@ -146,13 +146,22 @@ public class CoachPlanView {
         R.string.coach_written,
         DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date(stored.getWrittenAt()))));
     String[] said = splitWin(stored.getPlan().getHeadline());
+    List<FocusArea> focus = stored.getPlan().getFocus();
+    List<String> names = new ArrayList<>();
+    for (FocusArea area : focus) {
+      names.add(shortName(area, stored.getPayload()));
+    }
+    if (!focus.isEmpty() && focus.get(0).isHighPriority()) {
+      String advice = activity.getString(R.string.coach_priority_advice,
+          priorityName(names, title(focus.get(0), stored.getPayload())));
+      said[1] = said[1] == null ? advice : said[1] + " " + advice;
+    }
     fill(hero, R.id.tvAnalysisPlanWin, said[0]);
     fill(hero, R.id.tvAnalysisPlanHeadline, said[1]);
     LinearLayout chips = hero.findViewById(R.id.llAnalysisPlanChips);
     chips.removeAllViews();
-    List<FocusArea> focus = stored.getPlan().getFocus();
     for (int i = 0; i < focus.size(); i++) {
-      chips.addView(chip(chips, i, focus.get(i), stored.getPayload()));
+      chips.addView(chip(chips, i, focus.get(i), names.get(i)));
     }
     // A single focus is the card right under it, so a chip would point at nothing new.
     hero.findViewById(R.id.hsAnalysisPlanChips)
@@ -281,12 +290,12 @@ public class CoachPlanView {
     view.getBackground().mutate();
   }
 
-  private View chip(LinearLayout parent, final int index, FocusArea area, CoachPayload payload) {
+  private View chip(LinearLayout parent, final int index, FocusArea area, String name) {
     View chip = inflater.inflate(R.layout.coach_hero_chip, parent, false);
     TextView rank = chip.findViewById(R.id.tvCoachChipRank);
     rank.setText(String.valueOf(index + 1));
     tint(rank, colour(area));
-    ((TextView) chip.findViewById(R.id.tvCoachChipName)).setText(shortName(area, payload));
+    ((TextView) chip.findViewById(R.id.tvCoachChipName)).setText(name);
     chip.setOnClickListener(new View.OnClickListener() {
       @Override
       public void onClick(View v) {
@@ -296,6 +305,12 @@ public class CoachPlanView {
       }
     });
     return chip;
+  }
+
+  static String priorityName(List<String> names, String title) {
+    String first = names.get(0);
+    // The title alone can also match another step, e.g. freezes on both F2L and cross.
+    return names.lastIndexOf(first) > 0 && !first.equals(title) ? first + " — " + title : first;
   }
 
   /** A focus in a word or two: its one case, else its step, else its title. */
@@ -689,6 +704,7 @@ public class CoachPlanView {
     View card = inflater.inflate(R.layout.coach_focus_area, container, false);
     int colour = colour(area);
     header(card, rank, CoachFocusFigure.familyOf(area), colour);
+    showPotential(card, area.getPotential(), rank == 1 && area.isHighPriority(), colour);
     PlanCardLight.apply(card, R.drawable.coach_focus_card, colour);
     ((TextView) card.findViewById(R.id.tvCoachAreaTitle)).setText(title(area, payload));
     CoachFocusFigure figure = CoachFocusFigure.of(activity, area, payload);
@@ -760,6 +776,36 @@ public class CoachPlanView {
         family == null ? null : Utils.toSmartCubeStepLocalizedName(activity, family, 0));
     tvFamily.setTextColor(colour);
     tvFamily.setVisibility(family == null ? View.GONE : View.VISIBLE);
+  }
+
+  private void showPotential(View card, int bars, boolean priority, int colour) {
+    if (bars == 0) {
+      return;
+    }
+    float dp = activity.getResources().getDisplayMetrics().density;
+    LinearLayout row = card.findViewById(R.id.llCoachPotential);
+    row.setVisibility(View.VISIBLE);
+    row.findViewById(R.id.tvCoachPotential).setContentDescription(
+        activity.getString(R.string.coach_potential_spoken, bars));
+    for (int i = 0; i < 5; i++) {
+      View segment = new View(activity);
+      GradientDrawable shape = new GradientDrawable();
+      shape.setCornerRadius(3 * dp);
+      shape.setColor(i < bars ? colour : 0x30FFFFFF);
+      segment.setBackground(shape);
+      LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(
+          Math.round(16 * dp), Math.round(6 * dp));
+      size.setMarginStart(Math.round(3 * dp));
+      row.addView(segment, size);
+    }
+    if (priority) {
+      TextView badge = card.findViewById(R.id.tvCoachPriority);
+      GradientDrawable chip = new GradientDrawable();
+      chip.setCornerRadius(12 * dp);
+      chip.setColor(colour);
+      badge.setBackground(chip);
+      badge.setVisibility(View.VISIBLE);
+    }
   }
 
   private void showFigure(View card, CoachFocusFigure figure, int colour) {
