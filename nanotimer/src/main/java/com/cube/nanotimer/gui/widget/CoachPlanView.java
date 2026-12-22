@@ -147,9 +147,13 @@ public class CoachPlanView {
         DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date(stored.getWrittenAt()))));
     String[] said = splitWin(stored.getPlan().getHeadline());
     List<FocusArea> focus = stored.getPlan().getFocus();
+    List<String> names = new ArrayList<>();
+    for (FocusArea area : focus) {
+      names.add(shortName(area, stored.getPayload()));
+    }
     if (!focus.isEmpty() && focus.get(0).isHighPriority()) {
       String advice = activity.getString(R.string.coach_priority_advice,
-          priorityName(focus, stored.getPayload()));
+          priorityName(names, title(focus.get(0), stored.getPayload())));
       said[1] = said[1] == null ? advice : said[1] + " " + advice;
     }
     fill(hero, R.id.tvAnalysisPlanWin, said[0]);
@@ -157,7 +161,7 @@ public class CoachPlanView {
     LinearLayout chips = hero.findViewById(R.id.llAnalysisPlanChips);
     chips.removeAllViews();
     for (int i = 0; i < focus.size(); i++) {
-      chips.addView(chip(chips, i, focus.get(i), stored.getPayload()));
+      chips.addView(chip(chips, i, focus.get(i), names.get(i)));
     }
     // A single focus is the card right under it, so a chip would point at nothing new.
     hero.findViewById(R.id.hsAnalysisPlanChips)
@@ -286,12 +290,12 @@ public class CoachPlanView {
     view.getBackground().mutate();
   }
 
-  private View chip(LinearLayout parent, final int index, FocusArea area, CoachPayload payload) {
+  private View chip(LinearLayout parent, final int index, FocusArea area, String name) {
     View chip = inflater.inflate(R.layout.coach_hero_chip, parent, false);
     TextView rank = chip.findViewById(R.id.tvCoachChipRank);
     rank.setText(String.valueOf(index + 1));
     tint(rank, colour(area));
-    ((TextView) chip.findViewById(R.id.tvCoachChipName)).setText(shortName(area, payload));
+    ((TextView) chip.findViewById(R.id.tvCoachChipName)).setText(name);
     chip.setOnClickListener(new View.OnClickListener() {
       @Override
       public void onClick(View v) {
@@ -303,15 +307,10 @@ public class CoachPlanView {
     return chip;
   }
 
-  private String priorityName(List<FocusArea> focus, CoachPayload payload) {
-    FocusArea first = focus.get(0);
-    String name = shortName(first, payload);
-    for (int i = 1; i < focus.size(); i++) {
-      if (name.equals(shortName(focus.get(i), payload))) {
-        return title(first, payload);
-      }
-    }
-    return name;
+  static String priorityName(List<String> names, String title) {
+    String first = names.get(0);
+    // The title alone can also match another step, e.g. freezes on both F2L and cross.
+    return names.lastIndexOf(first) > 0 && !first.equals(title) ? first + " — " + title : first;
   }
 
   /** A focus in a word or two: its one case, else its step, else its title. */
