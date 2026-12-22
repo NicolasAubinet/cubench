@@ -32,7 +32,7 @@ public class DynamicTranslations {
 
     for (String languageCode : context.getResources().getStringArray(R.array.language_codes)) {
       // temporarily switch to that language
-      conf.locale = new Locale(languageCode);
+      conf.locale = Locale.forLanguageTag(languageCode);
       res.updateConfiguration(conf, null); // second arg null means don't change
 
       // retrieve resources from desired locale

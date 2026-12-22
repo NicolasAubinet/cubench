@@ -27,6 +27,7 @@ import androidx.core.graphics.ColorUtils;
 import com.cube.nanotimer.App;
 import com.cube.nanotimer.Options;
 import com.cube.nanotimer.R;
+import com.cube.nanotimer.coach.CoachGlossary;
 import com.cube.nanotimer.coach.CoachPayloadBuilder;
 import com.cube.nanotimer.coach.StepBaseline;
 import com.cube.nanotimer.coach.StoredCoachPlan;
@@ -126,6 +127,7 @@ import java.util.Set;
 public class AnalysisActivity extends NanoTimerActivity implements SelectionHandler {
 
   private static final int ID_PLAN_LANGUAGE = 1;
+  private static final String[] COACH_LANGUAGE_CODES = {"en", "fr", "es", "pt"};
 
   public static final String EXTRA_SOLVE_TYPE = "analysisSolveType";
   /** Which tab to open on, by ordinal, for a door that knows what it is pointing at. */
@@ -542,19 +544,24 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
 
   /** Which language the next plans are written in, the app's own first. */
   private void askForPlanLanguage() {
-    String[] codes = getResources().getStringArray(R.array.language_codes);
+    String[] allCodes = getResources().getStringArray(R.array.language_codes);
     String[] names = getResources().getStringArray(R.array.languages);
     int[] flags = Utils.languageFlags();
-    int app = Math.max(0, Arrays.asList(codes).indexOf(Utils.appLanguage(this)));
+    String appCode = CoachGlossary.Language.of(Utils.appLanguage(this)).code();
+    String appSelected = COACH_LANGUAGE_CODES[
+        Math.max(0, Arrays.asList(COACH_LANGUAGE_CODES).indexOf(appCode))];
+    int appAll = Math.max(0, Arrays.asList(allCodes).indexOf(appSelected));
     ArrayList<String> labels = new ArrayList<>();
     ArrayList<Integer> icons = new ArrayList<>();
-    labels.add(getString(R.string.coach_plan_language_app, names[app]));
-    icons.add(flags[app]);
-    for (int i = 0; i < codes.length; i++) {
+    labels.add(getString(R.string.coach_plan_language_app, names[appAll]));
+    icons.add(flags[appAll]);
+    for (String code : COACH_LANGUAGE_CODES) {
+      int i = Arrays.asList(allCodes).indexOf(code);
       labels.add(names[i]);
       icons.add(flags[i]);
     }
-    int picked = Arrays.asList(codes).indexOf(Options.INSTANCE.getCoachPlanLanguage());
+    int picked = Arrays.asList(COACH_LANGUAGE_CODES)
+        .indexOf(Options.INSTANCE.getCoachPlanLanguage());
     DialogUtils.showFragment(this, SelectorFragmentDialog
         .newInstance(ID_PLAN_LANGUAGE, labels, icons, getString(R.string.coach_menu_plan_language),
             true, this)
@@ -566,8 +573,8 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     if (id != ID_PLAN_LANGUAGE || position < 0) {
       return;
     }
-    String[] codes = getResources().getStringArray(R.array.language_codes);
-    Options.INSTANCE.setCoachPlanLanguage(position == 0 ? null : codes[position - 1]);
+    Options.INSTANCE.setCoachPlanLanguage(
+        position == 0 ? null : COACH_LANGUAGE_CODES[position - 1]);
     Toast.makeText(this, R.string.coach_plan_language_next, Toast.LENGTH_SHORT).show();
   }
 

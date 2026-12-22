@@ -571,18 +571,18 @@ public class Utils {
   /** The flag of each app language, in the order of R.array.language_codes. */
   public static int[] languageFlags() {
     return new int[] {R.drawable.flag_uk, R.drawable.flag_france, R.drawable.flag_spain,
-        R.drawable.flag_portugal};
+        R.drawable.flag_portugal, R.drawable.flag_china};
   }
 
   public static String appLanguage(Context context) {
     SharedPreferences prefs = context.getSharedPreferences(LANGUAGE_PREFS_NAME, 0);
-    return prefs.getString(LANGUAGE_PREF_KEY, Locale.getDefault().getLanguage());
+    return prefs.getString(LANGUAGE_PREF_KEY, Locale.getDefault().toLanguageTag());
   }
 
   public static void updateContextWithPrefsLocale(Context context) {
     String localeString = appLanguage(context);
 
-    Locale newLocale = new Locale(localeString);
+    Locale newLocale = Locale.forLanguageTag(localeString);
     Locale.setDefault(newLocale);
 
     Resources res = context.getResources();

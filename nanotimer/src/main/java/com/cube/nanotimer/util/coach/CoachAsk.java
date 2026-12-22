@@ -5,6 +5,7 @@ import com.cube.nanotimer.util.helper.Utils;
 import com.cube.nanotimer.Options;
 import com.cube.nanotimer.coach.CoachPayload;
 import com.cube.nanotimer.coach.CoachPayloadBuilder;
+import com.cube.nanotimer.coach.CoachGlossary;
 import com.cube.nanotimer.coach.CrossTurn;
 import com.cube.nanotimer.coach.FinalAufFigure;
 import com.cube.nanotimer.coach.PairExecution;
@@ -214,7 +215,8 @@ final class CoachAsk {
   /** The language the solver picked for plans, or the app's own. */
   static String planLanguage() {
     String picked = Options.INSTANCE.getCoachPlanLanguage();
-    return picked != null ? picked : Utils.appLanguage(App.INSTANCE.getContext());
+    return CoachGlossary.Language.of(
+        picked != null ? picked : Utils.appLanguage(App.INSTANCE.getContext())).code();
   }
 
   private void build(List<PairExecution> executions, List<StepTurning> turnings,
