@@ -1813,6 +1813,11 @@
   <string name="analysis_help_plan_body">Plans are part of the Cubench coach. The coach reads your smart cube solves, finds what costs you the most time, and turns it into a plan for the week, with drills for your weak points.</string>
   <string name="analysis_help_plan_cards">This week\'s focus</string>
   <string name="analysis_help_plan_cards_body">Up to three things to work on, the one worth the most first. Each says what is happening, why, and what to do about it.</string>
+  <string name="coach_potential">Improvement potential</string>
+  <string name="coach_potential_spoken">Improvement potential: %1$d out of 5</string>
+  <string name="coach_high_priority">High priority</string>
+  <string name="coach_priority_advice">Spend most of your practice time this week on %1$s.</string>
+  <string name="analysis_help_plan_potential">More bars mean working on this area could save you more time per solve. When one area stands out, it gets a High priority badge. Give it most of your practice time this week.</string>
   <string name="analysis_help_plan_drills">Drills</string>
   <string name="analysis_help_plan_drills_body">The button on a focus opens a drill made for you. Each case leaves the drill once you have beaten its target a few times.</string>
   <string name="analysis_help_plan_practice_body">Under the plan, the cases costing you the most, ready to practice between plans.</string>

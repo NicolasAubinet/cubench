@@ -27,6 +27,20 @@ import java.util.Map;
 public class CoachPlanTest {
 
   @Test
+  public void potentialIsOptionalAndSurvivesSavingThePlan() {
+    CoachPlan old = CoachPlan.parse(planDrilling("pll_gb").toJson());
+    FocusArea original = old.getFocus().get(0);
+    Assert.assertEquals(0, original.getPotential());
+    Assert.assertFalse(original.isHighPriority());
+    String saved = old.withFocus(Collections.singletonList(original.withPotential(5, true))).toJson();
+    FocusArea restored = CoachPlan.parse(saved).getFocus().get(0);
+    Assert.assertEquals(5, restored.getPotential());
+    Assert.assertTrue(restored.isHighPriority());
+    Assert.assertEquals(original.getCodes(), restored.getCodes());
+    Assert.assertNotNull(restored.getDrill());
+  }
+
+  @Test
   public void testADrillOfACaseThePayloadSentAndTheAppCanDealIsKept() {
     CoachPlan plan = planDrilling("pll_gb");
 

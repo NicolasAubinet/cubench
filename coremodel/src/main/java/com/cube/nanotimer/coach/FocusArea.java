@@ -81,6 +81,8 @@ public class FocusArea {
   private final List<Evidence> evidence;
   private final String text;
   private final String drill;
+  private final int potential;
+  private final boolean highPriority;
 
   /**
    * @param codes the steps or cases this is about, in the vocabulary the payload speaks
@@ -95,12 +97,32 @@ public class FocusArea {
   /** As above, for a reason read off a plan, which may be one this version has never heard of. */
   public FocusArea(String reasonCode, List<String> codes, List<Evidence> evidence, String text,
       String drill) {
+    this(reasonCode, codes, evidence, text, drill, 0, false);
+  }
+
+  private FocusArea(String reasonCode, List<String> codes, List<Evidence> evidence, String text,
+      String drill, int potential, boolean highPriority) {
     this.reasonCode = reasonCode;
     this.reason = Reason.of(reasonCode);
     this.codes = Collections.unmodifiableList(new ArrayList<String>(codes));
     this.evidence = Collections.unmodifiableList(new ArrayList<Evidence>(evidence));
     this.text = text;
     this.drill = drill;
+    this.potential = potential >= 1 && potential <= 5 ? potential : 0;
+    this.highPriority = this.potential > 0 && highPriority;
+  }
+
+  public FocusArea withPotential(int bars, boolean priority) {
+    return new FocusArea(reasonCode, codes, evidence, text, drill, bars, priority);
+  }
+
+  /** One to five bars, or zero when the service supplied no estimate. */
+  public int getPotential() {
+    return potential;
+  }
+
+  public boolean isHighPriority() {
+    return highPriority;
   }
 
   /** Null when the plan names a kind of advice this version does not know: show {@link #getText}. */
@@ -134,6 +156,12 @@ public class FocusArea {
   JSONObject toJson() throws JSONException {
     JSONObject json = new JSONObject();
     json.put("reason", reasonCode);
+    if (potential > 0) {
+      json.put("potential", potential);
+    }
+    if (highPriority) {
+      json.put("high_priority", true);
+    }
     json.put("codes", new JSONArray(codes));
     JSONArray cited = new JSONArray();
     for (Evidence one : evidence) {
@@ -162,6 +190,7 @@ public class FocusArea {
     }
     JSONObject drill = json.optJSONObject("drill");
     return new FocusArea(json.getString("reason"), codes, evidence,
-        json.has("text") ? json.getString("text") : null, drill == null ? null : drill.toString());
+        json.has("text") ? json.getString("text") : null, drill == null ? null : drill.toString(),
+        json.optInt("potential", 0), json.optBoolean("high_priority", false));
   }
 }

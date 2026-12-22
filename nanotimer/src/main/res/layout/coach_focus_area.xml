@@ -36,16 +36,37 @@
        android:layout_weight="1"
        android:orientation="vertical">
 
-      <!-- The step the focus is about, in its colour. Gone where it is about no one step. -->
-      <TextView
-         android:id="@+id/tvCoachAreaFamily"
-         android:layout_width="wrap_content"
+      <LinearLayout
+         android:layout_width="match_parent"
          android:layout_height="wrap_content"
-         android:fontFamily="@font/roboto"
-         android:letterSpacing="0.12"
-         android:textAllCaps="true"
-         android:textSize="11.5sp"
-         android:textStyle="bold"/>
+         android:gravity="center_vertical"
+         android:orientation="horizontal">
+
+        <TextView
+           android:id="@+id/tvCoachAreaFamily"
+           android:layout_width="0dp"
+           android:layout_weight="1"
+           android:layout_height="wrap_content"
+           android:fontFamily="@font/roboto"
+           android:letterSpacing="0.12"
+           android:textAllCaps="true"
+           android:textSize="11.5sp"
+           android:textStyle="bold"/>
+
+        <TextView
+           android:id="@+id/tvCoachPriority"
+           android:layout_width="wrap_content"
+           android:layout_height="wrap_content"
+           android:paddingLeft="8dp"
+           android:paddingRight="8dp"
+           android:paddingTop="2dp"
+           android:paddingBottom="2dp"
+           android:fontFamily="@font/roboto_medium"
+           android:text="@string/coach_high_priority"
+           android:textColor="@color/on_accent"
+           android:textSize="12sp"
+           android:visibility="gone"/>
+      </LinearLayout>
 
       <TextView
          android:id="@+id/tvCoachAreaTitle"
@@ -55,6 +76,26 @@
          android:textColor="@color/white"
          android:textSize="17sp"/>
     </LinearLayout>
+  </LinearLayout>
+
+  <LinearLayout
+     android:id="@+id/llCoachPotential"
+     android:layout_width="match_parent"
+     android:layout_height="wrap_content"
+     android:layout_marginTop="10dp"
+     android:gravity="center_vertical"
+     android:orientation="horizontal"
+     android:visibility="gone">
+
+    <TextView
+       android:id="@+id/tvCoachPotential"
+       android:layout_width="0dp"
+       android:layout_weight="1"
+       android:layout_height="wrap_content"
+       android:layout_marginEnd="8dp"
+       android:text="@string/coach_potential"
+       android:textColor="@color/secondary_text"
+       android:textSize="13sp"/>
   </LinearLayout>
 
   <!-- The figure the focus leads with, from the payload. Gone for a focus with none to lead with. -->

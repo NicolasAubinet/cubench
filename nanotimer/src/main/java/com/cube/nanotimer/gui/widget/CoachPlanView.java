@@ -146,11 +146,16 @@ public class CoachPlanView {
         R.string.coach_written,
         DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date(stored.getWrittenAt()))));
     String[] said = splitWin(stored.getPlan().getHeadline());
+    List<FocusArea> focus = stored.getPlan().getFocus();
+    if (!focus.isEmpty() && focus.get(0).isHighPriority()) {
+      String advice = activity.getString(R.string.coach_priority_advice,
+          shortName(focus.get(0), stored.getPayload()));
+      said[1] = said[1] == null ? advice : said[1] + " " + advice;
+    }
     fill(hero, R.id.tvAnalysisPlanWin, said[0]);
     fill(hero, R.id.tvAnalysisPlanHeadline, said[1]);
     LinearLayout chips = hero.findViewById(R.id.llAnalysisPlanChips);
     chips.removeAllViews();
-    List<FocusArea> focus = stored.getPlan().getFocus();
     for (int i = 0; i < focus.size(); i++) {
       chips.addView(chip(chips, i, focus.get(i), stored.getPayload()));
     }
@@ -689,6 +694,7 @@ public class CoachPlanView {
     View card = inflater.inflate(R.layout.coach_focus_area, container, false);
     int colour = colour(area);
     header(card, rank, CoachFocusFigure.familyOf(area), colour);
+    showPotential(card, area.getPotential(), rank == 1 && area.isHighPriority(), colour);
     PlanCardLight.apply(card, R.drawable.coach_focus_card, colour);
     ((TextView) card.findViewById(R.id.tvCoachAreaTitle)).setText(title(area, payload));
     CoachFocusFigure figure = CoachFocusFigure.of(activity, area, payload);
@@ -760,6 +766,36 @@ public class CoachPlanView {
         family == null ? null : Utils.toSmartCubeStepLocalizedName(activity, family, 0));
     tvFamily.setTextColor(colour);
     tvFamily.setVisibility(family == null ? View.GONE : View.VISIBLE);
+  }
+
+  private void showPotential(View card, int bars, boolean priority, int colour) {
+    if (bars == 0) {
+      return;
+    }
+    float dp = activity.getResources().getDisplayMetrics().density;
+    LinearLayout row = card.findViewById(R.id.llCoachPotential);
+    row.setVisibility(View.VISIBLE);
+    row.findViewById(R.id.tvCoachPotential).setContentDescription(
+        activity.getString(R.string.coach_potential_spoken, bars));
+    for (int i = 0; i < 5; i++) {
+      View segment = new View(activity);
+      GradientDrawable shape = new GradientDrawable();
+      shape.setCornerRadius(3 * dp);
+      shape.setColor(i < bars ? colour : 0x30FFFFFF);
+      segment.setBackground(shape);
+      LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(
+          Math.round(16 * dp), Math.round(6 * dp));
+      size.setMarginStart(Math.round(3 * dp));
+      row.addView(segment, size);
+    }
+    if (priority) {
+      TextView badge = card.findViewById(R.id.tvCoachPriority);
+      GradientDrawable chip = new GradientDrawable();
+      chip.setCornerRadius(12 * dp);
+      chip.setColor(colour);
+      badge.setBackground(chip);
+      badge.setVisibility(View.VISIBLE);
+    }
   }
 
   private void showFigure(View card, CoachFocusFigure figure, int colour) {

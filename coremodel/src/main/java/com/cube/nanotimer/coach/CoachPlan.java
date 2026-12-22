@@ -88,6 +88,10 @@ public class CoachPlan {
     return new CoachPlan(planVersion, source, headline, focus, expected);
   }
 
+  public CoachPlan withFocus(List<FocusArea> areas) {
+    return new CoachPlan(planVersion, source, headline, areas, expectedCaseMs);
+  }
+
   public int getPlanVersion() {
     return planVersion;
   }
