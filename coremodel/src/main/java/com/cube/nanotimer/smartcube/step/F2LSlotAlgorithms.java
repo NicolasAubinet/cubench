@@ -28,13 +28,13 @@ public final class F2LSlotAlgorithms {
   public static final class Votes {
     public final int recommended;
     public final int bestOther;
-    public final int bestRotating;
+    public final int totalRotating;
     private final List<String> algorithms;
 
-    Votes(int recommended, int bestOther, int bestRotating, String... moves) {
+    Votes(int recommended, int bestOther, int totalRotating, String... moves) {
       this.recommended = recommended;
       this.bestOther = bestOther;
-      this.bestRotating = bestRotating;
+      this.totalRotating = totalRotating;
       algorithms = Collections.unmodifiableList(Arrays.asList(moves));
     }
   }

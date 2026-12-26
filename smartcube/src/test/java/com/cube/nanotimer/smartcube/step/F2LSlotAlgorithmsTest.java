@@ -61,7 +61,8 @@ public class F2LSlotAlgorithmsTest {
     F2LSlotAlgorithms.Votes votes = F2LSlotAlgorithms.votes("17", "fl");
     assertEquals(6, votes.recommended);
     assertEquals(5, votes.bestOther);
-    assertEquals(5, votes.bestRotating);
+    assertEquals(6, votes.totalRotating);
+    assertEquals(40, F2LSlotAlgorithms.votes("2", "fr").totalRotating);
     assertEquals(44, F2LSlotAlgorithms.votes("17", "fr").recommended);
   }
 
