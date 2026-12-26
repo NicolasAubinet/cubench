@@ -11,16 +11,13 @@ public class F2LBackSlotAlgorithmsTest {
 
   @Test
   public void everyRowPutsItsPairInItsSlotAndNothingElseOut() {
-    for (String[] row : F2LBackSlotAlgorithms.rows()) {
-      assertTrue(row[0] + " " + row[1] + ": " + row[2],
-          F2LBackSlotAlgorithms.solves(row[0], row[1], row[2]));
-    }
-  }
-
-  @Test
-  public void noRowTurnsTheCubeAboutTheVertical() {
-    for (String[] row : F2LBackSlotAlgorithms.rows()) {
-      assertFalse(row[2], row[2].matches(".*[xyzuE].*"));
+    for (String name : F2LCases.named()) {
+      for (String slot : new String[] {"bl", "br"}) {
+        for (String moves : F2LBackSlotAlgorithms.forCase(name, slot)) {
+          assertTrue(moves, F2LBackSlotAlgorithms.solves(name, slot, moves));
+          assertFalse(moves, moves.matches(".*[xyzuE].*"));
+        }
+      }
     }
   }
 

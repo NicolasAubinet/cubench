@@ -38,7 +38,6 @@ public class F2LSlotAlgorithmsTest {
     }
   }
 
-  /** Front left is the left hand's mirror of the front-right algorithm, never one with a y. */
   /** The sheet lists spellings; a drill's slot table holds each algorithm once, rotation free. */
   @Test
   public void aFrontSlotHoldsEachAlgorithmOnce() {
@@ -57,7 +56,17 @@ public class F2LSlotAlgorithmsTest {
   }
 
   @Test
-  public void frontLeftIsTheMirrorOfFrontRight() {
+  public void frontLeftUsesItsOwnVotesIncludingRotatingCompetition() {
+    assertEquals("L F' L' F L' U L U' L' U L", F2LSlotAlgorithms.forCase("17", "fl").get(0));
+    F2LSlotAlgorithms.Votes votes = F2LSlotAlgorithms.votes("17", "fl");
+    assertEquals(6, votes.recommended);
+    assertEquals(5, votes.bestOther);
+    assertEquals(5, votes.bestRotating);
+    assertEquals(44, F2LSlotAlgorithms.votes("17", "fr").recommended);
+  }
+
+  @Test
+  public void simpleInsertsRespectTheSlot() {
     assertEquals("L' U' L", F2LSlotAlgorithms.forCase("3", "fl").get(0));
     assertEquals(AlgorithmForm.mirroredNotation(F2LSlotAlgorithms.forCase("3", "fr").get(0)),
         F2LSlotAlgorithms.forCase("4", "fl").get(0));
