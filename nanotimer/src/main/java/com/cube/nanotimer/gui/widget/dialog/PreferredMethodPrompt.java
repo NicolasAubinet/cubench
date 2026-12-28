@@ -9,6 +9,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import com.cube.nanotimer.Options;
 import com.cube.nanotimer.R;
+import com.cube.nanotimer.util.coach.CoachPlans;
 import com.cube.nanotimer.util.helper.Utils;
 import com.cube.nanotimer.vo.CubeMethod;
 
@@ -45,14 +46,14 @@ public final class PreferredMethodPrompt {
         .setCancelable(false)
         .create();
     for (CubeMethod method : METHOD_CHOICES) {
-      choices.addView(methodCard(inflater, method, choices, dialog));
+      choices.addView(methodCard(activity, inflater, method, choices, dialog));
     }
     dialog.show();
   }
 
   /** A method as a card: what it is called, and the steps it will be read as. */
-  private static View methodCard(LayoutInflater inflater, CubeMethod method, LinearLayout parent,
-      AlertDialog dialog) {
+  private static View methodCard(Activity activity, LayoutInflater inflater, CubeMethod method,
+      LinearLayout parent, AlertDialog dialog) {
     View card = inflater.inflate(R.layout.preferred_method_item, parent, false);
     ((ImageView) card.findViewById(R.id.imgMethod)).setImageResource(methodIcon(method));
     ((TextView) card.findViewById(R.id.tvMethodName)).setText(Utils.getMethodLabel(method));
@@ -70,7 +71,15 @@ public final class PreferredMethodPrompt {
     }
     card.setOnClickListener(view -> {
       Options.INSTANCE.setPreferredMethodAsked(true);
+      boolean changed = Options.INSTANCE.getPreferredMethod() != method;
+      if (changed) {
+        CoachPlans.pause();
+      }
       Options.INSTANCE.setPreferredMethod(method);
+      if (changed) {
+        activity.invalidateOptionsMenu();
+        CoachPlans.refresh(() -> activity.runOnUiThread(activity::invalidateOptionsMenu));
+      }
       dialog.dismiss();
     });
     return card;

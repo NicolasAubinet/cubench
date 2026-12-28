@@ -150,11 +150,10 @@ public final class CoachPlans {
         new DataCallback<List<SolveType>>() {
           @Override
           public void onData(List<SolveType> solveTypes) {
-            List<SolveType> eligible = eligible(solveTypes);
-            if (preferred != null && eligible(preferred)) {
-              moveTo(preferred);
-            } else if (flagged(solveTypes) == null && eligible.size() == 1) {
-              moveTo(eligible.get(0));
+            SolveType choice = forActivation(solveTypes, preferred,
+                Options.INSTANCE.getCoachPlansSolveType());
+            if (choice != null) {
+              moveTo(choice);
             }
             CoachPlanWorker.onAppStart(context);
             if (then != null) {
@@ -186,6 +185,18 @@ public final class CoachPlans {
       return null;
     }
     return selected(solveTypes, Options.INSTANCE.getCoachPlansSolveType());
+  }
+
+  static SolveType forActivation(List<SolveType> types, SolveType preferred, int savedId) {
+    SolveType choice = preferred == null ? null : selected(types, preferred.getId());
+    if (choice == null) {
+      choice = selected(types, savedId);
+    }
+    if (choice != null) {
+      return choice;
+    }
+    List<SolveType> candidates = eligible(types);
+    return candidates.size() == 1 ? candidates.get(0) : null;
   }
 
   static SolveType selected(List<SolveType> solveTypes, int id) {

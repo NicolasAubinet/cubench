@@ -62,6 +62,7 @@ import com.cube.nanotimer.util.FormatterService;
 import com.cube.nanotimer.util.YesNoListener;
 import com.cube.nanotimer.util.backup.BackupRestorer;
 import com.cube.nanotimer.util.coach.CoachBeta;
+import com.cube.nanotimer.util.coach.CoachAccess;
 import com.cube.nanotimer.util.coach.CoachBilling;
 import com.cube.nanotimer.util.coach.CoachInvitation;
 import com.cube.nanotimer.util.coach.CoachBetaLook;
@@ -191,6 +192,8 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
   private boolean coachInviteCounting;
   private CoachBilling billing;
   private final CoachBilling.Listener billingListener = this::refreshCoachMenu;
+  private final Runnable codeExpiry = this::refreshCoachMenu;
+  private boolean coachShown;
 
   private void refreshCoachMenu() {
     if (menuListAdapter != null) {
@@ -384,6 +387,15 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     CoachClient coach = SmartCubeGate.ENABLED && CoachPlans.carriedByAny()
         ? CoachClient.configured(this) : null;
     boolean coaching = coach != null && coach.hasAccess();
+    coachShown = coaching;
+    timeAgoHandler.removeCallbacks(codeExpiry);
+    if (coaching) {
+      long until = CoachAccess.of(this).getCodeUntil();
+      long delay = until - System.currentTimeMillis();
+      if (until != CoachAccess.NO_END && delay > 0) {
+        timeAgoHandler.postDelayed(codeExpiry, delay);
+      }
+    }
     menu.findItem(R.id.itCoach).setVisible(coaching);
 
     // Bound to the item and not only to its view: an action view that is GONE still leaves the item
@@ -754,6 +766,12 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     timeAgoHandler.postDelayed(new Runnable() {
       @Override
       public void run() {
+        if (coachShown) {
+          CoachClient client = CoachClient.configured(MainScreenActivity.this);
+          if (client == null || !client.hasAccess() || !CoachPlans.carriedByAny()) {
+            refreshCoachMenu();
+          }
+        }
         if (timesSort == TimesSort.TIMESTAMP && !liHistory.isEmpty()) {
           rebuildDayHeaders();
           historyListAdapter.notifyDataSetChanged();

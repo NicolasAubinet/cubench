@@ -10,11 +10,26 @@ import com.cube.nanotimer.vo.SolveTypeStep;
 import org.junit.Assert;
 import org.junit.Test;
 import java.util.Collections;
+import java.util.Arrays;
 
 /** Which solve types the weekly plans can be written for. */
 public class CoachPlansTest {
 
   private static final int THREE = CubeType.THREE_BY_THREE.getId();
+
+  @Test
+  public void restoreUsesTheChoiceSavedBeforePurchaseEvenWithSeveralEligibleTypes() {
+    SolveType first = type(false, null, THREE);
+    first.setId(1);
+    first.setMethod(CubeMethod.CFOP);
+    SolveType saved = type(false, null, THREE);
+    saved.setId(2);
+    saved.setMethod(CubeMethod.CFOP);
+    Assert.assertSame(saved, CoachPlans.forActivation(Arrays.asList(first, saved), null, 2));
+    Assert.assertNull(CoachPlans.forActivation(Arrays.asList(first, saved), null, 3));
+    saved.setMethod(CubeMethod.ROUX);
+    Assert.assertSame(first, CoachPlans.forActivation(Arrays.asList(first, saved), null, 2));
+  }
 
   @Test
   public void aSavedChoiceOnlyCountsWhileItStillExistsAndQualifies() {

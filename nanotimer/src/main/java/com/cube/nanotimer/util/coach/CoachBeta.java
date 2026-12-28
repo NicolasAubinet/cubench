@@ -90,6 +90,7 @@ public final class CoachBeta {
   private static final String FILE = "coach_beta";
   private static final String PHASE_KEY = "phase";
   private static final String MEMBER_KEY = "member";
+  private static final String REFUSED_KEY = "access_refused";
   private static final String SEATS_LEFT_KEY = "seats_left";
   private static final String CHECKED_AT_KEY = "checked_at";
   private static final String PLAN_ID_KEY = "plan_id";
@@ -242,7 +243,7 @@ public final class CoachBeta {
 
   /** Whether the beta lets this install in, as far as the app can tell. */
   public synchronized boolean letsIn() {
-    return isMember() && running(getPhase());
+    return isMember() && running(getPhase()) && !preferences.getBoolean(REFUSED_KEY, false);
   }
 
   /** Whether this install may join now. */
@@ -294,6 +295,7 @@ public final class CoachBeta {
     preferences.edit()
         .putString(PHASE_KEY, reply.getPhase().code())
         .putBoolean(MEMBER_KEY, reply.isMember())
+        .remove(REFUSED_KEY)
         .putInt(SEATS_LEFT_KEY, reply.getSeatsLeft())
         .putString(MODE_KEY, modeOf(reply).code())
         .putLong(CHECKED_AT_KEY, now)
@@ -316,6 +318,12 @@ public final class CoachBeta {
   /** Something said the status is out of date, so it is asked again at the next check. */
   synchronized void statusDoubted() {
     preferences.edit().remove(CHECKED_AT_KEY).commit();
+  }
+
+  /** Keep membership for the next status check, but stop offering access the service refused. */
+  synchronized void accessRefused() {
+    preferences.edit().remove(CHECKED_AT_KEY).putBoolean(REFUSED_KEY, true).commit();
+    changed();
   }
 
   /**

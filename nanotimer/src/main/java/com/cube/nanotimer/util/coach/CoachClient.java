@@ -370,7 +370,7 @@ public final class CoachClient {
       // The coach reads a code's access before a purchase, so it had none to read.
       access.codeEnded();
       access.refused(answer.purchaseSent, System.currentTimeMillis());
-      beta.statusDoubted(); // the beta may have ended since it was last checked
+      beta.accessRefused();
     } else if (reply.getRefusal() == CoachRefusal.UNAUTHORIZED) {
       access.codeEnded();
     } else if (reply.getRefusal() == CoachRefusal.FEEDBACK_OWED) {
