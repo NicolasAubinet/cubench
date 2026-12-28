@@ -35,7 +35,7 @@ Connect a Bluetooth smart cube and Cubench follows every move:
 
 Supported cubes:
 
-* **GAN**: 356 i3, i Carry, i Carry S, i Carry 2, GAN12 ui, GAN12 ui Maglev, GAN14 ui FreePlay, Mini ui FreePlay, Monster Go 3Ai
+* **GAN**: 356 i3, i Carry, i Carry S, i Carry 2, GAN12 ui, GAN12 ui Maglev, GAN14 ui FreePlay, GAN i4, Mini ui FreePlay, Monster Go 3Ai
 * **MoYu**: AI 2023, WeiLong V10 AI, WeiLong V11 AI
 * **QiYi**: QiYi Smart Cube, XMD Tornado V4 AI
 
