@@ -33,13 +33,16 @@ public class OutlineTextView extends View {
     invalidate();
   }
 
+  public int widthFor(String label) {
+    return (int) Math.ceil(paint.measureText(label) + strokeWidthPx * 2);
+  }
+
   @Override
   protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-    float width = paint.measureText(text) + strokeWidthPx * 2;
     Paint.FontMetrics fm = paint.getFontMetrics();
     float height = (fm.descent - fm.ascent) + strokeWidthPx * 2;
     setMeasuredDimension(
-        resolveSize((int) Math.ceil(width), widthMeasureSpec),
+        resolveSize(widthFor(text), widthMeasureSpec),
         resolveSize((int) Math.ceil(height), heightMeasureSpec));
   }
 

@@ -48,6 +48,7 @@ import com.cube.nanotimer.gui.widget.ReleaseNotes;
 import com.cube.nanotimer.gui.widget.SmartCubeConnectDialog;
 import com.cube.nanotimer.gui.widget.HistoryDetailDialog;
 import com.cube.nanotimer.gui.widget.HistoryHelpDialog;
+import com.cube.nanotimer.gui.widget.MainToolbar;
 import com.cube.nanotimer.gui.widget.ResultListener;
 import com.cube.nanotimer.gui.widget.SelectionHandler;
 import com.cube.nanotimer.gui.widget.SelectorHelpHandler;
@@ -375,12 +376,16 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     menu.findItem(R.id.itAppIcon).setIcon(drawableIcon);
     CoachClient coach = SmartCubeGate.ENABLED && CoachPlans.carriedByAny()
         ? CoachClient.configured(this) : null;
-    menu.findItem(R.id.itCoach).setVisible(coach != null && coach.hasAccess());
+    boolean coaching = coach != null && coach.hasAccess();
+    menu.findItem(R.id.itCoach).setVisible(coaching);
 
     // Bound to the item and not only to its view: an action view that is GONE still leaves the item
     // holding its width in the bar, and the gate has to take the whole item away.
     MenuItem smartCubeItem = menu.findItem(R.id.itSmartCube);
-    smartCubeChip.bind(smartCubeItem, smartCubeItem != null ? smartCubeItem.getActionView() : null);
+    View chip = smartCubeItem.getActionView();
+    MainToolbar toolbar = findViewById(R.id.toolbar);
+    toolbar.fitAppIcon(menu.findItem(R.id.itAppIcon), coaching, chip);
+    smartCubeChip.bind(smartCubeItem, chip);
     smartCubeChip.setConnectedOnlyItem(menu.findItem(R.id.itDrills));
     return super.onCreateOptionsMenu(menu);
   }
