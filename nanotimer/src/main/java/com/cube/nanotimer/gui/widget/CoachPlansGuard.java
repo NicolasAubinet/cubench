@@ -59,6 +59,7 @@ public final class CoachPlansGuard {
 
   /** @param onMoved run on the main thread once the plans have a solve type again */
   public static void movePlans(final Activity activity, boolean another, final Runnable onMoved) {
+    CoachPlans.pause();
     if (!another) {
       return;
     }

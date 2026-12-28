@@ -17,6 +17,7 @@ import com.cube.nanotimer.services.db.DataCallback;
 import com.cube.nanotimer.session.CaseKnowledge;
 import com.cube.nanotimer.util.coach.CoachBilling;
 import com.cube.nanotimer.util.coach.CoachPlanWorker;
+import com.cube.nanotimer.util.coach.CoachPlans;
 import com.cube.nanotimer.util.usage.UsageShares;
 import com.cube.nanotimer.util.usage.UsageSharing;
 import com.cube.nanotimer.util.helper.GUIUtils;
@@ -79,6 +80,7 @@ public enum App {
         dynamicTranslations = new DynamicTranslations();
         dynamicTranslations.init(context);
       }
+      CoachPlans.refresh(null);
 
       if (soundManager == null) {
         soundManager = new SoundManager();

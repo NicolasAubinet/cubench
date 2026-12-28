@@ -1227,7 +1227,7 @@
   <string name="drill_summary_not_recorded">Sin guardar</string>
   <string name="drill_help_title">Sobre este drill</string>
   <string name="drill_help_body">Los ajustes de este drill.</string>
-  <string name="drill_help_record">Si está activado, se guarda cada repetición: su tiempo y si pediste ver el algoritmo. Esas repeticiones cuentan en Estadísticas de drills y para saber qué casos conoces. Desactívalo para practicar sin que cuenten.</string>
+  <string name="drill_help_record">Si está activado, se guarda cada repetición: su tiempo y si pediste ver el algoritmo. Esas repeticiones cuentan en Estadísticas de drills y para saber qué casos conoces. Desactívalo para practicar sin afectar a esas estadísticas. Si el plan semanal está activo, el coach sigue recibiendo los totales semanales por tipo de drill.</string>
   <string name="drill_planning_limit">Límite de planificación</string>
   <string name="drill_planning_seconds">segundos</string>
   <string name="drill_planning_hint">Desactivado por defecto: aprender la cruz completa lleva más de los 15 segundos oficiales.</string>

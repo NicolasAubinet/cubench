@@ -39,6 +39,7 @@ public class MainToolbar extends Toolbar {
     int image = chip.findViewById(R.id.imgSmartCubeChip).getLayoutParams().width;
     int chipWidth = chip.getPaddingLeft() + chip.getPaddingRight()
         + Math.max(image, battery.widthFor("100%"));
+    chip.setMinimumWidth(chipWidth);
     // Navigation inset, Drills and the optional Coach action.
     reserved = chipWidth + dp(72 + 48 + (coaching ? 48 : 0));
     requestLayout();

@@ -1228,7 +1228,7 @@
   <string name="drill_summary_not_recorded">Non enregistré</string>
   <string name="drill_help_title">À propos de ce drill</string>
   <string name="drill_help_body">Les réglages de ce drill.</string>
-  <string name="drill_help_record">Si activé, chaque rep est enregistrée : son temps, et si vous avez affiché l\'algorithme. Ces reps comptent dans les Stats de drill et pour savoir quels cas sont connus. Désactivez-le pour vous entraîner sans les modifier.</string>
+  <string name="drill_help_record">Si activé, chaque rep est enregistrée : son temps, et si vous avez affiché l\'algorithme. Ces reps comptent dans les Stats de drill et pour savoir quels cas sont connus. Désactivez-le pour vous entraîner sans les modifier. Si le coaching hebdomadaire est actif, le coach reçoit toujours les totaux hebdomadaires par type de drill.</string>
   <string name="drill_planning_limit">Temps de réflexion limité</string>
   <string name="drill_planning_seconds">secondes</string>
   <string name="drill_planning_hint">Désactivé par défaut : apprendre la croix complète demande plus que les 15 secondes officielles.</string>

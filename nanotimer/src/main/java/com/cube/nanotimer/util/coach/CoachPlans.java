@@ -20,6 +20,8 @@ import java.util.List;
  * to read, so the solver's choice is kept.
  */
 public final class CoachPlans {
+  private static volatile int activeId = -1;
+  private static int revision;
 
   private CoachPlans() {
   }
@@ -45,7 +47,41 @@ public final class CoachPlans {
 
   /** Whether the weekly plans are on and written for some solve type, whichever is on screen. */
   public static boolean carriedByAny() {
-    return Options.INSTANCE.isCoachPlansOn() && Options.INSTANCE.getCoachPlansSolveType() != -1;
+    int id = activeId;
+    return id != -1 && Options.INSTANCE.isCoachPlansOn()
+        && Options.INSTANCE.getCoachPlansSolveType() == id;
+  }
+
+  /** Keep the selection through a pause, but never count practice against an unchecked ID. */
+  public static synchronized void pause() {
+    revision++;
+    activeId = -1;
+  }
+
+  /** Check the stored choice on return from editing solve types or changing the method. */
+  public static synchronized void refresh(Runnable changed) {
+    if (!Options.INSTANCE.isCoachPlansOn() || Options.INSTANCE.getCoachPlansSolveType() == -1) {
+      pause();
+      return;
+    }
+    int requested = ++revision;
+    App.INSTANCE.getService().getSolveTypes(CubeType.THREE_BY_THREE,
+        new DataCallback<List<SolveType>>() {
+          @Override
+          public void onData(List<SolveType> types) {
+            SolveType selected = flagged(types);
+            int id = selected == null ? -1 : selected.getId();
+            synchronized (CoachPlans.class) {
+              if (revision != requested || activeId == id) {
+                return;
+              }
+              activeId = id;
+            }
+            if (changed != null) {
+              changed.run();
+            }
+          }
+        });
   }
 
   /** @param method the method the solve type's solves are read as */
@@ -86,8 +122,10 @@ public final class CoachPlans {
   }
 
   /** Writes the plans for another solve type from now on. The week since the last plan is kept. */
-  public static void moveTo(SolveType solveType) {
+  public static synchronized void moveTo(SolveType solveType) {
+    revision++;
     Options.INSTANCE.setCoachPlansSolveType(solveType.getId());
+    activeId = eligible(solveType) ? solveType.getId() : -1;
   }
 
   /**
@@ -147,7 +185,10 @@ public final class CoachPlans {
     if (!Options.INSTANCE.isCoachPlansOn()) {
       return null;
     }
-    int id = Options.INSTANCE.getCoachPlansSolveType();
+    return selected(solveTypes, Options.INSTANCE.getCoachPlansSolveType());
+  }
+
+  static SolveType selected(List<SolveType> solveTypes, int id) {
     for (SolveType solveType : solveTypes) {
       if (solveType.getId() == id) {
         return eligible(solveType) ? solveType : null;

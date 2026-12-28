@@ -1230,7 +1230,7 @@
   <string name="drill_summary_not_recorded">Não salvo</string>
   <string name="drill_help_title">Sobre este treino</string>
   <string name="drill_help_body">As configurações deste treino.</string>
-  <string name="drill_help_record">Quando ativado, cada repetição é salva: o tempo e se você pediu para ver o algoritmo. As repetições salvas contam nas Estatísticas de treino e para saber quais casos você conhece. Desative para treinar sem afetá-las.</string>
+  <string name="drill_help_record">Quando ativado, cada repetição é salva: o tempo e se você pediu para ver o algoritmo. As repetições salvas contam nas Estatísticas de treino e para saber quais casos você conhece. Desative para treinar sem afetá-las. Se o plano semanal estiver ativo, o coach continuará recebendo os totais semanais por tipo de treino.</string>
   <string name="drill_planning_limit">Limite de planejamento</string>
   <string name="drill_planning_seconds">segundos</string>
   <string name="drill_planning_hint">Desativado por padrão: aprender a cruz completa leva mais do que os 15 segundos oficiais.</string>

@@ -568,11 +568,8 @@ public enum Options {
   }
 
   public void setCoachPlansOn(boolean on) {
-    SharedPreferences.Editor editor = sharedPreferences.edit().putBoolean(COACH_PLANS_ON_KEY, on);
-    if (!on) {
-      editor.remove("coach_drill_weeks");
-    }
-    editor.apply();
+    // Keep this week's counters across a pause: the service takes cumulative snapshots.
+    sharedPreferences.edit().putBoolean(COACH_PLANS_ON_KEY, on).apply();
   }
 
   public String getCoachDrillWeeks() {

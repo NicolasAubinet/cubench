@@ -62,6 +62,7 @@ import com.cube.nanotimer.util.FormatterService;
 import com.cube.nanotimer.util.YesNoListener;
 import com.cube.nanotimer.util.backup.BackupRestorer;
 import com.cube.nanotimer.util.coach.CoachBeta;
+import com.cube.nanotimer.util.coach.CoachBilling;
 import com.cube.nanotimer.util.coach.CoachInvitation;
 import com.cube.nanotimer.util.coach.CoachBetaLook;
 import com.cube.nanotimer.util.coach.CoachClient;
@@ -182,15 +183,21 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
   private final CoachBeta.Listener betaListener = new CoachBeta.Listener() {
     @Override
     public void onBetaChanged() {
-      if (menuListAdapter != null) {
-        menuListAdapter.notifyDataSetChanged();
-        invalidateOptionsMenu();
-      }
+      refreshCoachMenu();
       maybeInviteToCoach();
     }
   };
   private SmartCubeChip smartCubeChip;
   private boolean coachInviteCounting;
+  private CoachBilling billing;
+  private final CoachBilling.Listener billingListener = this::refreshCoachMenu;
+
+  private void refreshCoachMenu() {
+    if (menuListAdapter != null) {
+      menuListAdapter.notifyDataSetChanged();
+    }
+    invalidateOptionsMenu();
+  }
 
   private int previousLastItem = 0;
 
@@ -667,6 +674,11 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
 
     startTimeAgoTicks();
     CoachBeta.addListener(betaListener);
+    billing = CoachBilling.of(this);
+    if (billing != null) {
+      billing.addListener(billingListener);
+    }
+    CoachPlans.refresh(() -> runOnUiThread(this::refreshCoachMenu));
     CoachClient coach = CoachClient.configured(this);
     if (coach != null) {
       coach.checkBetaIfStale(); // a newcomer learns of the beta from the drawer's Coaching row
@@ -726,6 +738,9 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
   protected void onPause() {
     super.onPause();
     CoachBeta.removeListener(betaListener);
+    if (billing != null) {
+      billing.removeListener(billingListener);
+    }
     smartCubeChip.stop();
     timeAgoHandler.removeCallbacksAndMessages(null);
   }

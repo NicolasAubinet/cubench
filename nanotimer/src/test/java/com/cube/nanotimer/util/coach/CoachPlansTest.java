@@ -9,11 +9,24 @@ import com.cube.nanotimer.vo.SolveTypeStep;
 
 import org.junit.Assert;
 import org.junit.Test;
+import java.util.Collections;
 
 /** Which solve types the weekly plans can be written for. */
 public class CoachPlansTest {
 
   private static final int THREE = CubeType.THREE_BY_THREE.getId();
+
+  @Test
+  public void aSavedChoiceOnlyCountsWhileItStillExistsAndQualifies() {
+    SolveType chosen = type(false, null, THREE);
+    chosen.setId(42);
+    chosen.setMethod(CubeMethod.CFOP);
+    Assert.assertSame(chosen, CoachPlans.selected(Collections.singletonList(chosen), 42));
+    Assert.assertNull(CoachPlans.selected(Collections.emptyList(), 42));
+    Assert.assertNull(CoachPlans.selected(Collections.singletonList(chosen), 7));
+    chosen.setMethod(CubeMethod.ROUX);
+    Assert.assertNull(CoachPlans.selected(Collections.singletonList(chosen), 42));
+  }
 
   @Test
   public void aWholeSightedCfop3x3IsEligible() {

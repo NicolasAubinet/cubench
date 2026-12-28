@@ -1277,7 +1277,7 @@
   <string name="drill_summary_not_recorded">Not recorded</string>
   <string name="drill_help_title">About this drill</string>
   <string name="drill_help_body">Settings for this drill.</string>
-  <string name="drill_help_record">When on, each rep is saved: its time, and whether you asked to see the algorithm. Saved reps count in Drill stats and in which cases show as known. Turn it off to practice without affecting them.</string>
+  <string name="drill_help_record">When on, each rep is saved: its time, and whether you asked to see the algorithm. Saved reps count in Drill stats and in which cases show as known. Turn it off to practice without affecting them. If weekly coaching is active, the coach still receives weekly activity counts by drill type.</string>
   <string name="drill_planning_limit">Planning limit</string>
   <string name="drill_planning_seconds">seconds</string>
   <string name="drill_planning_hint">Off by default: learning the full cross takes longer than the official 15 seconds.</string>
