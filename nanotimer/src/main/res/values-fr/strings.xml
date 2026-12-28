@@ -1462,7 +1462,7 @@
   </plurals>
   <string name="coach_reminder_setting">Rappel de résolutions</string>
   <string name="coach_reminder_setting_summary">Une notification la veille de votre prochain plan, quand il lui manque encore des résolutions ou votre note</string>
-  <string name="coach_sends_body">Un modèle d\'IA prépare votre plan hebdomadaire à partir d\'un résumé de vos résolutions %1$s et de vos drills. Quand Cubench récupère un plan ou des drills, il envoie aussi des totaux hebdomadaires par type de drill pour améliorer le coach. Vos résolutions individuelles restent sur votre téléphone.</string>
+  <string name="coach_sends_body">Cubench envoie au coach un résumé de vos résolutions %1$s et de vos drills. Un modèle d\'IA en tire votre plan de travail de la semaine. Vos résolutions individuelles restent sur votre téléphone.</string>
   <string name="coach_next_retry">Le coach n\'a pas pu écrire ce plan. Il sera redemandé le %1$s.</string>
   <string name="coach_writing">Écriture de votre plan, cela prend quelques minutes…</string>
   <string name="coach_strip_next">Prochain plan</string>
