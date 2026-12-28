@@ -183,6 +183,7 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     public void onBetaChanged() {
       if (menuListAdapter != null) {
         menuListAdapter.notifyDataSetChanged();
+        invalidateOptionsMenu();
       }
       maybeInviteToCoach();
     }
@@ -372,6 +373,9 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
       drawableIcon = R.drawable.app_icon_cube;
     }
     menu.findItem(R.id.itAppIcon).setIcon(drawableIcon);
+    CoachClient coach = SmartCubeGate.ENABLED && CoachPlans.carriedByAny()
+        ? CoachClient.configured(this) : null;
+    menu.findItem(R.id.itCoach).setVisible(coach != null && coach.hasAccess());
 
     // Bound to the item and not only to its view: an action view that is GONE still leaves the item
     // holding its width in the bar, and the gate has to take the whole item away.
@@ -383,6 +387,10 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
 
   @Override
   public boolean onOptionsItemSelected(MenuItem item) {
+    if (item.getItemId() == R.id.itCoach) {
+      openCoach();
+      return true;
+    }
     if (item.getItemId() == R.id.itAppIcon) {
       DialogUtils.showFragment(this, AboutDialog.newInstance());
       return true;

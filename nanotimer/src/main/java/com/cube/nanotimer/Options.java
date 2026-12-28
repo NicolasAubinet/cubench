@@ -568,7 +568,19 @@ public enum Options {
   }
 
   public void setCoachPlansOn(boolean on) {
-    sharedPreferences.edit().putBoolean(COACH_PLANS_ON_KEY, on).apply();
+    SharedPreferences.Editor editor = sharedPreferences.edit().putBoolean(COACH_PLANS_ON_KEY, on);
+    if (!on) {
+      editor.remove("coach_drill_weeks");
+    }
+    editor.apply();
+  }
+
+  public String getCoachDrillWeeks() {
+    return sharedPreferences.getString("coach_drill_weeks", "");
+  }
+
+  public void setCoachDrillWeeks(String weeks) {
+    sharedPreferences.edit().putString("coach_drill_weeks", weeks).apply();
   }
 
   /** The id of the one solve type the weekly plans are written for, or -1 when there is none. */

@@ -70,6 +70,7 @@ import com.cube.nanotimer.smartcube.step.LastLayerDiagram;
 import com.cube.nanotimer.util.FormatterService;
 import com.cube.nanotimer.util.coach.CoachDayText;
 import com.cube.nanotimer.util.coach.CoachPractice;
+import com.cube.nanotimer.util.coach.DrillWeeks;
 import com.cube.nanotimer.util.helper.DialogUtils;
 import com.cube.nanotimer.util.helper.Utils;
 import com.cube.nanotimer.util.view.CenteredImageSpan;
@@ -499,7 +500,7 @@ public class CoachPlanView {
     button.setOnClickListener(new View.OnClickListener() {
       @Override
       public void onClick(View v) {
-        launch(shown.getDrill());
+        launch(shown.getDrill(), DrillWeeks.Source.PRACTICE);
       }
     });
   }
@@ -535,7 +536,7 @@ public class CoachPlanView {
     button.setOnClickListener(new View.OnClickListener() {
       @Override
       public void onClick(View v) {
-        launch(set.getDrill());
+        launch(set.getDrill(), DrillWeeks.Source.PRACTICE);
       }
     });
     return card;
@@ -1221,7 +1222,7 @@ public class CoachPlanView {
     button.setOnClickListener(new View.OnClickListener() {
       @Override
       public void onClick(View v) {
-        launch(spec);
+        launch(spec, DrillWeeks.Source.PLAN);
       }
     });
     return spec;
@@ -1277,7 +1278,7 @@ public class CoachPlanView {
    * user's own standing answer. Recorded, since a prescribed drill's reps are what the next plan
    * reads its solve-against-drill gap from.
    */
-  private void launch(DrillSpec spec) {
+  private void launch(DrillSpec spec, DrillWeeks.Source source) {
     Intent intent;
     if (spec.getType() == DrillSpec.Type.CROSS) {
       // The coach cannot know the solver's cross face; the setup screen's standing answer is it.
@@ -1297,6 +1298,7 @@ public class CoachPlanView {
       intent.putExtra(DrillActivity.EXTRA_SOLVE_TYPE, solveType);
     }
     intent.putExtra(DrillScreenActivity.EXTRA_RECORDING, true);
+    intent.putExtra(DrillScreenActivity.EXTRA_SOURCE, source);
     activity.startActivity(intent);
   }
 

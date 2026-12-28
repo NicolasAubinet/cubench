@@ -47,6 +47,9 @@ import com.cube.nanotimer.smartcube.model.CubeStateListener;
 import com.cube.nanotimer.smartcube.step.LastLayerDiagram;
 import com.cube.nanotimer.util.DrillRecorder;
 import com.cube.nanotimer.util.FormatterService;
+import com.cube.nanotimer.util.coach.CoachClient;
+import com.cube.nanotimer.util.coach.CoachPlans;
+import com.cube.nanotimer.util.coach.DrillWeeks;
 import com.cube.nanotimer.util.helper.DialogUtils;
 import com.cube.nanotimer.util.helper.Utils;
 import com.cube.nanotimer.util.view.DrillRepParts;
@@ -168,6 +171,26 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
 
   /** Deals the first case. Called once, when there is a cube to run the drill with. */
   protected abstract void startDrill();
+
+  public static final String EXTRA_SOURCE = "drillSource";
+  private boolean countedSession;
+
+  protected void countAttempt(boolean completedDaily) {
+    if (!CoachPlans.carriedByAny()) {
+      return;
+    }
+    CoachClient coach = CoachClient.configured(this);
+    if (coach == null || !coach.hasAccess()) {
+      return;
+    }
+    DrillWeeks.Source source = (DrillWeeks.Source) getIntent().getSerializableExtra(EXTRA_SOURCE);
+    if (getIntent().hasExtra(DrillActivity.EXTRA_DAILY)) {
+      source = DrillWeeks.Source.DAILY;
+    }
+    DrillWeeks.record(source == null ? DrillWeeks.Source.MANUAL : source,
+        !countedSession, completedDaily);
+    countedSession = true;
+  }
 
   /** The case is on screen, which is where a rep's looking runs from. */
   protected abstract void onCaseVisible();

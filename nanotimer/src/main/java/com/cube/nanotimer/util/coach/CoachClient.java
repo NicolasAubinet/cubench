@@ -473,6 +473,13 @@ public final class CoachClient {
           : identity(withAccess, identified, token, coachId, purchase).entrySet()) {
         connection.setRequestProperty(header.getKey(), header.getValue());
       }
+      if (identified && withAccess && (url.equals(planUrl) || url.equals(practiceUrl)
+          || url.equals(dailyUrl)) && hasAccess() && CoachPlans.carriedByAny()) {
+        String weeks = DrillWeeks.current().encode(true);
+        if (!weeks.isEmpty()) {
+          connection.setRequestProperty("Coach-Drill-Weeks", weeks);
+        }
+      }
       if (body != null) {
         connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
         try (OutputStream out = connection.getOutputStream()) {

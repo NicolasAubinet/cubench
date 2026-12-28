@@ -46,7 +46,9 @@ The coach reads your solve statistics and writes you a practice plan every week.
 
 **Beta status.** While the beta runs, the app asks the server about once a day whether it still has places, so it can offer it to you. If you have not joined, that request carries nothing about you: no Coach ID, no statistics. Like any request over the internet, it shows the server your IP address, which is handled as described below. Once the beta has ended, the app stops asking.
 
-**When.** Once a week, in the background, when a new plan is due. Also when you open the Analysis screen, usually once a day, to refresh your practice sets, and when you send a plan rating.
+**When.** Once a week, in the background, when a new plan is due. Also when you open the Analysis screen to refresh your practice sets or daily drill, when the daily recap checks for a drill, and when you send a plan rating.
+
+**Drill activity.** With weekly plans enabled and coach access active, requests for a plan, practice sets or a daily drill also carry totals for this week and last week. For each kind of drill (daily, weekly plan, coach practice or manual), these are the week starting Monday, number of days practiced, sessions and repetitions, plus how many daily drills you finished. I use these figures to see which drills people use and how often. The server groups them under a one-way code computed from your Coach ID and deletes them 30 days after the start of the week. These counts do not go to the AI model. Sending stops when your coach access ends.
 
 **What is sent.** A summary of one solve type's statistics: average and best times per step and per last layer case, move and pause counts, which algorithms you know, your drill results, and what your last plan asked of you and what you have done since. It does not contain your individual solves, scrambles, dates, or any text you typed, such as the names of your solve types. It carries no name, email address or Google account. With it go random identifiers created by the app (your Coach ID, shown in Settings, Coach), your Google Play purchase token so the subscription can be checked, and the app's language so the plan is written in it.
 
@@ -94,4 +96,4 @@ You can ask for a copy of the data the server holds about you, or for its deleti
 
 If you have any questions about this privacy policy, you can contact me by email: contact@cubench.app
 
-Last updated: December 21, 2026
+Last updated: December 28, 2026

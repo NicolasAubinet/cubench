@@ -361,6 +361,7 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
           rep.getDurationMs(), rep.getCrossMs(), hesitation);
     }
     results.add(new Result(hesitation, clean));
+    countAttempt(false);
     if (clean) {
       cleanCount++;
     }
@@ -383,6 +384,7 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
       recorder.recordFirstPairSkipped(scramble, rep.getMoves(), rep.getStartMs(), inspectionMs);
     }
     results.add(new Result(-1, false));
+    countAttempt(false);
     showSkipped();
     refreshCard(true);
     if (results.size() >= spec.getReps()) {

@@ -2,6 +2,12 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
    xmlns:app="http://schemas.android.com/apk/res-auto">
 
+  <item android:id="@+id/itCoach"
+     android:title="@string/menu_coaching"
+     android:icon="@drawable/menu_coach"
+     android:visible="false"
+     app:showAsAction="always"/>
+
   <item android:id="@+id/itDrills"
      android:title="@string/menu_drills"
      android:icon="@drawable/ic_menu_drill"

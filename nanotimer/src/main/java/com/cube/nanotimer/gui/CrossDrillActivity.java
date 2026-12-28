@@ -422,6 +422,7 @@ public class CrossDrillActivity extends DrillScreenActivity {
   private void onRepFinished(CrossDrillRep rep) {
     updateHeadingBetweenReps();
     recorder.record(rep);
+    countAttempt(false);
     handler.removeCallbacks(planningRanOut);
     handler.removeCallbacks(stalledHint);
     betweenReps = true;

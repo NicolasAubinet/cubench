@@ -709,6 +709,9 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
         lastDailyRepAt = 0; // the next daily rep would carry the practice in its time
       }
     }
+    if (!rep.isPractice()) {
+      countAttempt(dailyRun != null && dailyRun.isDone());
+    }
     noteLearned(rep);
     AlgorithmTimes.Verdict timed = noteChooseTime(rep);
     showAlg.setVisibility(View.GONE); // no case is up during the beat; the next one brings it back
