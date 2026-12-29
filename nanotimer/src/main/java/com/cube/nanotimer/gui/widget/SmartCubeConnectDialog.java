@@ -37,7 +37,6 @@ import com.cube.nanotimer.smartcube.model.CubeState;
 import com.cube.nanotimer.smartcube.model.CubeStateListener;
 import com.cube.nanotimer.smartcube.model.DiscoveredCube;
 import com.cube.nanotimer.util.helper.DialogUtils;
-import com.cube.nanotimer.util.helper.ShopLink;
 import com.cube.nanotimer.util.view.ScrollHint;
 import com.cube.nanotimer.util.view.SmartCubeRadarView;
 import java.util.ArrayList;
@@ -117,7 +116,7 @@ public class SmartCubeConnectDialog extends NanoTimerBottomSheetFragment {
     View v = inflater.inflate(R.layout.smart_cube_connect_dialog, container, false);
 
     introPanel = v.findViewById(R.id.smartCubeIntroPanel);
-    SmartCubeFeatures.fill(introPanel, inflater);
+    SmartCubeFeatures.fill(introPanel, inflater, getChildFragmentManager());
     ScrollHint.attach(v.findViewById(R.id.smartCubeScroll), v.findViewById(R.id.imgScrollHint));
     // The rings are the news sheet's look, not a scan: nothing scans behind the intro.
     ((SmartCubeRadarView) introPanel.findViewById(R.id.smartCubeHeroRadar)).showSearching();
@@ -135,7 +134,7 @@ public class SmartCubeConnectDialog extends NanoTimerBottomSheetFragment {
     tvListLabel = v.findViewById(R.id.tvSmartCubeListLabel);
     cubeList = v.findViewById(R.id.smartCubeList);
     scanShopLine = v.findViewById(R.id.smartCubeScanShopLine);
-    ShopLink.bind(scanShopLine);
+    ShopSheet.bind(scanShopLine, getChildFragmentManager());
     resyncBlock = v.findViewById(R.id.smartCubeResyncBlock);
     btnResync = v.findViewById(R.id.btnSmartCubeResync);
     btnDisconnect = v.findViewById(R.id.btnSmartCubeDisconnect);
@@ -476,7 +475,7 @@ public class SmartCubeConnectDialog extends NanoTimerBottomSheetFragment {
             R.plurals.smart_cube_found_count, discovered.size(), discovered.size()));
     tvListLabel.setVisibility(View.VISIBLE);
     cubeList.setVisibility(empty ? View.GONE : View.VISIBLE);
-    scanShopLine.setVisibility(ShopLink.noCubeYet() ? View.VISIBLE : View.GONE);
+    scanShopLine.setVisibility(ShopSheet.noCubeYet() ? View.VISIBLE : View.GONE);
     btnFix.setVisibility(View.GONE);
     resyncBlock.setVisibility(View.GONE);
     cbAutoConnect.setVisibility(View.GONE);

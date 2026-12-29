@@ -1327,8 +1327,14 @@
   <string name="menu_section_smartcube">Smart cube</string>
   <string name="menu_section_app">Aplicación</string>
   <string name="shop_cubes">Comprar cubos</string>
-  <string name="shop_drawer_sub">SpeedCubeShop · apoya a Cubench</string>
-  <string name="shop_no_smart_cube">¿Aún sin smart cube? 5 % de descuento en SpeedCubeShop</string>
+  <string name="shop_drawer_sub">Cada compra apoya a Cubench</string>
+  <string name="shop_no_smart_cube">¿Aún sin smart cube? Ver descuentos</string>
+  <string name="shop_disclosure">Cubench recibe una comisión por cada compra.</string>
+  <string name="shop_us">Estados Unidos</string>
+  <string name="shop_sweden">Suecia (UE)</string>
+  <string name="shop_regular_price">%1$d %% de descuento en artículos sin rebaja</string>
+  <string name="shop_storewide">%1$d %% de descuento en toda la tienda</string>
+  <string name="shop_no_browser">No hay ningún navegador disponible para abrir este enlace.</string>
   <string name="clear_history_named_confirmation">¿Eliminar todos los tiempos de \'%1$s\'? El tipo de resolución se conserva.</string>
   <string name="menu_drills">Drills</string>
   <string name="menu_coaching">Coaching</string>

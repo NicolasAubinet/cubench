@@ -50,6 +50,7 @@ import com.cube.nanotimer.gui.widget.CoachTodayView;
 import com.cube.nanotimer.gui.widget.CoachDailyView;
 import com.cube.nanotimer.gui.widget.cases.CaseSheet;
 import com.cube.nanotimer.gui.widget.SegmentedControl;
+import com.cube.nanotimer.gui.widget.ShopSheet;
 import com.cube.nanotimer.gui.widget.SmartCubeConnectDialog;
 import com.cube.nanotimer.gui.widget.SelectionHandler;
 import com.cube.nanotimer.gui.widget.SelectorFragmentDialog;
@@ -60,7 +61,6 @@ import com.cube.nanotimer.session.MethodStatistics;
 import com.cube.nanotimer.util.FormatterService;
 import com.cube.nanotimer.util.YesNoListener;
 import com.cube.nanotimer.util.helper.DialogUtils;
-import com.cube.nanotimer.util.helper.ShopLink;
 import com.cube.nanotimer.util.coach.CoachAccess;
 import com.cube.nanotimer.util.coach.CoachBeta;
 import com.cube.nanotimer.util.coach.CoachBetaLook;
@@ -1044,7 +1044,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
         DialogUtils.showFragment(AnalysisActivity.this, new SmartCubeConnectDialog());
       }
     });
-    ShopLink.bindForNewcomer(findViewById(R.id.shopLinkLine));
+    ShopSheet.bindForNewcomer(findViewById(R.id.shopLinkLine), getSupportFragmentManager());
     findViewById(R.id.buAnalysisSampleBrowse).setOnClickListener(new View.OnClickListener() {
       @Override
       public void onClick(View v) {

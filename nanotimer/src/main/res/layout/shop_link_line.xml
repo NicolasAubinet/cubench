@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- SpeedCubeShop's link where a smart cube is pitched to someone without one: a quiet line, never
-     a button, so it sits under the pitch rather than competing with it. ShopLink.bind opens it. -->
+<!-- Opens the same shop picker as the drawer, until the first smart cube connection. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+   xmlns:app="http://schemas.android.com/apk/res-auto"
    android:id="@+id/shopLinkLine"
    android:layout_width="wrap_content"
    android:layout_height="wrap_content"
@@ -17,7 +17,7 @@
      android:layout_width="15dp"
      android:layout_height="15dp"
      android:src="@drawable/menu_shop"
-     android:tint="@color/green_soft"
+     app:tint="@color/green_soft"
      android:contentDescription="@null"/>
 
   <TextView

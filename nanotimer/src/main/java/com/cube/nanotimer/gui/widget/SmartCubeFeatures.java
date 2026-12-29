@@ -5,10 +5,10 @@ import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import androidx.fragment.app.FragmentManager;
 
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.util.coach.CoachBetaLook;
-import com.cube.nanotimer.util.helper.ShopLink;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,10 +38,10 @@ public final class SmartCubeFeatures {
    *
    * @return the feature rows, for an entrance animation
    */
-  public static List<View> fill(View root, LayoutInflater inflater) {
+  public static List<View> fill(View root, LayoutInflater inflater, FragmentManager manager) {
     List<View> rows = new ArrayList<View>();
     LinearLayout features = root.findViewById(R.id.newsFeatures);
-    ShopLink.bindForNewcomer(root.findViewById(R.id.shopLinkLine));
+    ShopSheet.bindForNewcomer(root.findViewById(R.id.shopLinkLine), manager);
     for (int[] feature : FEATURES) {
       View row = inflater.inflate(R.layout.smart_cube_news_row, features, false);
       ((ImageView) row.findViewById(R.id.imgNewsRow)).setImageResource(feature[0]);

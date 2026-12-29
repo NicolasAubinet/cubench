@@ -66,7 +66,7 @@ public class SmartCubeNewsSheet extends NanoTimerBottomSheetFragment {
     ((TextView) v.findViewById(R.id.tvNewsTitle)).setText(R.string.news_title);
     ((TextView) v.findViewById(R.id.tvNewsBody)).setText(R.string.news_body);
 
-    List<View> rows = SmartCubeFeatures.fill(v, inflater);
+    List<View> rows = SmartCubeFeatures.fill(v, inflater, getChildFragmentManager());
     ScrollHint.attach(v.findViewById(R.id.newsScroll), v.findViewById(R.id.imgScrollHint));
 
     v.findViewById(R.id.tvNewsAllNotes).setOnClickListener(view -> {

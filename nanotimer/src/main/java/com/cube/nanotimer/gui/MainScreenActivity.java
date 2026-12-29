@@ -54,6 +54,7 @@ import com.cube.nanotimer.gui.widget.SelectionHandler;
 import com.cube.nanotimer.gui.widget.SelectorHelpHandler;
 import com.cube.nanotimer.gui.widget.SelectorFragmentDialog;
 import com.cube.nanotimer.gui.widget.SelectorListDialog;
+import com.cube.nanotimer.gui.widget.ShopSheet;
 import com.cube.nanotimer.gui.widget.SolveNavigator;
 import com.cube.nanotimer.gui.widget.TimeChangedHandler;
 import com.cube.nanotimer.services.db.DataCallback;
@@ -71,7 +72,6 @@ import com.cube.nanotimer.util.coach.CoachPlans;
 import com.cube.nanotimer.util.exportimport.ErrorListener;
 import com.cube.nanotimer.util.exportimport.csvimport.CSVImporter;
 import com.cube.nanotimer.util.helper.DialogUtils;
-import com.cube.nanotimer.util.helper.ShopLink;
 import com.cube.nanotimer.util.helper.TimeColorScale;
 import com.cube.nanotimer.util.helper.Utils;
 import com.cube.nanotimer.util.view.EnterAnimation;
@@ -662,7 +662,7 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
         DialogUtils.showFragment(this, SelectorFragmentDialog.newInstance(ID_IMPORTEXPORT, items, icons, null, true, this));
         break;
       case MENU_SHOP:
-        ShopLink.open(this);
+        DialogUtils.showFragment(this, new ShopSheet());
         break;
       case MENU_ABOUT:
         DialogUtils.showFragment(this, AboutDialog.newInstance());
@@ -1607,9 +1607,10 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
 
   /** The shop row's discount, in the coach tag's place: green, a saving rather than the amber cost. */
   private void showShopTag(TextView pill) {
-    pill.setVisibility(View.VISIBLE);
+    int discount = ShopSheet.commonDiscount();
+    pill.setVisibility(discount > 0 ? View.VISIBLE : View.GONE);
     pill.setBackgroundResource(R.drawable.discount_tag);
-    pill.setText(R.string.shop_discount);
+    pill.setText(getString(R.string.shop_discount, discount));
     pill.setTextColor(ContextCompat.getColor(this, R.color.graybg));
   }
 
@@ -1705,6 +1706,7 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
         }
 
         TextView tvName = (TextView) view.findViewById(R.id.tvText);
+        tvName.setSingleLine(!shop);
         tvName.setTextColor(ContextCompat.getColor(MainScreenActivity.this, R.color.white));
         tvName.setText(objects[position]);
 

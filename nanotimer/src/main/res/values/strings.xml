@@ -1377,11 +1377,16 @@
   <string name="analysis_title">Analysis</string>
   <string name="menu_section_smartcube">Smart cube</string>
   <string name="menu_section_app">App</string>
-  <!-- SpeedCubeShop affiliate link (ShopLink): the discount is the same word in every language. -->
-  <string name="shop_discount" translatable="false">-5%</string>
+  <string name="shop_discount" translatable="false">-%1$d%%</string>
   <string name="shop_cubes">Shop cubes</string>
-  <string name="shop_drawer_sub">SpeedCubeShop · supports Cubench</string>
-  <string name="shop_no_smart_cube">No smart cube yet? 5% off at SpeedCubeShop</string>
+  <string name="shop_drawer_sub">Each order supports Cubench</string>
+  <string name="shop_no_smart_cube">No smart cube yet? See discounts</string>
+  <string name="shop_disclosure">Cubench earns a commission on each order.</string>
+  <string name="shop_us">United States</string>
+  <string name="shop_sweden">Sweden (EU)</string>
+  <string name="shop_regular_price">%1$d%% off regular-priced items</string>
+  <string name="shop_storewide">%1$d%% off storewide</string>
+  <string name="shop_no_browser">No browser available to open this link.</string>
   <string name="clear_history_named_confirmation">Delete all the times of \'%1$s\'? The solve type itself is kept.</string>
   <string name="menu_drills">Drills</string>
   <string name="menu_coaching">Coaching</string>

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+   xmlns:app="http://schemas.android.com/apk/res-auto"
+   android:layout_width="match_parent"
+   android:layout_height="wrap_content"
+   android:orientation="vertical"
+   android:paddingTop="8dp">
+
+  <View
+     android:layout_width="32dp"
+     android:layout_height="4dp"
+     android:layout_gravity="center_horizontal"
+     android:background="@drawable/bottomsheet_drag_handle"/>
+
+  <androidx.core.widget.NestedScrollView
+     android:layout_width="match_parent"
+     android:layout_height="wrap_content"
+     android:scrollbars="vertical"
+     android:fadeScrollbars="false"
+     android:scrollbarThumbVertical="@drawable/sheet_scroll_thumb">
+
+    <LinearLayout
+       android:layout_width="match_parent"
+       android:layout_height="wrap_content"
+       android:orientation="vertical"
+       android:paddingStart="20dp"
+       android:paddingEnd="20dp"
+       android:paddingBottom="20dp">
+
+      <LinearLayout
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+         android:layout_marginEnd="-12dp"
+         android:gravity="center_vertical"
+         android:orientation="horizontal">
+
+        <TextView
+           android:layout_width="0dp"
+           android:layout_height="wrap_content"
+           android:layout_weight="1"
+           app:drawableStartCompat="@drawable/menu_shop"
+           android:drawablePadding="10dp"
+           app:drawableTint="@color/green_soft"
+           android:gravity="center_vertical"
+           android:text="@string/shop_cubes"
+           android:textSize="21sp"
+           android:textStyle="bold"
+           android:textColor="@color/white"/>
+
+        <ImageButton
+           android:id="@+id/shopClose"
+           android:layout_width="48dp"
+           android:layout_height="48dp"
+           android:background="?android:attr/selectableItemBackgroundBorderless"
+           android:src="@drawable/ic_cancel_solve"
+           app:tint="@color/secondary_text"
+           android:contentDescription="@string/close"/>
+      </LinearLayout>
+
+      <TextView
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+         android:layout_marginBottom="6dp"
+         android:text="@string/shop_disclosure"
+         android:textColor="@color/secondary_text"
+         android:textSize="14sp"/>
+
+      <LinearLayout
+         android:id="@+id/shopRows"
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+         android:orientation="vertical"/>
+    </LinearLayout>
+  </androidx.core.widget.NestedScrollView>
+</LinearLayout>
