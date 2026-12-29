@@ -232,4 +232,17 @@
        android:layout_height="wrap_content"
        android:orientation="vertical"/>
   </LinearLayout>
+
+  <!-- The week stays at the foot of the card even when no focus has a progress row. -->
+  <View
+     android:layout_width="match_parent"
+     android:layout_height="1dp"
+     android:layout_marginTop="10dp"
+     android:background="@color/hero_divider"/>
+
+  <com.cube.nanotimer.gui.widget.CoachWeekView
+     android:id="@+id/vCoachWeek"
+     android:layout_width="match_parent"
+     android:layout_height="wrap_content"
+     android:layout_marginTop="12dp"/>
 </LinearLayout>

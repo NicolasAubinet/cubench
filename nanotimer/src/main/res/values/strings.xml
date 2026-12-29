@@ -1977,6 +1977,7 @@
   <string name="coach_day_no_drills">No drills yet today.</string>
   <string name="coach_day_nothing_yet">No solves or drills yet today.</string>
   <string name="coach_day_since">Since the plan</string>
+  <string name="coach_week_drills">Drills this week</string>
   <plurals name="coach_day_since_solves">
     <item quantity="one">%d solve</item>
     <item quantity="other">%d solves</item>
