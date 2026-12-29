@@ -40,9 +40,10 @@ public class DrillRecorderTest {
     Writer writer = new Writer();
     DrillRecorder recorder = new DrillRecorder(writer, crossSpec(), true);
     CrossDrillSession session = new CrossDrillSession(crossSpec(), 2);
-    session.nextRep("D", 1);
+    session.nextRep("D");
     session.markCaseShown(SHOWN_AT_MS);
-    recorder.record(session.onMove(new CubeMove(Face.D, true, SHOWN_AT_MS + GAP_MS)));
+    CrossDrillRep finish = session.onMove(new CubeMove(Face.D, true, SHOWN_AT_MS + GAP_MS));
+    recorder.record(session.scoreRep(finish, 1));
     writer.openWith(2);
     assertEquals(2, writer.crossReps.get(0).getTargetEdges());
     assertEquals(1, writer.crossReps.get(0).getOptimalLength());
@@ -194,13 +195,15 @@ public class DrillRecorderTest {
     Writer writer = new Writer();
     DrillRecorder recorder = new DrillRecorder(writer, crossSpec(), true);
     CrossDrillSession session = new CrossDrillSession(crossSpec(), CrossDrillSession.WITH_PAIR);
-    session.nextRep("D", 1);
+    session.nextRep("D");
     session.markCaseShown(SHOWN_AT_MS);
-    recorder.record(session.onMove(new CubeMove(Face.D, true, SHOWN_AT_MS)));
-    session.nextRep("R D", 2);
+    CrossDrillRep first = session.onMove(new CubeMove(Face.D, true, SHOWN_AT_MS));
+    recorder.record(session.scoreRep(first, 1));
+    session.nextRep("R D");
     session.markCaseShown(SHOWN_AT_MS + 10);
     session.onMove(new CubeMove(Face.D, true, SHOWN_AT_MS + 11));
-    recorder.record(session.onMove(new CubeMove(Face.R, true, SHOWN_AT_MS + 12)));
+    CrossDrillRep second = session.onMove(new CubeMove(Face.R, true, SHOWN_AT_MS + 12));
+    recorder.record(session.scoreRep(second, 2));
     recorder.end(DrillEnd.STOPPED);
     writer.openWith(2);
 
@@ -218,9 +221,10 @@ public class DrillRecorderTest {
     recorder.record(crossRep());
     writer.openWith(2);
     CrossDrillSession session = new CrossDrillSession(crossSpec());
-    session.nextRep("D", 1);
+    session.nextRep("D");
     session.markCaseShown(SHOWN_AT_MS);
-    recorder.record(session.onMove(new CubeMove(Face.D, true, SHOWN_AT_MS)));
+    CrossDrillRep finish = session.onMove(new CubeMove(Face.D, true, SHOWN_AT_MS));
+    recorder.record(session.scoreRep(finish, 1));
     assertEquals(1, writer.crossReps.get(1).getOptimalLength());
     assertEquals(1, writer.crossReps.get(1).getPosition());
   }

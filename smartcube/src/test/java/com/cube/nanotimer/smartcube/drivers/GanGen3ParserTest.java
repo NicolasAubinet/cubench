@@ -113,12 +113,12 @@ public class GanGen3ParserTest {
     GanGen3Parser parser = newParser();
     parser.parse(facelets(1), 10_000);
     CrossDrillSession session = new CrossDrillSession(DrillSpec.cross("test", "U", 2, 0, null));
-    session.nextRep("U'", 1);
+    session.nextRep("U'");
     session.markCaseShown(10_000);
     CubeMove first = ((GanEvent.MoveEvent) parser.parse(move(2, 100), 10_100).get(0)).getMove();
     assertTrue(session.onMove(first).isBuilt());
 
-    session.nextRep("U2", 1);
+    session.nextRep("U2");
     session.markCaseShown(11_000);
     parser.parse(move(4, 1_200), 11_210);
     List<GanEvent> released = parser.parse(history(4, 2), 11_300);
@@ -141,7 +141,7 @@ public class GanGen3ParserTest {
     parser.parse(facelets(1), 9_000);
     parser.parse(move(2, 100), 9_100);
     CrossDrillSession session = new CrossDrillSession(DrillSpec.cross("test", "U", 1, 0, null));
-    session.nextRep("U'", 1);
+    session.nextRep("U'");
     session.markCaseShown(10_000);
     parser.parse(move(4, 990), 10_020);
     List<GanEvent> released = parser.parse(history(4, 2), 10_100);
@@ -171,7 +171,7 @@ public class GanGen3ParserTest {
     List<GanEvent> released = parser.parse(history(5, 4), 10_100);
     assertEquals(2, released.size());
     CrossDrillSession session = new CrossDrillSession(DrillSpec.cross("test", "U", 1, 0, null));
-    session.nextRep("U'", 1);
+    session.nextRep("U'");
     session.markCaseShown(10_000);
     assertFalse(session.acceptsMove(((GanEvent.MoveEvent) released.get(0)).getMove()));
     CrossDrillRep rep = session.onMove(((GanEvent.MoveEvent) released.get(1)).getMove());

@@ -16,6 +16,8 @@ import android.webkit.WebView;
 
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewClientCompat;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
 
 import com.cube.nanotimer.smartcube.model.CubeOrientation;
 import com.cube.nanotimer.smartcube.model.CubeRotation;
@@ -62,6 +64,7 @@ public class VirtualCube implements GyroReferenceListener {
   /** The document has run, so {@code window.ntLive*} exist and may be called. */
   private boolean pageLoaded;
   private boolean drawn;
+  private boolean waitForRender;
   private boolean destroyed;
   private boolean gyroWanted;
   private boolean gyroOn;
@@ -113,6 +116,15 @@ public class VirtualCube implements GyroReferenceListener {
     return drawn;
   }
 
+  /** Before the first state, ask for a rendered cube before starting timed inspection. */
+  public void waitForFirstRender() {
+    waitForRender = true;
+    webView.removeCallbacks(readyTimeout);
+    // An invisible WebView can suspend the very animation frame we're waiting for.
+    webView.setVisibility(View.VISIBLE);
+    evaluate("window.ntLiveWaitForRender();");
+  }
+
   /**
    * Points the cube at a state, in the form {@link CubePatternFormat} writes. Whatever was turned
    * since the last one is cleared: the state is the whole truth, not a correction to it.
@@ -120,8 +132,16 @@ public class VirtualCube implements GyroReferenceListener {
   public void setState(String pattern) {
     this.pattern = pattern;
     movesSinceState.clear();
-    if (pattern != null) {
-      evaluate("window.ntLiveState(" + JSONObject.quote(pattern) + ");");
+    if (pageLoaded && pattern != null) {
+      sendState();
+    }
+  }
+
+  private void sendState() {
+    evaluate("window.ntLiveState(" + JSONObject.quote(pattern) + ");");
+    if (waitForRender && !drawn) {
+      webView.removeCallbacks(readyTimeout);
+      webView.postDelayed(readyTimeout, READY_TIMEOUT_MS);
     }
   }
 
@@ -338,7 +358,9 @@ public class VirtualCube implements GyroReferenceListener {
       public void onPageFinished(WebView v, String url) {
         pageLoaded = true;
         replay(); // the page starts empty; this is what puts a cube in it
-        v.postDelayed(readyTimeout, READY_TIMEOUT_MS);
+        if (!waitForRender) {
+          v.postDelayed(readyTimeout, READY_TIMEOUT_MS);
+        }
       }
 
       @Override
@@ -357,6 +379,9 @@ public class VirtualCube implements GyroReferenceListener {
 
   /** Hands a fresh page everything it missed: the state, then whatever has been turned since. */
   private void replay() {
+    if (waitForRender) {
+      evaluate("window.ntLiveWaitForRender();");
+    }
     // Before the state, so the first frame is drawn at the distance this screen asked for rather
     // than at the page's default and then jumping.
     if (cameraDistance > 0) {
@@ -372,7 +397,7 @@ public class VirtualCube implements GyroReferenceListener {
       evaluate("window.ntLiveFloor(true);");
     }
     if (pattern != null) {
-      evaluate("window.ntLiveState(" + JSONObject.quote(pattern) + ");");
+      sendState();
       if (stickering != null) {
         evaluate("window.ntLiveStickering(" + JSONObject.quote(stickering) + ");");
       }
@@ -398,31 +423,36 @@ public class VirtualCube implements GyroReferenceListener {
     }
   }
 
-  /** The page never said it had drawn. Show it regardless: an empty one is transparent anyway. */
-  private final Runnable readyTimeout = new Runnable() {
-    @Override
-    public void run() {
-      if (!drawn) {
-        drawn = true;
-        readyListener.onCubeDrawn();
-      }
+  private void markDrawn() {
+    if (!destroyed && !drawn) {
+      webView.removeCallbacks(readyTimeout);
+      drawn = true;
+      readyListener.onCubeDrawn();
     }
-  };
+  }
+
+  /** Show the view even if the page or renderer never signals readiness. */
+  private final Runnable readyTimeout = this::markDrawn;
 
   /** Called from the page's own thread. */
   private final class Bridge {
 
     @JavascriptInterface
     public void onReady() {
-      webView.post(new Runnable() {
-        @Override
-        public void run() {
-          if (destroyed) {
-            return; // this is the JS thread's message, and the cube may have gone since
-          }
-          webView.removeCallbacks(readyTimeout);
-          drawn = true;
-          readyListener.onCubeDrawn();
+      webView.post(() -> {
+        if (destroyed || drawn) {
+          return;
+        }
+        // A WebGL render can finish before its pixels reach the Android view.
+        if (waitForRender && WebViewFeature.isFeatureSupported(WebViewFeature.VISUAL_STATE_CALLBACK)) {
+          WebViewCompat.postVisualStateCallback(webView, 0, new WebViewCompat.VisualStateCallback() {
+            @Override
+            public void onComplete(long requestId) {
+              markDrawn();
+            }
+          });
+        } else {
+          markDrawn();
         }
       });
     }

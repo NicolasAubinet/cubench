@@ -27,6 +27,7 @@
                             and moves it to wherever the piece sits, so the mask travels with the
                             piece. The two readings agree on a solved cube and nowhere else.
     ntLiveRedraw()          paint the cube again, for a screen coming back from the background
+    ntLiveWaitForRender()   wait for a rendered puzzle before signalling timed inspection
 
   WHY A STATE AND NOT A SETUP ALG.
 
@@ -143,6 +144,11 @@
 
   var player = null;
   var readyNotified = false;
+  var waitForRender = false;
+
+  window.ntLiveWaitForRender = function () {
+    waitForRender = true;
+  };
 
   function bridge(name) {
     var args = Array.prototype.slice.call(arguments, 1);
@@ -157,6 +163,16 @@
       readyNotified = true;
       bridge("onReady");
     }
+  }
+
+  // The page can paint the floor several frames before the puzzle is in the scene.
+  function notifyAfterRender() {
+    player.experimentalCurrentVantages().then(function (views) {
+      views[0].experimentalNextRenderFinishedCallback(function () {
+        requestAnimationFrame(notifyReady);
+      });
+      views[0].scheduleRender();
+    }).catch(notifyReady);
   }
 
   // ---- the physical orientation ----------------------------------------------------------
@@ -280,7 +296,14 @@
       }).then(function (object) {
         puzzleObject = object;
         applyPose(object);
-      }).catch(function () {});
+        if (waitForRender) {
+          notifyAfterRender();
+        }
+      }).catch(function () {
+        if (waitForRender) {
+          notifyReady();
+        }
+      });
     } catch (e) {
       poseHooked = false;
     }
@@ -628,6 +651,9 @@
     }
     hookPose();
     setCamera();
+    if (waitForRender && poseHooked) {
+      return; // VirtualCube also has a timeout if the renderer stalls
+    }
     // Prefer signalling after a paint, but never depend on it: a WebView that is not drawing
     // starves requestAnimationFrame and the app would hold its spinner until the timeout.
     requestAnimationFrame(function () { requestAnimationFrame(notifyReady); });

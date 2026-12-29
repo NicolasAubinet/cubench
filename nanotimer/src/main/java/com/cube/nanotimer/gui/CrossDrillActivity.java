@@ -65,8 +65,8 @@ import java.util.List;
  * the rep the same way turning into it would have.
  *
  * <p><b>Extra moves are a finish, not a miss.</b> The colours come back exactly as they do on a rep
- * that found the short way. The background worker deals the scramble with its solutions so even
- * a one-turn rep can be scored and saved immediately.
+ * that found the short way. The solver runs during inspection and execution. If the hands finish
+ * first, the timing stops immediately and the result waits for the shortest length before saving.
  *
  * <p><b>The three finishes have to be told apart without being read.</b> A cross built in the fewest
  * moves there were is the whole point of the drill, and for as long as it was scored in one grey line
@@ -127,7 +127,8 @@ public class CrossDrillActivity extends DrillScreenActivity {
    */
   private static final int STEP_HALF_TURN_MS = 380;
 
-  private final CrossSolvers solvers = new CrossSolvers();
+  // Keep the distance tables across drills, without keeping any scrambles or activities.
+  private static final CrossSolvers SOLVERS = new CrossSolvers();
   private final Handler handler = new Handler(Looper.getMainLooper());
 
   private CrossDrillSession session;
@@ -135,8 +136,11 @@ public class CrossDrillActivity extends DrillScreenActivity {
   private int targetEdges;
   private String planningMask;
 
-  /** The optimal solutions for the dealt rep. */
+  /** The search and the user's finish can arrive in either order on the UI thread. */
   private FaceSolutions solutions;
+  private CrossDrillRep pendingRep;
+  private List<String> solvedSides;
+  private boolean stopAfterScore;
   /** Which rep a search belongs to, so one that lands late is dropped rather than shown. */
   private int repSeq;
 
@@ -206,6 +210,9 @@ public class CrossDrillActivity extends DrillScreenActivity {
     btDone.setOnClickListener(new View.OnClickListener() {
       @Override
       public void onClick(View v) {
+        if (pendingRep != null) {
+          return;
+        }
         if (betweenReps) {
           nextRep();
         } else {
@@ -273,6 +280,7 @@ public class CrossDrillActivity extends DrillScreenActivity {
     if (reviewScramble != null) {
       showReview();
     } else {
+      cube.waitForFirstRender();
       nextRep();
     }
   }
@@ -305,7 +313,7 @@ public class CrossDrillActivity extends DrillScreenActivity {
     }
     int seq = ++repSeq;
     new Thread(() -> {
-      FaceSolutions found = solvers.solveFace(face, reviewScramble, targetEdges);
+      FaceSolutions found = SOLVERS.solveFace(face, reviewScramble, targetEdges);
       runOnUiThread(() -> {
         if (seq != repSeq || finished || isFinishing() || isDestroyed()) {
           return;
@@ -382,6 +390,15 @@ public class CrossDrillActivity extends DrillScreenActivity {
     return session != null && reviewScramble == null; // a viewer has nothing to pause or sum up
   }
 
+  @Override
+  protected void stopDrill() {
+    if (pendingRep != null) {
+      stopAfterScore = true;
+    } else {
+      super.stopDrill();
+    }
+  }
+
   /** A cross announced finished without being there is a rep, but not a solved one. */
   @Override
   protected boolean hasSolvedRep() {
@@ -396,7 +413,7 @@ public class CrossDrillActivity extends DrillScreenActivity {
   /** The scramble is on screen, which is where the planning runs from. */
   @Override
   protected void onCaseVisible() {
-    if (!dealing && session.isRunning()) {
+    if (!finished && !dealing && session.isRunning()) {
       startPlanning();
     }
   }
@@ -459,24 +476,48 @@ public class CrossDrillActivity extends DrillScreenActivity {
   }
 
   private void onRepFinished(CrossDrillRep rep) {
-    recorder.record(rep);
+    updateHeadingBetweenReps();
     countAttempt(false);
     handler.removeCallbacks(planningRanOut);
     handler.removeCallbacks(stalledHint);
     betweenReps = true;
+    pendingRep = rep;
+    // Exploration can move the pieces before the shortest solution arrives.
+    solvedSides = targetEdges < 4 && rep.isBuilt() ? session.getSolvedSides() : null;
     lastRepRow.setVisibility(View.VISIBLE);
     statusPill.setVisibility(View.GONE); // the split under the count says what it used to
-    showRepStrip(session.getReps().size() - 1);
 
     // Keep the same pieces visible when trying other solutions.
     cube.setStickering(planningMask);
     panel.setYourMoves(session.getFoldedMoves()); // including the move that ended the rep
+    if (solutions == null) {
+      showLastRep(rep);
+      btDone.setEnabled(false);
+      btDone.setText(R.string.cross_solving);
+    } else {
+      finishScoring();
+    }
+  }
+
+  private void finishScoring() {
+    CrossDrillRep rep = session.scoreRep(pendingRep, solutions.length);
+    pendingRep = null;
+    recorder.record(rep);
+    if (isFinishing() || isDestroyed()) {
+      return;
+    }
+    if (stopAfterScore) {
+      super.stopDrill();
+      return;
+    }
+    showRepStrip(session.getReps().size() - 1);
     showLastRep(rep);
-    // Before the ways go up rather than after: the beat reads the rep, and nothing it reads should
-    // be able to change because of what putting a solution on screen happens to do.
-    playRepBeat(rep);
+    if (!reviewMoved) {
+      playRepBeat(rep);
+    }
     showBetweenReps(rep);
     btDone.setText(R.string.drill_cross_next);
+    btDone.setEnabled(true);
   }
 
   /**
@@ -490,11 +531,11 @@ public class CrossDrillActivity extends DrillScreenActivity {
   private void showBetweenReps(CrossDrillRep rep) {
     FaceSolutions any = solutions;
     panel.showSolutions(any.solutions, any.length);
-    if (targetEdges < 4 && rep.isBuilt()) {
+    if (solvedSides != null) {
       int seq = repSeq;
-      List<String> sides = session.getSolvedSides();
+      List<String> sides = solvedSides;
       new Thread(() -> {
-        FaceSolutions built = solvers.solveBuilt(face, rep.getScramble(), targetEdges, sides);
+        FaceSolutions built = SOLVERS.solveBuilt(face, rep.getScramble(), targetEdges, sides);
         runOnUiThread(() -> {
           if (seq == repSeq && !finished && !isDestroyed()) {
             panel.offerBuiltEdges(targetEdges, any, built);
@@ -552,7 +593,7 @@ public class CrossDrillActivity extends DrillScreenActivity {
 
   private void nextRep() {
     betweenReps = false;
-    solutions = null;
+    reviewMoved = false;
     DrillRepFlourish.cancel(repWash, lastRepRow, repBadge); // a beat cut short by a quick Next
     // The verdict belonged to the cross that is over. Left up, "That was not the cross" reads as a
     // verdict on the scramble about to be dealt.
@@ -579,40 +620,44 @@ public class CrossDrillActivity extends DrillScreenActivity {
   private void dealScramble(final int attempt) {
     final int seq = ++repSeq;
     dealing = true;
+    solutions = null;
     handler.removeCallbacks(planningRanOut);
     btDone.setEnabled(false);
-    new Thread(new Runnable() {
-      @Override
-      public void run() {
-        final String scramble = nextScramble();
-        FaceSolutions found = scramble != null
-            ? solvers.solveFace(face, scramble, targetEdges) : null;
-        runOnUiThread(new Runnable() {
-          @Override
-          public void run() {
-            if (seq != repSeq || finished || isFinishing() || isDestroyed()) {
-              return;
-            }
-            // No scramble to be had ends the drill where it stands rather than hanging on one:
-            // the reps already done are the result, which is the rule everything else here follows.
-            if (found == null || !session.nextRep(scramble, found.length)) {
-              showSummary();
-              return;
-            }
-            if (session.isCrossBuilt()) {
-              if (attempt < MAX_DEAL_ATTEMPTS) {
-                dealScramble(attempt + 1);
-              } else {
-                showSummary();
-              }
-              return;
-            }
-            dealing = false;
-            btDone.setEnabled(true);
-            showScramble(found);
+    new Thread(() -> {
+      String scramble = nextScramble();
+      runOnUiThread(() -> {
+        if (seq != repSeq || finished || isFinishing() || isDestroyed()) {
+          return;
+        }
+        if (scramble == null || !session.nextRep(scramble)) {
+          showSummary();
+        } else if (session.isCrossBuilt()) {
+          if (attempt < MAX_DEAL_ATTEMPTS) {
+            dealScramble(attempt + 1);
+          } else {
+            showSummary();
           }
-        });
-      }
+        } else {
+          dealing = false;
+          showScramble();
+          solveInBackground(scramble, seq);
+        }
+      });
+    }).start();
+  }
+
+  private void solveInBackground(String scramble, int seq) {
+    new Thread(() -> {
+      FaceSolutions found = SOLVERS.solveFace(face, scramble, targetEdges);
+      runOnUiThread(() -> {
+        if (seq != repSeq || finished) {
+          return;
+        }
+        solutions = found;
+        if (pendingRep != null) {
+          finishScoring();
+        }
+      });
     }).start();
   }
 
@@ -628,12 +673,11 @@ public class CrossDrillActivity extends DrillScreenActivity {
     return sb.toString();
   }
 
-  private void showScramble(FaceSolutions found) {
+  private void showScramble() {
     cube.setState(CubePatternFormat.format(session.getFacelets()));
     cube.setStickering(planningMask);
     setProgress(session.getReps().size() + 1, session.getSpec().getReps());
     showRepStrip(session.getReps().size());
-    solutions = found;
     if (cubeReady) {
       startPlanning();
     }
@@ -641,6 +685,7 @@ public class CrossDrillActivity extends DrillScreenActivity {
 
   private void startPlanning() {
     session.markCaseShown(System.currentTimeMillis(), SmartCubeManager.INSTANCE.moveClockOffsetMs());
+    btDone.setEnabled(true);
     long limit = session.getSpec().getPlanningMs();
     handler.removeCallbacks(planningRanOut);
     if (limit > 0) {

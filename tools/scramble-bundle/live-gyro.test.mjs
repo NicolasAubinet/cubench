@@ -12,7 +12,11 @@ function liveCube() {
   let reads = 0;
   const host = { clientWidth: 300, clientHeight: 300, appendChild() {} };
   const player = { experimentalModel: { twistySceneModel: { orbitCoordinatesRequest: { set() {} } } } };
-  const window = { NTBridge: { orientation() { reads++; return "1,0,0,0"; } } };
+  let ready = 0;
+  const window = { NTBridge: {
+    orientation() { reads++; return "1,0,0,0"; },
+    onReady() { ready++; }
+  } };
   runInNewContext(script, {
     window, performance, setTimeout() {},
     document: { getElementById: () => host, createElement: () => player },
@@ -20,7 +24,7 @@ function liveCube() {
     cancelAnimationFrame(key) { frames.delete(key); }
   });
   return {
-    window,
+    window, player, readyCount: () => ready,
     readsInFourFrames() {
       const before = reads;
       for (let i = 0; i < 4; i++) {
@@ -32,6 +36,27 @@ function liveCube() {
     }
   };
 }
+
+test("timed inspection waits for the puzzle to render, even when the page is already painting", async () => {
+  const { window, player, readyCount, readsInFourFrames } = liveCube();
+  let render;
+  player.experimentalCurrentThreeJSPuzzleObject = async () => ({ quaternion: { w: 1, x: 0, y: 0, z: 0 } });
+  player.experimentalCurrentVantages = async () => [{
+    experimentalNextRenderFinishedCallback(fn) { render = fn; },
+    scheduleRender() {}
+  }];
+  window.ntLiveWaitForRender();
+  window.ntLiveState("{}");
+  await new Promise(resolve => setImmediate(resolve));
+  readsInFourFrames();
+  assert.equal(readyCount(), 0);
+  render();
+  readsInFourFrames();
+  assert.equal(readyCount(), 1);
+  window.ntLiveState("{}");
+  readsInFourFrames();
+  assert.equal(readyCount(), 1);
+});
 
 test("gyro enabled before a slow first scramble starts polling when the cube appears", () => {
   const { window, readsInFourFrames } = liveCube();

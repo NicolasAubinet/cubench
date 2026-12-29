@@ -263,18 +263,25 @@ public abstract class DrillScreenActivity extends NanoTimerActivity
         if (!started || !isDrillRunning() || finished) {
           setEnabled(false);
           DrillScreenActivity.this.getOnBackPressedDispatcher().onBackPressed();
-        } else if (!hasSolvedRep()) {
-          finished = true;
-          if (recorder != null) {
-            recorder.end(DrillEnd.STOPPED);
-          }
-          finish();
         } else {
-          endReason = DrillEnd.STOPPED;
-          showSummary();
+          stopDrill();
         }
       }
     });
+  }
+
+  /** Back can wait for the score of a rep that has already finished. */
+  protected void stopDrill() {
+    if (!hasSolvedRep()) {
+      finished = true;
+      if (recorder != null) {
+        recorder.end(DrillEnd.STOPPED);
+      }
+      finish();
+    } else {
+      endReason = DrillEnd.STOPPED;
+      showSummary();
+    }
   }
 
   /** The bar's arrow is a back press, so it steps out of practice and ends on the summary too. */

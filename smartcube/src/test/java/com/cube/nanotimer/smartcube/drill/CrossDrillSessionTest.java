@@ -170,8 +170,8 @@ public class CrossDrillSessionTest {
   public void extraMovesAreCountedAgainstTheOptimal() {
     CrossDrillSession session = session("D", 1);
     Hand hand = new Hand(session);
-    assertTrue(hand.next("U D", 1));
-    CrossDrillRep rep = hand.turn("R R' D'");
+    assertTrue(hand.next("U D"));
+    CrossDrillRep rep = session.scoreRep(hand.turn("R R' D'"), 1);
     assertNotNull(rep);
     assertTrue(rep.isBuilt());
     assertEquals(3, rep.getMoveCount());
@@ -186,12 +186,12 @@ public class CrossDrillSessionTest {
   public void aHalfTurnIsOneMove() {
     CrossDrillSession session = session("D", 1);
     Hand hand = new Hand(session);
-    assertTrue(hand.next("U D2", 1));
+    assertTrue(hand.next("U D2"));
     assertNull(hand.turn("D"));
     assertEquals("a quarter of the way through it, one move is what has been made",
         1, session.getMoveCount());
 
-    CrossDrillRep rep = hand.turn("D");
+    CrossDrillRep rep = session.scoreRep(hand.turn("D"), 1);
     assertNotNull(rep);
     assertEquals(1, rep.getMoveCount());
     assertEquals("both quarter turns were kept", 2, rep.getMoves().size());
@@ -236,10 +236,41 @@ public class CrossDrillSessionTest {
   }
 
   @Test
+  public void scoringAfterExplorationKeepsTheOriginalFinishAndTiming() {
+    CrossDrillSession session = session("D", 1);
+    Hand hand = new Hand(session);
+    hand.next("U D");
+    hand.look(750);
+    CrossDrillRep finish = hand.turn("R R' D'");
+    session.explore(new CubeMove(Face.D, false, 15_000));
+    assertFalse(session.isCrossBuilt());
+    CrossDrillRep scored = session.scoreRep(finish, 1);
+    assertTrue(scored.isBuilt());
+    assertEquals(750, scored.getPlanningMs());
+    assertEquals(2 * GAP_MS, scored.getExecutionMs());
+    assertEquals(2, scored.getExtraMoves());
+    assertEquals("R R' D'", notation(scored.getMoves()));
+    assertEquals(0, finish.getOptimalLength());
+    assertEquals(Arrays.asList(scored), session.getReps());
+  }
+
+  @Test(expected = IllegalStateException.class)
+  public void anEarlierFinishCannotScoreAnIdenticalNewScramble() {
+    CrossDrillSession session = session("D", 2);
+    Hand hand = new Hand(session);
+    hand.next("D");
+    CrossDrillRep first = hand.turn("D'");
+    session.scoreRep(first, 1);
+    hand.next("D");
+    hand.turn("D'");
+    session.scoreRep(first, 1);
+  }
+
+  @Test
   public void aBufferedTurnFromBeforeInspectionCannotCompleteAnyTarget() {
     for (int target = 2; target <= CrossDrillSession.WITH_PAIR; target++) {
       CrossDrillSession session = new CrossDrillSession(DrillSpec.cross("test", "D", 2, 0, null), target);
-      session.nextRep("D", 1);
+      session.nextRep("D");
       session.markCaseShown(10_000);
       String initial = session.getFacelets();
       CubeMove stale = new CubeMove(Face.D, true, 9_990);
@@ -255,7 +286,8 @@ public class CrossDrillSessionTest {
       assertTrue(rep.isBuilt());
       assertEquals(10, rep.getPlanningMs());
       assertEquals(1, rep.getMoveCount());
-      session.nextRep("R D", 2);
+      rep = session.scoreRep(rep, 1);
+      session.nextRep("R D");
       assertEquals(1, rep.getOptimalLength());
     }
   }
@@ -263,10 +295,10 @@ public class CrossDrillSessionTest {
   @Test
   public void inspectionUsesThePriorOffsetEvenWhenThePacketIsLate() {
     CrossDrillSession session = session("D", 2);
-    session.nextRep("D", 1);
+    session.nextRep("D");
     session.markCaseShown(10_000, 2_000);
     assertNotNull(session.onMove(new CubeMove(Face.D, true, 8_100, 10_100L)));
-    session.nextRep("D", 1);
+    session.nextRep("D");
     session.markCaseShown(11_000, 2_000);
     assertNull(session.onMove(new CubeMove(Face.D, true, 8_999)));
     assertNull(session.onMove(new CubeMove(Face.D, true, 8_999, 11_500L)));
@@ -437,11 +469,7 @@ public class CrossDrillSessionTest {
     }
 
     boolean next(String scramble) {
-      return next(scramble, 0);
-    }
-
-    boolean next(String scramble, int optimalLength) {
-      if (!session.nextRep(scramble, optimalLength)) {
+      if (!session.nextRep(scramble)) {
         return false;
       }
       shownAtMs = clock;

@@ -101,6 +101,11 @@ public final class CrossDrillRep {
     return optimalLength;
   }
 
+  CrossDrillRep withOptimalLength(int length) {
+    return new CrossDrillRep(face, scramble, moves, shownAtMs, planningMs, executionMs,
+        moveCount, length, built, planningExpired, targetEdges);
+  }
+
   /**
    * How many moves over the shortest way, or 0 for a rep that found it. Negative is impossible and
    * an unknown optimal reads as 0 rather than as a suspiciously good rep.

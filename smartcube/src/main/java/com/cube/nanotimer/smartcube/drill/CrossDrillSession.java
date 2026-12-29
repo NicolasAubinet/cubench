@@ -25,7 +25,7 @@ import java.util.List;
  * that was not there is a result, not a rep that did not happen.
  *
  * <p><b>Moves are counted in HTM, not in quarter turns.</b> That is the metric the optimal handed
- * to {@link #nextRep(String, int)} is in, and a rep is scored on the difference between the two, so a
+ * to {@link #scoreRep} is in, and a rep is scored on the difference between the two, so a
  * half turn counted as the two quarter turns the cube reports it as would put every cross
  * containing one a move over an optimal that spells it as one. Consecutive identical turns pair
  * off, as they do in the reconstruction's own folding, and nothing else does: {@code U U'} is two
@@ -71,7 +71,6 @@ public final class CrossDrillSession {
   private long shownAtMs = NOT_SHOWN;
   /** Frozen at inspection: delivery lag on the first turn must not move the start line. */
   private long clockSkewMs;
-  private int optimalLength;
   private boolean planningExpired;
 
   public CrossDrillSession(DrillSpec spec) {
@@ -108,11 +107,6 @@ public final class CrossDrillSession {
    * caller handed one whose cross was already built should do.
    */
   public boolean nextRep(String scramble) {
-    return nextRep(scramble, 0);
-  }
-
-  /** Deal the scramble and its score together so even the first turn can finish a scored rep. */
-  public boolean nextRep(String scramble, int optimalLength) {
     if (isFinished()) {
       running = false;
       return false;
@@ -125,7 +119,6 @@ public final class CrossDrillSession {
     firstMoveMs = 0;
     lastMoveMs = 0;
     shownAtMs = NOT_SHOWN;
-    this.optimalLength = optimalLength;
     planningExpired = false;
     return true;
   }
@@ -143,7 +136,6 @@ public final class CrossDrillSession {
     currentScramble = scramble;
     running = false;
     moves.clear();
-    optimalLength = 0;
   }
 
   /**
@@ -303,11 +295,22 @@ public final class CrossDrillSession {
     long execution = moves.isEmpty() ? 0 : Math.max(0, lastMoveMs - firstMoveMs);
     CrossDrillRep rep = new CrossDrillRep(getFace(), currentScramble,
         new ArrayList<CubeMove>(moves), shownAt, planning, execution, halfTurnCount(moves),
-        optimalLength, built, planningExpired, targetEdges);
+        0, built, planningExpired, targetEdges);
     reps.add(rep);
     running = false;
     shownAtMs = NOT_SHOWN;
     return rep;
+  }
+
+  /** Combine the frozen finish with the solver result before recording or advancing. */
+  public CrossDrillRep scoreRep(CrossDrillRep finish, int optimalLength) {
+    int last = reps.size() - 1;
+    if (running || last < 0 || reps.get(last) != finish || finish.getOptimalLength() != 0) {
+      throw new IllegalStateException("Expected the current unscored cross rep");
+    }
+    CrossDrillRep scored = finish.withOptimalLength(optimalLength);
+    reps.set(last, scored);
+    return scored;
   }
 
   /** The virtual cube as it stands, for drawing. */
