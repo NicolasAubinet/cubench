@@ -1,6 +1,7 @@
 package com.cube.nanotimer.smartcube.drill;
 
 import com.cube.nanotimer.drill.DrillSpec;
+import com.cube.nanotimer.smartcube.step.LastLayerScrambles;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -125,7 +126,7 @@ public final class DailyRun implements DrillSession.Dealer {
     this.blocks = Collections.unmodifiableList(new ArrayList<Block>(blocks));
   }
 
-  /** The service's blocks with at least one rep due; empty for text that is no answer. */
+  /** The service's blocks with at least one playable rep due; empty for text that is no answer. */
   public static List<Block> parse(String reply) {
     List<Block> blocks = new ArrayList<Block>();
     if (reply == null) {
@@ -140,10 +141,11 @@ public final class DailyRun implements DrillSession.Dealer {
         for (int j = 0; j < cases.length(); j++) {
           JSONObject one = cases.getJSONObject(j);
           int reps = one.optInt("reps", 2);
-          if (reps <= 0) {
+          String code = one.optString("code", "");
+          if (reps <= 0 || !LastLayerScrambles.dealsCase(code)) {
             continue;
           }
-          entries.add(new Entry(one.getString("code"), one.optString("reason", COST),
+          entries.add(new Entry(code, one.optString("reason", COST),
               one.has("days") ? Integer.valueOf(one.getInt("days")) : null,
               one.has("slip_kind") ? one.getString("slip_kind") : null,
               one.has("recognition_ms") ? Long.valueOf(one.getLong("recognition_ms")) : null, reps));

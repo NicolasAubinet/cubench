@@ -47,6 +47,19 @@ public class DailyRunTest {
   }
 
   @Test
+  public void unsupportedCasesDoNotAdvertiseUnplayableReps() {
+    String unknown = "{\"code\":\"pll_unknown\",\"reps\":3}";
+    String start = "{\"blocks\":[{\"family\":\"pll\",\"cases\":[";
+    Assert.assertTrue(DailyRun.parse(start + unknown + "]}]}").isEmpty());
+    String mixed = start + unknown + ",{\"code\":\"pll_t\",\"reps\":1}]}]}";
+    DailyRun run = new DailyRun(DailyRun.parse(mixed));
+    Assert.assertEquals(1, run.repsPlanned());
+    Assert.assertEquals("pll_t", run.next());
+    run.record(rep("pll_t", false));
+    Assert.assertTrue(run.isDone());
+  }
+
+  @Test
   public void onlyCasesWithRepsLeftCanKeepADrillOpen() {
     DailyRun run = new DailyRun(DailyRun.parse("{\"blocks\":[{\"family\":\"pll\",\"cases\":["
         + "{\"code\":\"pll_t\",\"reps\":0},{\"code\":\"pll_h\",\"reps\":1}]}]}"));

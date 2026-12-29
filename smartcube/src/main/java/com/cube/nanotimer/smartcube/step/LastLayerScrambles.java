@@ -35,6 +35,11 @@ public final class LastLayerScrambles {
     return CmllCases.codes();
   }
 
+  /** Whether a last-layer drill can deal this code on this version of the app. */
+  public static boolean dealsCase(String code) {
+    return LastLayerAlgorithms.dealsCase(code) || cmllCases().contains(code);
+  }
+
   /**
    * A scramble leaving the given case, or null if that is not a case there is one for. Since it is
    * the case's own algorithm undone, executing that algorithm ends on a solved cube: an OLL is
