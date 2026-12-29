@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat;
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.scrambler.cross.CrossFace;
 import com.cube.nanotimer.scrambler.cross.CrossFormatter;
+import com.cube.nanotimer.scrambler.cross.CrossSolvers.FaceSolutions;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -77,6 +78,7 @@ public class CrossSolutionPanel extends LinearLayout {
   private HorizontalScrollView yoursScroll;
   private TextView tvYours;
   private View bestCell;
+  private LinearLayout targets;
   private TextView tvBestLabel;
   private View altGroup;
   private TextView tvAltIndex;
@@ -113,6 +115,7 @@ public class CrossSolutionPanel extends LinearLayout {
     yoursScroll = findViewById(R.id.svCrossYours);
     tvYours = findViewById(R.id.tvCrossYours);
     bestCell = findViewById(R.id.llCrossBest);
+    targets = findViewById(R.id.llCrossTargets);
     tvBestLabel = findViewById(R.id.tvCrossBestLabel);
     altGroup = findViewById(R.id.llCrossAlts);
     tvAltIndex = findViewById(R.id.tvCrossAltIndex);
@@ -240,6 +243,26 @@ public class CrossSolutionPanel extends LinearLayout {
     showWay(0);
   }
 
+  /** Offer the shortest ways for the user's own edges without interrupting playback. */
+  public void offerBuiltEdges(int edges, FaceSolutions any, FaceSolutions built) {
+    if (built.solutions.isEmpty()) {
+      return;
+    }
+    targets.removeAllViews();
+    targets.setVisibility(VISIBLE);
+    new SegmentedControl(getContext(), targets, new String[] {
+        getResources().getString(R.string.cross_any_edges, edges),
+        getResources().getString(R.string.cross_your_edges)}, index -> {
+          FaceSolutions selected = index == 0 ? any : built;
+          boolean walking = step != OFF_TRACK;
+          showSolutions(selected.solutions, selected.length);
+          if (walking) {
+            rewind();
+            render();
+          }
+        });
+  }
+
   /** As {@link #showSolutions}, the cube standing on the scramble: walked from the first move. */
   public void showSolutionsAtStart(List<String[]> ways, int length) {
     showSolutions(ways, length);
@@ -251,6 +274,8 @@ public class CrossSolutionPanel extends LinearLayout {
 
   /** Between reps is the only time there is an answer to show. */
   public void hideSolutions() {
+    targets.setVisibility(GONE);
+    targets.removeAllViews();
     solutions = null;
     display = null;
     bestCell.setVisibility(GONE);

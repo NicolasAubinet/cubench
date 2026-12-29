@@ -17,16 +17,50 @@ import java.util.Arrays;
 import java.util.List;
 import org.junit.Test;
 
-/**
- * What a cross drill rests on, and it is one claim: the rep is over when four edges are home, which
- * happens long before the cube is solved and is the whole difference from the case drills.
- */
 public class CrossDrillSessionTest {
 
   private static final long GAP_MS = 40;
 
   private static final String[] FACES = {"U", "D", "L", "R", "F", "B"};
   private static final String[] OPPOSITES = {"D", "U", "R", "L", "B", "F"};
+
+  @Test
+  public void stopsOnTheRequestedEdgeAndLeavesExplorationUntimed() {
+    for (int target = 2; target <= 4; target++) {
+      CrossDrillSession session = new CrossDrillSession(DrillSpec.cross("test", "D", 1, 0, null), target);
+      Hand hand = new Hand(session);
+      hand.next("R L F B");
+      assertFalse(session.isCrossBuilt());
+      assertEquals(4, session.getCrossEdges().length);
+      CrossDrillRep rep = hand.turn("B' F' L' R'");
+      assertTrue(rep.isBuilt());
+      assertEquals(target, rep.getTargetEdges());
+      assertEquals(target, rep.getMoveCount());
+      session.explore(asReported("D").get(0));
+      assertEquals(target, rep.getMoves().size());
+      assertTrue(session.isFinished());
+    }
+  }
+
+  @Test
+  public void partialTargetCanBeAlreadyBuiltMissedOrExceeded() {
+    CrossDrillSession session = new CrossDrillSession(DrillSpec.cross("test", "D", 2, 0, null), 2);
+    Hand hand = new Hand(session);
+    hand.next("L R");
+    assertTrue(session.isCrossBuilt());
+    hand.next("D");
+    assertNull(hand.turn("U"));
+    assertFalse(session.declareFinished().isBuilt());
+    hand.next("D");
+    CrossDrillRep rep = hand.turn("D'");
+    assertTrue(rep.isBuilt());
+    assertEquals(2, rep.getTargetEdges());
+  }
+
+  @Test(expected = IllegalArgumentException.class)
+  public void rejectsAnImpossibleTarget() {
+    new CrossDrillSession(DrillSpec.cross("test", "D", 1, 0, null), 5);
+  }
 
   /**
    * The distinguishing fact. A cube with only its top layer turned is nowhere near solved, and its

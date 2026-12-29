@@ -1683,11 +1683,41 @@ public class ServiceProviderTest {
     List<DrillCrossRep> reps = provider.getDrillCrossReps(crossDrill);
     assertEquals(2, reps.size());
     assertEquals("D", reps.get(0).getFace());
+    assertEquals(4, reps.get(0).getTargetEdges());
     assertEquals(9, reps.get(0).getMoveCount());
     assertEquals(6, reps.get(0).getOptimalLength());
     assertEquals(3, reps.get(0).getExtraMoves());
     assertEquals(0, reps.get(1).getExtraMoves());
     assertEquals(0, provider.getDrillCaseStatistics(50).size()); // and in no case tally either
+  }
+
+  @Test
+  public void testOldCrossRepsMigrateToFourEdges() {
+    try (SQLiteDatabase db = SQLiteDatabase.create(null)) {
+      db.execSQL("CREATE TABLE drill_cross_rep (move_count INTEGER)");
+      db.execSQL("INSERT INTO drill_cross_rep VALUES (7)");
+      DBUpgradeScripts.addCrossTargetEdges(db);
+      try (Cursor row = db.rawQuery("SELECT move_count, target_edges FROM drill_cross_rep", null)) {
+        assertTrue(row.moveToFirst());
+        assertEquals(7, row.getInt(0));
+        assertEquals(4, row.getInt(1));
+      }
+    }
+  }
+
+  @Test
+  public void testPartialCrossRetainsTargetAndScore() {
+    deleteDrills();
+    for (int edges = 2; edges <= 3; edges++) {
+      long id = provider.addDrill(drill("cross", 1));
+      provider.addDrillCrossRep(id, new DrillCrossRep(0, "F", SCRAMBLE, "R@0", 1200, 0, 1,
+          0, true, false, edges));
+      provider.setDrillCrossRepOptimalLength(id, 0, 1);
+      DrillCrossRep saved = provider.getDrillCrossReps(id).get(0);
+      assertEquals(edges, saved.getTargetEdges());
+      assertEquals(1, saved.getOptimalLength());
+      assertTrue(saved.isBuilt());
+    }
   }
 
   // A search that lands after its rep fills the length in rather than leaving the row unwritten.

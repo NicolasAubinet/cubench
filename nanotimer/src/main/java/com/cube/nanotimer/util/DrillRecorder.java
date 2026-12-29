@@ -160,7 +160,7 @@ public class DrillRecorder {
     lastCross = new DrillCrossRep(lastCrossPosition, rep.getFace(), rep.getScramble(),
         SolveMovesFormat.format(rep.getMoves(), rep.getShownAtMs()), rep.getPlanningMs(),
         rep.getExecutionMs(), rep.getMoveCount(), rep.getOptimalLength(), rep.isBuilt(),
-        rep.isPlanningExpired());
+        rep.isPlanningExpired(), rep.getTargetEdges());
     store(lastCross);
   }
 

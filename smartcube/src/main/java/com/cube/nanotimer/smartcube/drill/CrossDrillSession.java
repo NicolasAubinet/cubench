@@ -13,11 +13,8 @@ import java.util.List;
  * A cross drill being run: a whole scramble stands on the virtual cube, the smart cube is the input,
  * and the rep is over the moment the cross is there.
  *
- * <p><b>Not {@link CubieCube#isSolved}.</b> That is what ends a last layer rep, and it is the wrong
- * question here: only four edges are being asked for and the other sixteen pieces are meant to be
- * left where the scramble put them. So the check is those four edges home and the right way up, and
- * everything the case drills carries over unchanged, the frame included: the cube reports its turns
- * against its own centres, and home is measured against those same centres.
+ * <p>All four cross pieces are visible during planning. The rep ends when any two, three or
+ * four of them, as requested, are home and oriented against the cube's own centres.
  *
  * <p><b>A wrong cross cannot end itself, so it is announced.</b> There is no state that says "this
  * user believes they are finished", and waiting for one that never comes would leave a rep running
@@ -56,6 +53,7 @@ public final class CrossDrillSession {
 
   private final DrillSpec spec;
   private final int[] crossEdges;
+  private final int targetEdges;
   private final List<CrossDrillRep> reps = new ArrayList<CrossDrillRep>();
 
   private CubieCube cube = new CubieCube();
@@ -71,9 +69,17 @@ public final class CrossDrillSession {
   private boolean planningExpired;
 
   public CrossDrillSession(DrillSpec spec) {
+    this(spec, 4);
+  }
+
+  public CrossDrillSession(DrillSpec spec, int targetEdges) {
     if (spec.getType() != DrillSpec.Type.CROSS) {
       throw new IllegalArgumentException("Not a cross drill: " + spec.getType());
     }
+    if (targetEdges < 2 || targetEdges > 4) {
+      throw new IllegalArgumentException("Expected 2, 3 or 4 cross edges");
+    }
+    this.targetEdges = targetEdges;
     this.spec = spec;
     this.crossEdges = CROSS_EDGES[FACE_ORDER.indexOf(spec.getCrossFace())];
   }
@@ -226,19 +232,41 @@ public final class CrossDrillSession {
     FaceTurns.apply(cube, currentScramble);
   }
 
-  /** Whether the four edges of the drilled face are home and the right way up. */
+  /** Whether enough edges of the drilled face are home and the right way up. */
   public boolean isCrossBuilt() {
+    return Integer.bitCount(homeEdges()) >= targetEdges;
+  }
+
+  private int homeEdges() {
     int[] cp = new int[8];
     int[] co = new int[8];
     int[] ep = new int[12];
     int[] eo = new int[12];
     cube.toPermutation(cp, co, ep, eo);
+    int home = 0;
     for (int slot : crossEdges) {
-      if (ep[slot] != slot || eo[slot] != 0) {
-        return false;
+      if (ep[slot] == slot && eo[slot] == 0) {
+        home |= 1 << slot;
       }
     }
-    return true;
+    return home;
+  }
+
+  /** Other face of each solved edge, independent of the solver's cubie numbering. */
+  public List<String> getSolvedSides() {
+    int home = homeEdges();
+    List<String> sides = new ArrayList<>();
+    for (int i = 0; i < CROSS_EDGES.length; i++) {
+      if (CROSS_EDGES[i] == crossEdges) {
+        continue;
+      }
+      for (int slot : CROSS_EDGES[i]) {
+        if ((home & (1 << slot)) != 0) {
+          sides.add(String.valueOf(FACE_ORDER.charAt(i)));
+        }
+      }
+    }
+    return sides;
   }
 
   /**
@@ -268,7 +296,7 @@ public final class CrossDrillSession {
     long execution = moves.isEmpty() ? 0 : Math.max(0, lastMoveMs - firstMoveMs);
     CrossDrillRep rep = new CrossDrillRep(getFace(), currentScramble,
         new ArrayList<CubeMove>(moves), shownAt, planning, execution, halfTurnCount(moves),
-        optimalLength, built, planningExpired);
+        optimalLength, built, planningExpired, targetEdges);
     reps.add(rep);
     running = false;
     shownAtMs = NOT_SHOWN;

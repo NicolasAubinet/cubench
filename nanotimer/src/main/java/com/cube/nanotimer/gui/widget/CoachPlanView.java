@@ -1309,6 +1309,7 @@ public class CoachPlanView {
       // Untimed whatever the plan says: planning the whole cross at all comes before planning it fast.
       String face = DrillSetupActivity.layerFace().opposite().name();
       intent = new Intent(activity, CrossDrillActivity.class);
+      intent.putExtra(CrossDrillActivity.EXTRA_TARGET_EDGES, DrillSetupActivity.crossTarget());
       intent.putExtra(CrossDrillActivity.EXTRA_SPEC, DrillSpec.cross(spec.getId(), face,
           spec.getReps(), 0, spec.getLabel()).toJson());
     } else if (spec.getType() == DrillSpec.Type.F2L_FIRST_PAIR) {

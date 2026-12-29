@@ -15,6 +15,11 @@ import java.util.List;
 
 public class DBUpgradeScripts {
 
+  public static void addCrossTargetEdges(SQLiteDatabase db) {
+    db.execSQL("ALTER TABLE " + DB.TABLE_DRILL_CROSS_REP + " ADD COLUMN "
+        + DB.COL_DRILL_CROSS_REP_TARGET_EDGES + " INTEGER NOT NULL DEFAULT 4");
+  }
+
   public static void calculateAndUpdateAvg50(SQLiteDatabase db) {
     List<Integer> solveTypeIds = getAllSolveTypesIds(db);
 //    Log.i("[Avg50]", solveTypeIds.size() + " solve types.");

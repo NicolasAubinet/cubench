@@ -19,6 +19,7 @@ import java.util.List;
 public final class CrossDrillRep {
 
   private final String face;
+  private final int targetEdges;
   private final String scramble;
   private final List<CubeMove> moves;
   private final long shownAtMs;
@@ -36,8 +37,9 @@ public final class CrossDrillRep {
 
   CrossDrillRep(String face, String scramble, List<CubeMove> moves, long shownAtMs,
       long planningMs, long executionMs, int moveCount, int optimalLength, boolean built,
-      boolean planningExpired) {
+      boolean planningExpired, int targetEdges) {
     this.face = face;
+    this.targetEdges = targetEdges;
     this.scramble = scramble;
     this.moves = Collections.unmodifiableList(moves);
     this.shownAtMs = shownAtMs;
@@ -52,6 +54,10 @@ public final class CrossDrillRep {
   /** The face the cross was asked for, as its letter. */
   public String getFace() {
     return face;
+  }
+
+  public int getTargetEdges() {
+    return targetEdges;
   }
 
   /** The scramble the cross was to be found in, so a rep can be looked at again. */

@@ -10,8 +10,7 @@ import java.util.List;
 import java.util.Queue;
 
 /**
- * Solves the CFOP "cross" for one face of a 3x3: the 4 edges of that face placed home with correct
- * orientation, ignoring corners and the other 8 edges.
+ * Solves a fixed set of two, three or four cross edges, placing each home with correct orientation.
  *
  * <p>The cross is a tiny sub-problem &mdash; 4 distinguishable edges among 12 slots
  * ({@code 12*11*10*9 = 11880}) each flipped or not ({@code 2^4 = 16}) gives {@value #N_STATES}
@@ -19,8 +18,7 @@ import java.util.Queue;
  * table once, then "solve" a scramble by gradient descent: from the scrambled state, follow every
  * move that strictly decreases the distance. This yields <em>all</em> optimal solutions instantly.
  *
- * <p>Each instance handles one face (its 4 home edges); per-face tables avoid whole-cube rotation
- * and move-remapping. The goal test is uniform: those 4 edges home with orientation 0.
+ * <p>For a partial cross the same ranking gives 528 states per pair or 10,560 per triple.
  *
  * <p>Pure synchronous analysis &mdash; no Service/DB, no caching, no generation pool.
  */
@@ -32,21 +30,20 @@ public class CrossSolver {
   /** All 18 face turns, in {@link Move} declaration order. */
   private static final Move[] MOVES = Move.values();
 
-  /** Home indices of the 4 edges making up this cross. */
-  private final byte[] crossPieces;
+  private final int edgeCount;
   /** {@code crossIndex[homeIndex]} = 0..3 for a cross edge, -1 otherwise. */
   private final int[] crossIndex;
   /** Distance-to-solved for every cross coordinate. */
   private final byte[] distance;
 
   public CrossSolver(byte[] crossPieces) {
-    if (crossPieces.length != 4) {
-      throw new IllegalArgumentException("A cross is defined by exactly 4 edges");
+    edgeCount = crossPieces.length;
+    if (edgeCount < 2 || edgeCount > 4) {
+      throw new IllegalArgumentException("Expected 2, 3 or 4 cross edges");
     }
-    this.crossPieces = crossPieces.clone();
     this.crossIndex = new int[12];
     Arrays.fill(crossIndex, -1);
-    for (int k = 0; k < 4; k++) {
+    for (int k = 0; k < edgeCount; k++) {
       crossIndex[crossPieces[k]] = k;
     }
     this.distance = buildTable();
@@ -83,8 +80,7 @@ public class CrossSolver {
 
   /** All optimal solutions to this cross for the given edge state ({@code perm}, {@code orient}). */
   public List<String[]> solve(byte[] perm, byte[] orient) {
-    int startIndex = encode(perm, orient);
-    int depth = distance[startIndex];
+    int depth = optimalLength(perm, orient);
     List<String[]> solutions = new ArrayList<>();
     descend(perm, orient, depth, new String[depth], 0, solutions);
     return solutions;
@@ -93,7 +89,11 @@ public class CrossSolver {
   /** Optimal cross length (HTM) for the given scramble. */
   public int optimalLength(String scramble) {
     byte[][] state = ScrambleParser.toEdgeState(scramble);
-    return distance[encode(state[0], state[1])];
+    return optimalLength(state[0], state[1]);
+  }
+
+  int optimalLength(byte[] perm, byte[] orient) {
+    return distance[encode(perm, orient)];
   }
 
   // Collects every move sequence of the minimal length that solves the cross, by following the
@@ -115,7 +115,11 @@ public class CrossSolver {
 
   // One BFS from the solved cross over the whole sub-space, deduped by cross coordinate.
   private byte[] buildTable() {
-    byte[] dist = new byte[N_STATES];
+    int states = 1 << edgeCount;
+    for (int k = 0; k < edgeCount; k++) {
+      states *= 12 - k;
+    }
+    byte[] dist = new byte[states];
     Arrays.fill(dist, (byte) -1);
 
     byte[] perm = new byte[12];
@@ -145,25 +149,20 @@ public class CrossSolver {
     return dist;
   }
 
-  // Maps an edge state to a unique index in [0, N_STATES), considering only this cross's 4 edges.
-  // index = placementRank * 16 + orientationBits, where placementRank is the rank of the ordered
-  // assignment of the 4 cross edges to slots (mixed radix 12,11,10,9) and orientationBits packs
-  // their 4 orientation flips.
+  // Mixed-radix placement rank (12, 11, ...) followed by one flip bit per target edge.
   private int encode(byte[] perm, byte[] orient) {
-    int[] slotOf = new int[4];
-    int[] orientOf = new int[4];
+    int[] slotOf = new int[edgeCount];
     for (int s = 0; s < 12; s++) {
       int k = crossIndex[perm[s]];
       if (k >= 0) {
         slotOf[k] = s;
-        orientOf[k] = orient[s];
       }
     }
 
     int rank = 0;
     int orientBits = 0;
     boolean[] used = new boolean[12];
-    for (int k = 0; k < 4; k++) {
+    for (int k = 0; k < edgeCount; k++) {
       int slot = slotOf[k];
       int r = 0;
       for (int s = 0; s < slot; s++) {
@@ -173,9 +172,9 @@ public class CrossSolver {
       }
       rank = rank * (12 - k) + r;
       used[slot] = true;
-      orientBits = orientBits * 2 + orientOf[k];
+      orientBits = orientBits * 2 + orient[slot];
     }
-    return rank * 16 + orientBits;
+    return (rank << edgeCount) + orientBits;
   }
 
   private static byte[] pack(byte[] perm, byte[] orient) {

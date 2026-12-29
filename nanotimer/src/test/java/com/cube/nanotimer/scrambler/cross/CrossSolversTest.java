@@ -2,6 +2,9 @@ package com.cube.nanotimer.scrambler.cross;
 
 import com.cube.nanotimer.Options.CrossNeutrality;
 import com.cube.nanotimer.scrambler.cross.CrossSolvers.FaceSolutions;
+import com.cube.nanotimer.scrambler.randomstate.Move;
+import com.cube.nanotimer.drill.DrillSpec;
+import com.cube.nanotimer.smartcube.drill.CrossDrillSession;
 
 import org.junit.Assert;
 import org.junit.Test;
@@ -9,6 +12,8 @@ import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
 
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Random;
 
@@ -17,6 +22,96 @@ public class CrossSolversTest {
 
   private static final String[] FACES = { "U", "D", "R", "L", "F", "B" };
   private static final String[] SUFFIXES = { "", "2", "'" };
+
+  @Test
+  public void partialSolutionsMatchExhaustiveTwoTurnSearchOnEveryFace() {
+    CrossSolvers solvers = new CrossSolvers();
+    for (CrossFace face : CrossFace.values()) {
+      for (int target = 2; target <= 3; target++) {
+        CrossDrillSession session = new CrossDrillSession(
+            DrillSpec.cross("test", face.name(), 1, 0, null), target);
+        for (String scramble : new String[] {"R U", "F2 B", "L D'", face.name(), "R2 F'"}) {
+          Set<String> expected = new HashSet<>();
+          session.nextRep(scramble);
+          if (session.isCrossBuilt()) {
+            expected.add("");
+          } else {
+            for (Move first : Move.values()) {
+              session.nextRep(scramble + " " + first.name);
+              if (session.isCrossBuilt()) {
+                expected.add(first.name);
+              }
+            }
+            if (expected.isEmpty()) {
+              for (Move first : Move.values()) {
+                for (Move second : Move.values()) {
+                  String way = first.name + " " + second.name;
+                  session.nextRep(scramble + " " + way);
+                  if (session.isCrossBuilt()) {
+                    expected.add(way);
+                  }
+                }
+              }
+            }
+          }
+          FaceSolutions result = solvers.solveFace(face, scramble, target);
+          Set<String> actual = new HashSet<>();
+          for (String[] way : result.solutions) {
+            Assert.assertTrue(actual.add(String.join(" ", way)));
+          }
+          Assert.assertEquals(face + " " + target + ": " + scramble, expected, actual);
+        }
+      }
+    }
+  }
+
+  @Test
+  public void randomPartialSolutionsReplayOnTheSmartCubeAndKeepTiedFaces() {
+    CrossSolvers solvers = new CrossSolvers();
+    Random random = new Random(39);
+    for (int edges = 2; edges <= 3; edges++) {
+      for (int n = 0; n < 20; n++) {
+        String scramble = randomScramble(random, 25);
+        List<FaceSolutions> all = solvers.solve(scramble, CrossNeutrality.FULL, CrossFace.D, edges);
+        Assert.assertEquals(6, all.size());
+        int previous = 0;
+        for (FaceSolutions result : all) {
+          Assert.assertTrue(result.length >= previous);
+          previous = result.length;
+          CrossDrillSession session = new CrossDrillSession(
+              DrillSpec.cross("test", result.face.name(), 1, 0, null), edges);
+          Assert.assertFalse(result.solutions.isEmpty());
+          Set<String> seen = new HashSet<>();
+          for (String[] way : result.solutions) {
+            Assert.assertTrue(seen.add(String.join(" ", way)));
+            session.nextRep(scramble + " " + String.join(" ", way));
+            Assert.assertTrue(session.isCrossBuilt());
+          }
+          FaceSolutions chosen = solvers.solveBuilt(result.face, scramble, edges, session.getSolvedSides());
+          Assert.assertEquals(result.length, chosen.length);
+          Assert.assertFalse(chosen.solutions.isEmpty());
+          for (String[] way : chosen.solutions) {
+            Assert.assertTrue(seen.contains(String.join(" ", way)));
+          }
+        }
+      }
+    }
+  }
+
+  @Test
+  public void canCompareTheChosenEdgesWithTheEasiestOnes() {
+    CrossSolvers solvers = new CrossSolvers();
+    String scramble = "R L F";
+    FaceSolutions any = solvers.solveFace(CrossFace.D, scramble, 2);
+    Assert.assertEquals(1, any.length);
+    CrossDrillSession session = new CrossDrillSession(DrillSpec.cross("test", "D", 1, 0, null), 2);
+    session.nextRep(scramble + " B F' R'");
+    FaceSolutions own = solvers.solveBuilt(CrossFace.D, scramble, 2, session.getSolvedSides());
+    Assert.assertEquals(2, own.length);
+    for (String[] way : own.solutions) {
+      Assert.assertTrue(solvesCross(scramble, way, new byte[] {8, 9}));
+    }
+  }
 
   @Test
   public void testEveryFaceSolvedOptimally() {

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
   <string name="app_name">Cubench</string>
   <!-- The logotype, not the app's name: a brand mark, so it is not translated and not capitalised
        by the view. -->
@@ -356,7 +356,7 @@
   <string name="cross_neutrality_dual">Dual</string>
   <string name="cross_neutrality_full">Full</string>
   <string name="cross_help_title">About the cross solver</string>
-  <string name="cross_help_body">The shortest cross solutions for the current scramble. Each solution shown for a color is the shortest possible for that cross.</string>
+  <string name="cross_help_body">Choose 2, 3 or 4 edges. For each color, the solver finds the shortest way to place that many cross edges, whichever ones are easiest.</string>
   <string name="cross_help_specific">Only the color you pick below.</string>
   <string name="cross_help_dual">That color and the one opposite it, shortest first.</string>
   <string name="cross_help_full">All six colors, shortest first, with the shortest starred.</string>
@@ -1290,13 +1290,23 @@
 
   <!-- Cross drill -->
   <string name="drill_cross_title">Cross drill</string>
+  <!-- Edge targets are always 2, 3 or 4. -->
+  <string name="cross_edges" tools:ignore="PluralsCandidate">%d edges</string>
+  <string name="cross_any_edges" tools:ignore="PluralsCandidate">Any %d edges</string>
+  <string name="cross_your_edges">Your edges</string>
+  <string name="drill_partial_cross_hint">Choose the easiest edges. The rep ends as soon as they match their centers.</string>
+  <string name="drill_partial_cross_plan" tools:ignore="PluralsCandidate">Plan any %d cross edges</string>
+  <string name="drill_partial_cross_missed">Target missed</string>
+  <string name="drill_partial_cross_pending" tools:ignore="PluralsCandidate">Still short of %d edges</string>
+  <string name="drill_partial_cross_timeout" tools:ignore="PluralsCandidate">Time is up. Solve %d edges from memory.</string>
+  <string name="drill_partial_cross_empty">No targets reached</string>
+  <string name="cross_one_move">1 move</string>
   <string name="drill_cross_done">Done</string>
   <string name="drill_cross_next">Next</string>
   <string name="drill_cross_dealing">Dealing a scramble</string>
   <string name="drill_cross_plan_it">Plan the cross, then turn</string>
   <string name="drill_cross_planning_left">%d seconds to plan</string>
   <string name="drill_cross_planning_over">Time is up, build it from memory</string>
-  <string name="drill_cross_moves">%d moves</string>
   <string name="drill_cross_not_yet">%d moves, and that is not a cross yet</string>
   <string name="drill_cross_rep_moves">%d moves</string>
   <string name="drill_cross_verdict_optimal">Optimal</string>

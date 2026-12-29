@@ -341,7 +341,7 @@
   <string name="cross_neutrality_dual">Double</string>
   <string name="cross_neutrality_full">Complète</string>
   <string name="cross_help_title">À propos du solveur de croix</string>
-  <string name="cross_help_body">Les croix les plus courtes pour le mélange en cours. Pour chaque couleur, toutes les solutions affichées ont la longueur minimale.</string>
+  <string name="cross_help_body">Choisissez 2, 3 ou 4 arêtes. Pour chaque couleur, le solveur cherche le moyen le plus court de placer ce nombre d’arêtes de la croix, en privilégiant les plus faciles.</string>
   <string name="cross_help_specific">Seulement la couleur choisie ci-dessous.</string>
   <string name="cross_help_dual">Cette couleur et sa couleur opposée, la plus courte d\'abord.</string>
   <string name="cross_help_full">Les six couleurs, de la plus courte à la plus longue, la plus courte marquée d\'une étoile.</string>
@@ -1241,13 +1241,22 @@
 
   <!-- Entrainement de croix -->
   <string name="drill_cross_title">Drill de croix</string>
+  <string name="cross_edges">%d arêtes</string>
+  <string name="cross_any_edges">%d arêtes au choix</string>
+  <string name="cross_your_edges">Vos arêtes</string>
+  <string name="drill_partial_cross_hint">Choisissez les arêtes les plus faciles. La répétition se termine dès qu’elles sont alignées avec leurs centres.</string>
+  <string name="drill_partial_cross_plan">Préparez %d arêtes au choix</string>
+  <string name="drill_partial_cross_missed">Objectif manqué</string>
+  <string name="drill_partial_cross_pending">Moins de %d arêtes placées</string>
+  <string name="drill_partial_cross_timeout">Temps écoulé. Placez %d arêtes de mémoire.</string>
+  <string name="drill_partial_cross_empty">Aucun objectif atteint</string>
+  <string name="cross_one_move">1 mouvement</string>
   <string name="drill_cross_done">Terminé</string>
   <string name="drill_cross_next">Suivant</string>
   <string name="drill_cross_dealing">Mélange en préparation</string>
   <string name="drill_cross_plan_it">Préparez la croix, puis tournez</string>
   <string name="drill_cross_planning_left">%d secondes pour réfléchir</string>
   <string name="drill_cross_planning_over">Temps écoulé, faites-la de mémoire</string>
-  <string name="drill_cross_moves">%d mouvements</string>
   <string name="drill_cross_not_yet">%d mouvements, et ce n\'est pas encore une croix</string>
   <string name="drill_cross_rep_moves">%d mouvements</string>
   <string name="drill_cross_verdict_optimal">Optimal</string>

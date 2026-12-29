@@ -1150,6 +1150,7 @@ public class ServiceProviderImpl implements ServiceProvider {
     values.put(DB.COL_DRILL_CROSS_REP_DRILL_ID, drillId);
     values.put(DB.COL_DRILL_CROSS_REP_POSITION, rep.getPosition());
     values.put(DB.COL_DRILL_CROSS_REP_FACE, rep.getFace());
+    values.put(DB.COL_DRILL_CROSS_REP_TARGET_EDGES, rep.getTargetEdges());
     values.put(DB.COL_DRILL_CROSS_REP_SCRAMBLE, rep.getScramble());
     values.put(DB.COL_DRILL_CROSS_REP_MOVES, rep.getMoves());
     values.put(DB.COL_DRILL_CROSS_REP_PLANNING, rep.getPlanningMs());
@@ -1307,6 +1308,7 @@ public class ServiceProviderImpl implements ServiceProvider {
     q.append("     , ").append(DB.COL_DRILL_CROSS_REP_OPTIMAL_LENGTH);
     q.append("     , ").append(DB.COL_DRILL_CROSS_REP_BUILT);
     q.append("     , ").append(DB.COL_DRILL_CROSS_REP_PLANNING_EXPIRED);
+    q.append("     , ").append(DB.COL_DRILL_CROSS_REP_TARGET_EDGES);
     q.append("  FROM ").append(DB.TABLE_DRILL_CROSS_REP);
     q.append(" WHERE ").append(DB.COL_DRILL_CROSS_REP_DRILL_ID).append(" = ?");
     q.append(" ORDER BY ").append(DB.COL_DRILL_CROSS_REP_POSITION);
@@ -1317,7 +1319,7 @@ public class ServiceProviderImpl implements ServiceProvider {
       for (cursor.moveToFirst(); !cursor.isAfterLast(); cursor.moveToNext()) {
         reps.add(new DrillCrossRep(cursor.getInt(0), cursor.getString(1), cursor.getString(2),
             cursor.getString(3), cursor.getLong(4), cursor.getLong(5), cursor.getInt(6),
-            cursor.getInt(7), cursor.getInt(8) == 1, cursor.getInt(9) == 1));
+            cursor.getInt(7), cursor.getInt(8) == 1, cursor.getInt(9) == 1, cursor.getInt(10)));
       }
       cursor.close();
     }

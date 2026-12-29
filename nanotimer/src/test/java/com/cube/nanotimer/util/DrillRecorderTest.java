@@ -36,6 +36,20 @@ public class DrillRecorderTest {
   private static final long GAP_MS = 40;
 
   @Test
+  public void recordsRequestedEdgesEvenWhenAllFourFinishTogether() {
+    Writer writer = new Writer();
+    DrillRecorder recorder = new DrillRecorder(writer, crossSpec(), true);
+    CrossDrillSession session = new CrossDrillSession(crossSpec(), 2);
+    session.nextRep("D");
+    session.markCaseShown(SHOWN_AT_MS);
+    recorder.record(session.onMove(new CubeMove(Face.D, true, SHOWN_AT_MS + GAP_MS)));
+    recorder.setLastOptimalLength(1);
+    writer.openWith(2);
+    assertEquals(2, writer.crossReps.get(0).getTargetEdges());
+    assertEquals(1, writer.crossReps.get(0).getOptimalLength());
+  }
+
+  @Test
   public void aCasualDrillWritesNoDrillAndTalliesOnlyFinishedReps() {
     Writer writer = new Writer();
     DrillRecorder recorder = new DrillRecorder(writer, caseSpec(3), false);

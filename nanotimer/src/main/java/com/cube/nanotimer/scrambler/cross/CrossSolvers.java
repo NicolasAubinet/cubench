@@ -3,9 +3,11 @@ package com.cube.nanotimer.scrambler.cross;
 import com.cube.nanotimer.Options.CrossNeutrality;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -24,7 +26,7 @@ import java.util.Map;
  */
 public class CrossSolvers {
 
-  private final Map<CrossFace, CrossSolver> byFace = new EnumMap<>(CrossFace.class);
+  private final Map<Integer, CrossSolver> byPieces = new HashMap<>();
 
   /** All optimal solutions for one face's cross, with their (shared, optimal) length. */
   public static class FaceSolutions {
@@ -39,23 +41,80 @@ public class CrossSolvers {
     }
   }
 
-  private CrossSolver forFace(CrossFace face) {
-    CrossSolver solver = byFace.get(face);
+  private synchronized CrossSolver forPieces(int mask) {
+    CrossSolver solver = byPieces.get(mask);
     if (solver == null) {
-      solver = new CrossSolver(face.getCrossPieces());
-      byFace.put(face, solver);
+      byte[] pieces = new byte[Integer.bitCount(mask)];
+      int i = 0;
+      for (int bits = mask; bits != 0; bits &= bits - 1) {
+        pieces[i++] = (byte) Integer.numberOfTrailingZeros(bits);
+      }
+      solver = new CrossSolver(pieces);
+      byPieces.put(mask, solver);
     }
     return solver;
   }
 
   /** The optimal cross length (HTM) on a single face, without listing the solutions. */
-  public synchronized int optimalLength(CrossFace face, String scramble) {
-    return forFace(face).optimalLength(scramble);
+  public int optimalLength(CrossFace face, String scramble) {
+    return forPieces(maskOf(face)).optimalLength(scramble);
+  }
+
+  private static int maskOf(CrossFace face) {
+    int mask = 0;
+    for (byte piece : face.getCrossPieces()) {
+      mask |= 1 << piece;
+    }
+    return mask;
   }
 
   /** All optimal solutions for a single face. */
   public FaceSolutions solveFace(CrossFace face, String scramble) {
-    return new FaceSolutions(face, forFace(face).solve(scramble));
+    return new FaceSolutions(face, forPieces(maskOf(face)).solve(scramble));
+  }
+
+  public FaceSolutions solveFace(CrossFace face, String scramble, int edges) {
+    return edges == 4 ? solveFace(face, scramble) : shortest(face, scramble, edges, maskOf(face));
+  }
+
+  /** Best way to place the requested number among the edges home when the rep ended. */
+  public FaceSolutions solveBuilt(CrossFace face, String scramble, int edges, List<String> sides) {
+    int home = 0;
+    for (String side : sides) {
+      home |= maskOf(CrossFace.valueOf(side));
+    }
+    return shortest(face, scramble, edges, home & maskOf(face));
+  }
+
+  private FaceSolutions shortest(CrossFace face, String scramble, int edges, int available) {
+    if (edges < 2 || edges > 4) {
+      throw new IllegalArgumentException("Expected 2, 3 or 4 cross edges");
+    }
+    byte[][] start = ScrambleParser.toEdgeState(scramble);
+    int best = Integer.MAX_VALUE;
+    List<CrossSolver> winners = new ArrayList<>();
+    for (int mask = available; mask != 0; mask = (mask - 1) & available) {
+      if (Integer.bitCount(mask) != edges) {
+        continue;
+      }
+      CrossSolver solver = forPieces(mask);
+      int length = solver.optimalLength(start[0], start[1]);
+      if (length < best) {
+        best = length;
+        winners.clear();
+      }
+      if (length == best) {
+        winners.add(solver);
+      }
+    }
+    // One last turn can solve several subsets at once.
+    Map<List<String>, String[]> ways = new LinkedHashMap<>();
+    for (CrossSolver solver : winners) {
+      for (String[] way : solver.solve(start[0], start[1])) {
+        ways.put(Arrays.asList(way), way);
+      }
+    }
+    return new FaceSolutions(face, new ArrayList<>(ways.values()));
   }
 
   /**
@@ -63,9 +122,13 @@ public class CrossSolvers {
    * (shortest first; ties broken by face order). For Specific the list holds the chosen face only.
    */
   public List<FaceSolutions> solve(String scramble, CrossNeutrality mode, CrossFace chosen) {
+    return solve(scramble, mode, chosen, 4);
+  }
+
+  public List<FaceSolutions> solve(String scramble, CrossNeutrality mode, CrossFace chosen, int edges) {
     List<FaceSolutions> results = new ArrayList<>();
     for (CrossFace face : eligibleFaces(mode, chosen)) {
-      results.add(solveFace(face, scramble));
+      results.add(solveFace(face, scramble, edges));
     }
     if (mode != CrossNeutrality.SPECIFIC) {
       results.sort(Comparator.comparingInt(r -> r.length));

@@ -219,6 +219,7 @@ public class DBHelper extends SQLiteOpenHelper {
         DB.COL_DRILL_CROSS_REP_OPTIMAL_LENGTH + " INTEGER NOT NULL DEFAULT 0, " +
         DB.COL_DRILL_CROSS_REP_BUILT + " INTEGER NOT NULL DEFAULT 1, " +
         DB.COL_DRILL_CROSS_REP_PLANNING_EXPIRED + " INTEGER NOT NULL DEFAULT 0, " +
+        DB.COL_DRILL_CROSS_REP_TARGET_EDGES + " INTEGER NOT NULL DEFAULT 4, " +
         "FOREIGN KEY (" + DB.COL_DRILL_CROSS_REP_DRILL_ID + ") REFERENCES " + DB.TABLE_DRILL + " (" + DB.COL_ID + ") " +
       ");"
     );
@@ -590,6 +591,11 @@ public class DBHelper extends SQLiteOpenHelper {
 
     if (oldVersion < 41) {
       createCaseBotchedTable(db);
+    }
+
+    // Earlier databases get the current schema from createDrillTables.
+    if (oldVersion >= 27 && oldVersion < 42) {
+      DBUpgradeScripts.addCrossTargetEdges(db);
     }
 
 //    progressDialog.hide();

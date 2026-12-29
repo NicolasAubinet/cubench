@@ -3,7 +3,7 @@ package com.cube.nanotimer.services.db;
 public class DB {
 
   public static final String DB_NAME = "nanoTimerDB";
-  public static final int DB_VERSION = 41;
+  public static final int DB_VERSION = 42;
 
   public static final String COL_ID = "id";
 
@@ -110,6 +110,7 @@ public class DB {
   public static final String COL_DRILL_CROSS_REP_DRILL_ID = "drill_id";
   public static final String COL_DRILL_CROSS_REP_POSITION = "position";
   public static final String COL_DRILL_CROSS_REP_FACE = "face";
+  public static final String COL_DRILL_CROSS_REP_TARGET_EDGES = "target_edges";
   public static final String COL_DRILL_CROSS_REP_SCRAMBLE = "scramble";
   public static final String COL_DRILL_CROSS_REP_MOVES = "moves";
   public static final String COL_DRILL_CROSS_REP_PLANNING = "planning";

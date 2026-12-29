@@ -12,6 +12,7 @@ public class DrillCrossRep {
 
   private final int position;
   private final String face;
+  private final int targetEdges;
   private final String scramble;
   private final String moves;
   private final long planningMs;
@@ -26,8 +27,15 @@ public class DrillCrossRep {
   private final boolean built;
   private final boolean planningExpired;
 
+  public DrillCrossRep(int position, String face, String scramble, String moves, long planningMs,
+      long executionMs, int moveCount, int optimalLength, boolean built, boolean planningExpired) {
+    this(position, face, scramble, moves, planningMs, executionMs, moveCount, optimalLength,
+        built, planningExpired, 4);
+  }
+
   /**
    * @param face the face the cross was asked for, as its letter
+   * @param targetEdges the requested level even if the last turn solved more edges
    * @param moves the turns with their offsets from the scramble going up, in the form solves use.
    *     The count is the score, but only the sequence says where the extra moves went
    * @param optimalLength the fewest moves the cross could have taken, or 0 where the search that
@@ -36,8 +44,10 @@ public class DrillCrossRep {
    *     when it was not, which is the only way a wrong cross can end
    */
   public DrillCrossRep(int position, String face, String scramble, String moves, long planningMs,
-      long executionMs, int moveCount, int optimalLength, boolean built, boolean planningExpired) {
+      long executionMs, int moveCount, int optimalLength, boolean built, boolean planningExpired,
+      int targetEdges) {
     this.position = position;
+    this.targetEdges = targetEdges;
     this.face = face;
     this.scramble = scramble;
     this.moves = moves;
@@ -55,6 +65,10 @@ public class DrillCrossRep {
 
   public String getFace() {
     return face;
+  }
+
+  public int getTargetEdges() {
+    return targetEdges;
   }
 
   public String getScramble() {
