@@ -29,6 +29,19 @@ public class ScrambleParser {
   private ScrambleParser() {
   }
 
+  /** Imported scrambles may contain wide turns or rotations that neither cross solver supports. */
+  public static boolean supports(String scramble) {
+    if (scramble == null) {
+      return false;
+    }
+    for (String token : scramble.trim().split("\\s+")) {
+      if (!token.isEmpty() && !BY_NAME.containsKey(token)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   /**
    * Applies the scramble to a solved cube and returns its edge state as {@code {perm[12], orient[12]}}.
    * {@code perm[slot]} is the home index of the edge currently in that slot; {@code orient[slot]} is

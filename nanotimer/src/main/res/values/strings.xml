@@ -361,6 +361,7 @@
   <string name="cross_help_dual">That color and the one opposite it, shortest first.</string>
   <string name="cross_help_full">All six colors, shortest first, with the shortest starred.</string>
   <string name="cross_solving">Solving…</string>
+  <string name="cross_unsupported_scramble">This scramble uses notation the cross solver can’t read. Only U, D, R, L, F and B turns are supported.</string>
   <string name="cross_no_scramble">No scramble available yet</string>
 
   <string name="scramble_view">View scramble</string>

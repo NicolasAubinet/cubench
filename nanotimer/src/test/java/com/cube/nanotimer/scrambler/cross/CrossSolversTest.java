@@ -67,6 +67,15 @@ public class CrossSolversTest {
   }
 
   @Test
+  public void importedNotationIsCheckedBeforeEitherSolverStarts() {
+    Assert.assertTrue(ScrambleParser.supports(" U2  D' R\nL' F2 B "));
+    Assert.assertTrue(ScrambleParser.supports(""));
+    for (String invalid : new String[] {null, "Rw U R'", "x R2", "M2", "r", "U3", "R2'"}) {
+      Assert.assertFalse(ScrambleParser.supports(invalid));
+    }
+  }
+
+  @Test
   public void pairTargetRanksTheCombinedSolutionWithinEachNeutralityMode() {
     CrossSolvers solvers = new CrossSolvers();
     String scramble = "R U R' F U F' L U L' B U B'";

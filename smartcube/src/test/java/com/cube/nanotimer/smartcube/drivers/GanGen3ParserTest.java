@@ -4,7 +4,11 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import com.cube.nanotimer.drill.DrillSpec;
 import com.cube.nanotimer.smartcube.cube.CubieCube;
+import com.cube.nanotimer.smartcube.drill.CrossDrillRep;
+import com.cube.nanotimer.smartcube.drill.CrossDrillSession;
+import com.cube.nanotimer.smartcube.model.CubeMove;
 import com.cube.nanotimer.smartcube.model.Face;
 import java.util.List;
 import org.junit.Test;
@@ -102,6 +106,77 @@ public class GanGen3ParserTest {
     assertEquals(100000, first.getMove().getCubeTimestampMs());
     // The cube's own 500ms gap is what separates them, not the host's arrival times.
     assertEquals(100500, second.getMove().getCubeTimestampMs());
+  }
+
+  @Test
+  public void undatedFirstTurnAfterInspectionCountsWithTheFollowingLiveTurn() {
+    GanGen3Parser parser = newParser();
+    parser.parse(facelets(1), 10_000);
+    CrossDrillSession session = new CrossDrillSession(DrillSpec.cross("test", "U", 2, 0, null));
+    session.nextRep("U'", 1);
+    session.markCaseShown(10_000);
+    CubeMove first = ((GanEvent.MoveEvent) parser.parse(move(2, 100), 10_100).get(0)).getMove();
+    assertTrue(session.onMove(first).isBuilt());
+
+    session.nextRep("U2", 1);
+    session.markCaseShown(11_000);
+    parser.parse(move(4, 1_200), 11_210);
+    List<GanEvent> released = parser.parse(history(4, 2), 11_300);
+    CubeMove lost = ((GanEvent.MoveEvent) released.get(0)).getMove();
+    assertEquals(10_100, lost.getCubeTimestampMs());
+    assertTrue(session.acceptsMove(lost));
+    session.onMove(lost);
+    CrossDrillRep rep = session.onMove(((GanEvent.MoveEvent) released.get(1)).getMove());
+    assertTrue(rep.isBuilt());
+    assertEquals(2, rep.getMoves().size());
+    assertEquals(1, rep.getMoveCount());
+    assertEquals(200, rep.getPlanningMs());
+    assertEquals(0, rep.getExecutionMs());
+    assertEquals(11_200, rep.getMoves().get(0).getCubeTimestampMs());
+  }
+
+  @Test
+  public void lateLivePacketAndItsUndatedHistoryBothPredateInspection() {
+    GanGen3Parser parser = newParser();
+    parser.parse(facelets(1), 9_000);
+    parser.parse(move(2, 100), 9_100);
+    CrossDrillSession session = new CrossDrillSession(DrillSpec.cross("test", "U", 1, 0, null));
+    session.nextRep("U'", 1);
+    session.markCaseShown(10_000);
+    parser.parse(move(4, 990), 10_020);
+    List<GanEvent> released = parser.parse(history(4, 2), 10_100);
+    assertEquals(2, released.size());
+    for (GanEvent event : released) {
+      assertFalse(session.acceptsMove(((GanEvent.MoveEvent) event).getMove()));
+    }
+  }
+
+  @Test
+  public void snapshotRecoveryIsBoundedByTheSnapshotEvenWhenTheReplyIsLate() {
+    GanGen3Parser parser = newParser();
+    parser.parse(facelets(1), 9_000);
+    parser.parse(move(2, 100), 9_100);
+    parser.parse(facelets(3), 9_990);
+    CubeMove lost = ((GanEvent.MoveEvent) parser.parse(history(3, 2), 10_100).get(0)).getMove();
+    assertEquals(9_990, lost.latestCubeTimeMs(0));
+  }
+
+  @Test
+  public void overlappingSnapshotsOnlyBoundTheMovesPresentInEachOne() {
+    GanGen3Parser parser = newParser();
+    parser.parse(facelets(1), 9_000);
+    parser.parse(move(2, 100), 9_100);
+    parser.parse(facelets(3), 9_990);
+    parser.parse(facelets(4), 10_020);
+    List<GanEvent> released = parser.parse(history(5, 4), 10_100);
+    assertEquals(2, released.size());
+    CrossDrillSession session = new CrossDrillSession(DrillSpec.cross("test", "U", 1, 0, null));
+    session.nextRep("U'", 1);
+    session.markCaseShown(10_000);
+    assertFalse(session.acceptsMove(((GanEvent.MoveEvent) released.get(0)).getMove()));
+    CrossDrillRep rep = session.onMove(((GanEvent.MoveEvent) released.get(1)).getMove());
+    assertTrue(rep.isBuilt());
+    assertEquals(20, rep.getPlanningMs());
   }
 
   @Test

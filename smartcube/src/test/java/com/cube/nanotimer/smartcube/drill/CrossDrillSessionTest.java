@@ -170,8 +170,7 @@ public class CrossDrillSessionTest {
   public void extraMovesAreCountedAgainstTheOptimal() {
     CrossDrillSession session = session("D", 1);
     Hand hand = new Hand(session);
-    assertTrue(hand.next("U D"));
-    session.setOptimalLength(1);
+    assertTrue(hand.next("U D", 1));
     CrossDrillRep rep = hand.turn("R R' D'");
     assertNotNull(rep);
     assertTrue(rep.isBuilt());
@@ -187,8 +186,7 @@ public class CrossDrillSessionTest {
   public void aHalfTurnIsOneMove() {
     CrossDrillSession session = session("D", 1);
     Hand hand = new Hand(session);
-    assertTrue(hand.next("U D2"));
-    session.setOptimalLength(1);
+    assertTrue(hand.next("U D2", 1));
     assertNull(hand.turn("D"));
     assertEquals("a quarter of the way through it, one move is what has been made",
         1, session.getMoveCount());
@@ -237,16 +235,42 @@ public class CrossDrillSessionTest {
     assertEquals(0, rep.getExtraMoves());
   }
 
-  /** A cross found in one move beats a search that has to build its table first, so it can. */
   @Test
-  public void anAnswerThatLandsAfterItsRepStillReachesIt() {
-    CrossDrillSession session = session("D", 1);
-    Hand hand = new Hand(session);
-    assertTrue(hand.next("U D"));
-    CrossDrillRep rep = hand.turn("R R' D'");
-    session.setOptimalLength(1);
-    assertEquals(1, rep.getOptimalLength());
-    assertEquals(2, rep.getExtraMoves());
+  public void aBufferedTurnFromBeforeInspectionCannotCompleteAnyTarget() {
+    for (int target = 2; target <= CrossDrillSession.WITH_PAIR; target++) {
+      CrossDrillSession session = new CrossDrillSession(DrillSpec.cross("test", "D", 2, 0, null), target);
+      session.nextRep("D", 1);
+      session.markCaseShown(10_000);
+      String initial = session.getFacelets();
+      CubeMove stale = new CubeMove(Face.D, true, 9_990);
+      assertFalse(session.acceptsMove(stale));
+      assertNull(session.onMove(stale));
+      assertNull(session.onMove(new CubeMove(Face.D, true, 9_990, 10_020L)));
+      assertNull(session.onMove(new CubeMove(Face.D, true, 10_001, 9_999L)));
+      assertNull(session.onMove(new CubeMove(Face.R, false, 9_995, 9_999L)));
+      assertEquals(initial, session.getFacelets());
+      assertEquals(0, session.getMoveCount());
+      assertTrue(session.isRunning());
+      CrossDrillRep rep = session.onMove(new CubeMove(Face.D, true, 10_010));
+      assertTrue(rep.isBuilt());
+      assertEquals(10, rep.getPlanningMs());
+      assertEquals(1, rep.getMoveCount());
+      session.nextRep("R D", 2);
+      assertEquals(1, rep.getOptimalLength());
+    }
+  }
+
+  @Test
+  public void inspectionUsesThePriorOffsetEvenWhenThePacketIsLate() {
+    CrossDrillSession session = session("D", 2);
+    session.nextRep("D", 1);
+    session.markCaseShown(10_000, 2_000);
+    assertNotNull(session.onMove(new CubeMove(Face.D, true, 8_100, 10_100L)));
+    session.nextRep("D", 1);
+    session.markCaseShown(11_000, 2_000);
+    assertNull(session.onMove(new CubeMove(Face.D, true, 8_999)));
+    assertNull(session.onMove(new CubeMove(Face.D, true, 8_999, 11_500L)));
+    assertNotNull(session.onMove(new CubeMove(Face.D, true, 9_000)));
   }
 
   /**
@@ -358,7 +382,7 @@ public class CrossDrillSessionTest {
     long hostShownAt = 100_000;
     long cubeBehind = 1_900;
     assertTrue(session.nextRep("U D"));
-    session.markCaseShown(hostShownAt);
+    session.markCaseShown(hostShownAt, cubeBehind);
 
     long at = hostShownAt - cubeBehind + 700;
     CrossDrillRep rep = null;
@@ -413,7 +437,11 @@ public class CrossDrillSessionTest {
     }
 
     boolean next(String scramble) {
-      if (!session.nextRep(scramble)) {
+      return next(scramble, 0);
+    }
+
+    boolean next(String scramble, int optimalLength) {
+      if (!session.nextRep(scramble, optimalLength)) {
         return false;
       }
       shownAtMs = clock;

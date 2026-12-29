@@ -764,18 +764,6 @@ public class ServiceImpl extends DBHelper implements Service {
   }
 
   @Override
-  public void setDrillCrossRepOptimalLength(final long drillId, final int position,
-      final int optimalLength, final DataCallback<Void> callback) {
-    run(new Runnable() {
-      @Override
-      public void run() {
-        provider.setDrillCrossRepOptimalLength(drillId, position, optimalLength);
-        callback.onData(null);
-      }
-    });
-  }
-
-  @Override
   public void endDrill(final long drillId, final DrillEnd end, final DataCallback<Void> callback) {
     run(new Runnable() {
       @Override

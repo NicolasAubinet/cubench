@@ -7,7 +7,9 @@ import com.cube.nanotimer.smartcube.model.CubeMove;
 import com.cube.nanotimer.smartcube.model.CubeState;
 import com.cube.nanotimer.smartcube.model.Face;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * What Gen3 and Gen4 share: a packet carries a <em>single</em> move, so a dropped notification
@@ -52,6 +54,7 @@ abstract class GanBufferedParser implements GanProtocol {
   private final CubeClock clock = new CubeClock();
 
   private long lastMoveHostMs = 0;
+  private final Map<Integer, Long> firstSnapshotMs = new HashMap<>();
   private Integer batteryLevel;
 
   GanBufferedParser(int[] macBytes) {
@@ -187,6 +190,14 @@ abstract class GanBufferedParser implements GanProtocol {
       }
       GanMoveBuffer.HistoryRequest request = buffer.checkForMissedMoves(serial);
       if (request != null) {
+        // A later snapshot can extend the gap while the first history request is in flight.
+        int missing = GanMoveBuffer.signedSerialDiff(serial, buffer.getLastSerial());
+        for (int i = 1; i <= missing; i++) {
+          int key = (buffer.getLastSerial() + i) & 0xFF;
+          if (!firstSnapshotMs.containsKey(key)) {
+            firstSnapshotMs.put(key, hostTimeMs);
+          }
+        }
         return List.of(new GanEvent.HistoryRequestEvent(request.getSerial(), request.getCount()));
       }
       // Only a snapshot level with the model can be applied; an older one would rewind it.
@@ -199,6 +210,7 @@ abstract class GanBufferedParser implements GanProtocol {
       return List.of(); // corrupt packet
     }
     buffer.anchor(serial);
+    firstSnapshotMs.clear();
     return List.of(new GanEvent.StateEvent(new CubeState(cube.toFaceCube())));
   }
 
@@ -210,12 +222,30 @@ abstract class GanBufferedParser implements GanProtocol {
   /** Turn a buffer verdict into events, applying the moves it released. */
   private List<GanEvent> drain(GanMoveBuffer.Result result, long hostTimeMs) {
     List<GanEvent> events = new ArrayList<>();
-    for (BufferedMove move : result.getEvicted()) {
-      cube.applyMove(move.getFace(), move.isPrime());
-      events.add(new GanEvent.MoveEvent(
-          new CubeMove(move.getFace(), move.isPrime(), stampOf(move, hostTimeMs),
-              move.getHostTimeMs()),
-          new CubeState(cube.toFaceCube())));
+    List<BufferedMove> released = result.getEvicted();
+    int start = 0;
+    while (start < released.size()) {
+      int end = start;
+      while (end < released.size() && released.get(end).getCubeTimeMs() == null) {
+        end++;
+      }
+      BufferedMove live = end < released.size() ? released.get(end) : null;
+      long previous = clock.lastStamp(hostTimeMs);
+      Long next = live == null ? null : clock.stamp(live.getCubeTimeMs(), hostTimeMs);
+      for (int i = start; i < end; i++) {
+        BufferedMove lost = released.get(i);
+        Long snapshot = firstSnapshotMs.remove(lost.getSerial() & 0xFF);
+        long knownBy = live == null ? hostTimeMs : live.getHostTimeMs();
+        if (snapshot != null) {
+          knownBy = Math.min(knownBy, snapshot);
+        }
+        emit(events, CubeMove.undatedHistory(lost.getFace(), lost.isPrime(), previous, knownBy, next));
+      }
+      if (live != null) {
+        firstSnapshotMs.remove(live.getSerial() & 0xFF);
+        emit(events, new CubeMove(live.getFace(), live.isPrime(), next, live.getHostTimeMs()));
+      }
+      start = end + 1;
     }
     if (result.isDesynced()) {
       events.add(new GanEvent.DesyncEvent(result.getLostMoves()));
@@ -226,13 +256,9 @@ abstract class GanBufferedParser implements GanProtocol {
     return events;
   }
 
-  /** A move's timestamp on the cube's clock, carried onto host time by {@link CubeClock}. */
-  private long stampOf(BufferedMove move, long hostTimeMs) {
-    Long cubeTimeMs = move.getCubeTimeMs();
-    if (cubeTimeMs == null) {
-      return clock.lastStamp(hostTimeMs); // recovered from history: it has no time of its own
-    }
-    return clock.stamp(cubeTimeMs, hostTimeMs);
+  private void emit(List<GanEvent> events, CubeMove move) {
+    cube.applyMove(move.getFace(), move.isPrime());
+    events.add(new GanEvent.MoveEvent(move, new CubeState(cube.toFaceCube())));
   }
 
   private static int indexOf(int[] values, int value) {

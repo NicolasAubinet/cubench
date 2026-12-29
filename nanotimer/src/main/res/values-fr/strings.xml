@@ -346,6 +346,7 @@
   <string name="cross_help_dual">Cette couleur et sa couleur opposée, la plus courte d\'abord.</string>
   <string name="cross_help_full">Les six couleurs, de la plus courte à la plus longue, la plus courte marquée d\'une étoile.</string>
   <string name="cross_solving">Résolution…</string>
+  <string name="cross_unsupported_scramble">Le solveur de croix ne reconnaît pas la notation de ce mélange. Seuls les mouvements U, D, R, L, F et B sont pris en charge.</string>
   <string name="cross_no_scramble">Aucun mélange disponible pour l\'instant</string>
 
   <string name="scramble_view">Voir le mélange</string>

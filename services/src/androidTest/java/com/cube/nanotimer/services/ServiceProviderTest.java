@@ -1711,8 +1711,7 @@ public class ServiceProviderTest {
     for (int edges = 2; edges <= 5; edges++) {
       long id = provider.addDrill(drill("cross", 1));
       provider.addDrillCrossRep(id, new DrillCrossRep(0, "F", SCRAMBLE, "R@0", 1200, 0, 1,
-          0, true, false, edges));
-      provider.setDrillCrossRepOptimalLength(id, 0, 1);
+          1, true, false, edges));
       DrillCrossRep saved = provider.getDrillCrossReps(id).get(0);
       assertEquals(edges, saved.getTargetEdges());
       assertEquals(1, saved.getOptimalLength());
@@ -1720,17 +1719,17 @@ public class ServiceProviderTest {
     }
   }
 
-  // A search that lands after its rep fills the length in rather than leaving the row unwritten.
   @Test
-  public void testACrossRepTakesItsOptimalLengthLate() {
+  public void testCrossScoresStayWithTheirPositionsWhenInsertedOutOfOrder() {
     deleteDrills();
-    long drillId = provider.addDrill(drill("cross", 1));
-    provider.addDrillCrossRep(drillId, crossRep(0, 8, 0, true));
-    assertEquals(0, provider.getDrillCrossReps(drillId).get(0).getOptimalLength());
-
-    provider.setDrillCrossRepOptimalLength(drillId, 0, 5);
-    assertEquals(5, provider.getDrillCrossReps(drillId).get(0).getOptimalLength());
-    assertEquals(3, provider.getDrillCrossReps(drillId).get(0).getExtraMoves());
+    long drillId = provider.addDrill(drill("cross", 2));
+    provider.addDrillCrossRep(drillId, crossRep(1, 6, 6, true));
+    provider.addDrillCrossRep(drillId, crossRep(0, 8, 5, true));
+    List<DrillCrossRep> saved = provider.getDrillCrossReps(drillId);
+    assertEquals(5, saved.get(0).getOptimalLength());
+    assertEquals(3, saved.get(0).getExtraMoves());
+    assertEquals(6, saved.get(1).getOptimalLength());
+    assertEquals(0, saved.get(1).getExtraMoves());
   }
 
   // A drill stopped at rep 1 of 20 is a result, and how it stopped is part of it.

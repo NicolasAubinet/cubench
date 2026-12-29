@@ -346,6 +346,7 @@
   <string name="cross_help_dual">Ese color y su opuesto, la más corta primero.</string>
   <string name="cross_help_full">Los seis colores, la más corta primero y marcada con una estrella.</string>
   <string name="cross_solving">Resolviendo…</string>
+  <string name="cross_unsupported_scramble">El solucionador de cruz no reconoce la notación de esta mezcla. Solo admite movimientos U, D, R, L, F y B.</string>
   <string name="cross_no_scramble">Aún no hay mezcla disponible</string>
 
   <string name="scramble_view">Ver la mezcla</string>

@@ -28,6 +28,7 @@ import com.cube.nanotimer.scrambler.cross.CrossFace;
 import com.cube.nanotimer.scrambler.cross.CrossFormatter;
 import com.cube.nanotimer.scrambler.cross.CrossSolvers;
 import com.cube.nanotimer.scrambler.cross.CrossSolvers.FaceSolutions;
+import com.cube.nanotimer.scrambler.cross.ScrambleParser;
 import com.cube.nanotimer.smartcube.drill.CrossDrillSession;
 import com.cube.nanotimer.util.helper.DialogUtils;
 import com.cube.nanotimer.util.helper.GUIUtils;
@@ -256,6 +257,12 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
     AlertDialog dialog = (AlertDialog) requireDialog();
     dialog.getButton(DialogInterface.BUTTON_NEUTRAL).setEnabled(false);
     llResults.removeAllViews();
+    if (!ScrambleParser.supports(scramble)) {
+      dialog.getButton(DialogInterface.BUTTON_NEUTRAL).setVisibility(View.GONE);
+      llResults.addView(makeInfoLine(getString(R.string.cross_unsupported_scramble)));
+      fitResults();
+      return;
+    }
     llResults.addView(makeInfoLine(getString(R.string.cross_solving)));
     fitResults();
 

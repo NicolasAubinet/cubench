@@ -215,9 +215,6 @@ public interface Service {
       DataCallback<Void> callback);
   void setDrillTallyDeleted(long drillStartedAt, int position, boolean deleted,
       DataCallback<Void> callback);
-  /** Fills in the shortest solution for a cross rep whose search landed after the rep had ended. */
-  void setDrillCrossRepOptimalLength(long drillId, int position, int optimalLength,
-      DataCallback<Void> callback);
   /**
    * Throws a case rep out of every figure, or puts it back. The row stays either way, so the rep
    * can be restored and so a coach can still see that it was pruned.

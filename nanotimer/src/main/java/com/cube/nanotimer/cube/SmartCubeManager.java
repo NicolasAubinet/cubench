@@ -25,6 +25,7 @@ import com.cube.nanotimer.smartcube.model.DiscoveredCube;
 import com.cube.nanotimer.smartcube.model.OrientationHistory;
 import com.cube.nanotimer.smartcube.scanner.CubeScanner;
 import com.cube.nanotimer.smartcube.scanner.CubeScannerFactory;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -143,6 +144,7 @@ public enum SmartCubeManager {
   private final CopyOnWriteArrayList<CubeBatteryListener> batteryListeners = new CopyOnWriteArrayList<>();
   private final CopyOnWriteArrayList<CubeStateListener> stateListeners = new CopyOnWriteArrayList<>();
   private final CopyOnWriteArrayList<CubeMoveListener> moveListeners = new CopyOnWriteArrayList<>();
+  private final List<CubeMove> recentLiveMoves = new ArrayList<>();
 
   public void init(Context context) {
     this.context = context.getApplicationContext();
@@ -583,6 +585,7 @@ public enum SmartCubeManager {
   }
 
   private void wireCube(DiscoveredCube device, SmartCube connected) {
+    mainHandler.post(recentLiveMoves::clear);
     cube = connected;
     connectedDevice = device;
     correction = device.getMacAddress() == null ? CubeStateCorrection.none()
@@ -679,9 +682,18 @@ public enum SmartCubeManager {
     });
   }
 
+  /** Median host minus cube time before inspection, independent of the next packet's delay. */
+  public long moveClockOffsetMs() {
+    return GyroClock.offsetMs(recentLiveMoves);
+  }
+
   private void onCubeMove(CubeMove move) {
     mainHandler.post(() -> {
       if (move.getHostTimestampMs() != null) {
+        recentLiveMoves.add(move);
+        if (recentLiveMoves.size() > 5) {
+          recentLiveMoves.remove(0);
+        }
         yaw.onTurn(move.getHostTimestampMs());
       }
       for (CubeMoveListener listener : moveListeners) {

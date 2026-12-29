@@ -306,17 +306,20 @@ public class CrossSolutionPanel extends LinearLayout {
     String[] way = solutions.get(shown);
     if (pendingHalf != null) {
       if (pendingHalf.equals(notation)) {
-        pendingHalf = null;
         step++;
-      } else {
+      } else if (!inverse(pendingHalf).equals(notation)) {
         step = OFF_TRACK;
       }
+      pendingHalf = null;
     } else if (step < way.length && way[step].equals(notation)) {
       step++;
     } else if (step < way.length && isHalfTurnOf(way[step], notation)) {
       pendingHalf = notation;
     } else if (step > 0 && way[step - 1].equals(inverse(notation))) {
       step--; // taken back, which is the one turn that is not a departure from the way
+    } else if (step > 0 && isHalfTurnOf(way[step - 1], notation)) {
+      step--;
+      pendingHalf = inverse(notation);
     } else {
       step = OFF_TRACK;
     }
@@ -358,7 +361,7 @@ public class CrossSolutionPanel extends LinearLayout {
       return; // nothing is being walked: the rewind is the way in, and it is the only live button
     }
     if (listener != null) {
-      listener.onSolutionMove(way[step]);
+      listener.onSolutionMove(pendingHalf == null ? way[step] : pendingHalf);
     }
     step++;
     pendingHalf = null;
@@ -366,14 +369,16 @@ public class CrossSolutionPanel extends LinearLayout {
   }
 
   private void stepBack() {
-    if (display == null || step <= 0) {
+    if (display == null || step == OFF_TRACK || (step == 0 && pendingHalf == null)) {
       return;
     }
     String[] way = solutions.get(shown);
     if (listener != null) {
-      listener.onSolutionMove(inverse(way[step - 1]));
+      listener.onSolutionMove(inverse(pendingHalf == null ? way[step - 1] : pendingHalf));
     }
-    step--;
+    if (pendingHalf == null) {
+      step--;
+    }
     pendingHalf = null;
     render();
   }
@@ -410,8 +415,8 @@ public class CrossSolutionPanel extends LinearLayout {
     keepInView(currentStart);
 
     String[] way = solutions.get(shown);
-    enable(btStepStart, step != 0);
-    enable(btStepBack, step > 0);
+    enable(btStepStart, step != 0 || pendingHalf != null);
+    enable(btStepBack, step > 0 || pendingHalf != null);
     enable(btStepNext, step != OFF_TRACK && step < way.length);
   }
 

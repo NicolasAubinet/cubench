@@ -80,6 +80,7 @@ public class GanGen4ParserTest {
     List<GanEvent> events = parser.parse(history.encrypted(), 1600);
 
     assertEquals(2, events.size());
+    assertEquals(1500, ((GanEvent.MoveEvent) events.get(0)).getMove().latestCubeTimeMs(0));
     for (GanEvent event : events) {
       assertEquals(Face.U, ((GanEvent.MoveEvent) event).getMove().getFace());
     }

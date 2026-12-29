@@ -25,7 +25,7 @@ import java.util.List;
  * that was not there is a result, not a rep that did not happen.
  *
  * <p><b>Moves are counted in HTM, not in quarter turns.</b> That is the metric the optimal handed
- * to {@link #setOptimalLength} is in, and a rep is scored on the difference between the two, so a
+ * to {@link #nextRep(String, int)} is in, and a rep is scored on the difference between the two, so a
  * half turn counted as the two quarter turns the cube reports it as would put every cross
  * containing one a move over an optimal that spells it as one. Consecutive identical turns pair
  * off, as they do in the reconstruction's own folding, and nothing else does: {@code U U'} is two
@@ -69,7 +69,7 @@ public final class CrossDrillSession {
   private long firstMoveMs;
   private long lastMoveMs;
   private long shownAtMs = NOT_SHOWN;
-  /** Host clock minus cube clock, from the last move that carried both. */
+  /** Frozen at inspection: delivery lag on the first turn must not move the start line. */
   private long clockSkewMs;
   private int optimalLength;
   private boolean planningExpired;
@@ -108,6 +108,11 @@ public final class CrossDrillSession {
    * caller handed one whose cross was already built should do.
    */
   public boolean nextRep(String scramble) {
+    return nextRep(scramble, 0);
+  }
+
+  /** Deal the scramble and its score together so even the first turn can finish a scored rep. */
+  public boolean nextRep(String scramble, int optimalLength) {
     if (isFinished()) {
       running = false;
       return false;
@@ -120,7 +125,7 @@ public final class CrossDrillSession {
     firstMoveMs = 0;
     lastMoveMs = 0;
     shownAtMs = NOT_SHOWN;
-    optimalLength = 0;
+    this.optimalLength = optimalLength;
     planningExpired = false;
     return true;
   }
@@ -142,13 +147,16 @@ public final class CrossDrillSession {
   }
 
   /**
-   * The scramble is now in front of the user, which is where the planning time runs from. A host
-   * wall-clock timestamp, converted where it is read: a move is stamped on the cube's own clock,
-   * and the two sit as far apart as that clock's fit to host time is out. See
-   * {@link DrillSession#markCaseShown}.
+   * Start planning with no observed drift between the host and the fitted cube clock.
    */
   public void markCaseShown(long hostMs) {
+    markCaseShown(hostMs, 0);
+  }
+
+  /** Start planning with the clock offset measured before the scramble appeared. */
+  public void markCaseShown(long hostMs, long hostMinusCubeMs) {
     shownAtMs = hostMs;
+    clockSkewMs = hostMinusCubeMs;
   }
 
   /** The planning limit ran out before the user turned anything. */
@@ -156,19 +164,11 @@ public final class CrossDrillSession {
     planningExpired = true;
   }
 
-  /**
-   * The fewest moves this cross could have taken, once the search has found it. Handed in rather
-   * than worked out here: the solver lives with the scrambler, and it runs while the user looks.
-   *
-   * <p>It can land after the rep it belongs to, since a cross solved in two moves takes less time
-   * than a table being built, so a rep already finished takes it too. The caller is what says which
-   * scramble an answer is for; nothing arrives here that belongs to another one.
-   */
-  public void setOptimalLength(int optimalLength) {
-    this.optimalLength = optimalLength;
-    if (!running && !reps.isEmpty()) {
-      reps.get(reps.size() - 1).setOptimalLength(optimalLength);
-    }
+  /** Both the turn and its delivery must fall inside this rep. */
+  public boolean acceptsMove(CubeMove move) {
+    return running && shownAtMs != NOT_SHOWN
+        && (move.getHostTimestampMs() == null || move.getHostTimestampMs() >= shownAtMs)
+        && move.latestCubeTimeMs(clockSkewMs) >= shownOnCubeClock();
   }
 
   /**
@@ -178,18 +178,14 @@ public final class CrossDrillSession {
    * @return the finished rep if that turn built the cross, null while it is still going
    */
   public CrossDrillRep onMove(CubeMove move) {
-    if (!running || shownAtMs == NOT_SHOWN) {
+    if (!acceptsMove(move)) {
       return null;
     }
-    if (move.getHostTimestampMs() != null) {
-      clockSkewMs = move.getHostTimestampMs() - move.getCubeTimestampMs();
-    }
     long at = move.getCubeTimestampMs();
-    if (at < shownOnCubeClock()) {
-      // Turned before the scramble was up and delivered late: the cube takes it, the clock and the
-      // stored solution do not.
-      cube.applyMove(move.getFace(), move.isPrime());
-      return isCrossBuilt() ? complete() : null;
+    // Undated history can borrow a stamp from the previous rep. Keep offsets inside this rep.
+    if (at < shownOnCubeClock() || (!moves.isEmpty() && at < lastMoveMs)) {
+      at = moves.isEmpty() ? move.latestCubeTimeMs(clockSkewMs) : lastMoveMs;
+      move = new CubeMove(move.getFace(), move.isPrime(), at, move.getHostTimestampMs());
     }
     if (moves.isEmpty()) {
       firstMoveMs = at;

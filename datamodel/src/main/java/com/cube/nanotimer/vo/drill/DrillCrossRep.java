@@ -18,12 +18,7 @@ public class DrillCrossRep {
   private final long planningMs;
   private final long executionMs;
   private final int moveCount;
-  /**
-   * Not final, and the only thing here that is not: the search that finds it runs beside the rep,
-   * so a cross solved in two moves outruns its own answer. The row is written when the rep ends
-   * either way, and takes the length when it lands.
-   */
-  private int optimalLength;
+  private final int optimalLength;
   private final boolean built;
   private final boolean planningExpired;
 
@@ -38,8 +33,7 @@ public class DrillCrossRep {
    * @param targetEdges requested level: 2–4 cross edges, or 5 for a cross plus an inserted pair
    * @param moves the turns with their offsets from the scramble going up, in the form solves use.
    *     The count is the score, but only the sequence says where the extra moves went
-   * @param optimalLength the fewest moves the cross could have taken, or 0 where the search that
-   *     finds it never landed
+   * @param optimalLength the fewest moves for the target, or 0 for older unscored reps
    * @param built whether the cross was really there, false for a rep the user announced finished
    *     when it was not, which is the only way a wrong cross can end
    */
@@ -97,10 +91,6 @@ public class DrillCrossRep {
 
   public int getOptimalLength() {
     return optimalLength;
-  }
-
-  public void setOptimalLength(int optimalLength) {
-    this.optimalLength = optimalLength;
   }
 
   /** How many moves over the shortest way, or 0 for a rep that found it or was never built. */

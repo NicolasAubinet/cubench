@@ -40,10 +40,9 @@ public class DrillRecorderTest {
     Writer writer = new Writer();
     DrillRecorder recorder = new DrillRecorder(writer, crossSpec(), true);
     CrossDrillSession session = new CrossDrillSession(crossSpec(), 2);
-    session.nextRep("D");
+    session.nextRep("D", 1);
     session.markCaseShown(SHOWN_AT_MS);
     recorder.record(session.onMove(new CubeMove(Face.D, true, SHOWN_AT_MS + GAP_MS)));
-    recorder.setLastOptimalLength(1);
     writer.openWith(2);
     assertEquals(2, writer.crossReps.get(0).getTargetEdges());
     assertEquals(1, writer.crossReps.get(0).getOptimalLength());
@@ -190,37 +189,40 @@ public class DrillRecorderTest {
     assertEquals(GAP_MS, stored.get(0).getOffsetMs());
   }
 
-  /**
-   * A cross rep is written when it ends, and the search for its shortest solution can land after
-   * that. Inside the gap the row is not out yet, so the length goes in with it.
-   */
   @Test
-  public void aLateOptimalInsideTheGapGoesInWithTheRow() {
+  public void fastCrossRepsKeepTheirScoresEvenIfTheDrillEndsBeforeTheRowOpens() {
     Writer writer = new Writer();
     DrillRecorder recorder = new DrillRecorder(writer, crossSpec(), true);
-
-    recorder.record(crossRep());
-    recorder.setLastOptimalLength(6);
+    CrossDrillSession session = new CrossDrillSession(crossSpec(), CrossDrillSession.WITH_PAIR);
+    session.nextRep("D", 1);
+    session.markCaseShown(SHOWN_AT_MS);
+    recorder.record(session.onMove(new CubeMove(Face.D, true, SHOWN_AT_MS)));
+    session.nextRep("R D", 2);
+    session.markCaseShown(SHOWN_AT_MS + 10);
+    session.onMove(new CubeMove(Face.D, true, SHOWN_AT_MS + 11));
+    recorder.record(session.onMove(new CubeMove(Face.R, true, SHOWN_AT_MS + 12)));
+    recorder.end(DrillEnd.STOPPED);
     writer.openWith(2);
 
-    assertEquals(1, writer.crossReps.size());
-    assertEquals(6, writer.crossReps.get(0).getOptimalLength());
-    assertEquals(0, writer.optimalUpdates.size());
+    assertEquals(2, writer.crossReps.size());
+    assertEquals(1, writer.crossReps.get(0).getOptimalLength());
+    assertEquals(2, writer.crossReps.get(1).getOptimalLength());
+    assertEquals(DrillEnd.STOPPED, writer.ends.get(0));
   }
 
-  /** And once the row is out, the length is an update to it rather than a rep held back. */
   @Test
-  public void aLateOptimalAfterTheRowUpdatesIt() {
+  public void aCrossRepWrittenImmediatelyIncludesItsScore() {
     Writer writer = new Writer();
     DrillRecorder recorder = new DrillRecorder(writer, crossSpec(), true);
 
     recorder.record(crossRep());
     writer.openWith(2);
-    recorder.setLastOptimalLength(8);
-
-    assertEquals(0, writer.crossReps.get(0).getOptimalLength());
-    assertEquals(1, writer.optimalUpdates.size());
-    assertEquals("2/0/8", writer.optimalUpdates.get(0));
+    CrossDrillSession session = new CrossDrillSession(crossSpec());
+    session.nextRep("D", 1);
+    session.markCaseShown(SHOWN_AT_MS);
+    recorder.record(session.onMove(new CubeMove(Face.D, true, SHOWN_AT_MS)));
+    assertEquals(1, writer.crossReps.get(1).getOptimalLength());
+    assertEquals(1, writer.crossReps.get(1).getPosition());
   }
 
   /** Pruning happens on the summary, which is reached by ending the drill, so it outlives the end. */
@@ -439,7 +441,6 @@ public class DrillRecorderTest {
     final List<DrillCaseRep> caseReps = new ArrayList<DrillCaseRep>();
     final List<DrillCrossRep> crossReps = new ArrayList<DrillCrossRep>();
     final List<Long> drillIds = new ArrayList<Long>();
-    final List<String> optimalUpdates = new ArrayList<String>();
     final List<String> deletions = new ArrayList<String>();
     final List<DrillEnd> ends = new ArrayList<DrillEnd>();
     final List<String> tallies = new ArrayList<String>();
@@ -468,11 +469,6 @@ public class DrillRecorderTest {
     public void addCrossRep(long drillId, DrillCrossRep rep) {
       drillIds.add(drillId);
       crossReps.add(rep);
-    }
-
-    @Override
-    public void setCrossOptimalLength(long drillId, int position, int optimalLength) {
-      optimalUpdates.add(drillId + "/" + position + "/" + optimalLength);
     }
 
     @Override

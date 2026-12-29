@@ -1182,15 +1182,6 @@ public class ServiceProviderImpl implements ServiceProvider {
   }
 
   @Override
-  public void setDrillCrossRepOptimalLength(long drillId, int position, int optimalLength) {
-    ContentValues values = new ContentValues();
-    values.put(DB.COL_DRILL_CROSS_REP_OPTIMAL_LENGTH, optimalLength);
-    db.update(DB.TABLE_DRILL_CROSS_REP, values,
-        DB.COL_DRILL_CROSS_REP_DRILL_ID + " = ? AND " + DB.COL_DRILL_CROSS_REP_POSITION + " = ?",
-        getStringArray(drillId, position));
-  }
-
-  @Override
   public void setDrillCaseRepDeleted(long drillId, int position, boolean deleted) {
     ContentValues values = new ContentValues();
     values.put(DB.COL_DRILL_REP_DELETED, deleted ? 1 : 0);

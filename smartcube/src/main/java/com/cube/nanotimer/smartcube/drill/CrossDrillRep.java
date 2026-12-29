@@ -26,12 +26,7 @@ public final class CrossDrillRep {
   private final long planningMs;
   private final long executionMs;
   private final int moveCount;
-  /**
-   * Not final, and the only thing here that is not: the search that finds it runs beside the rep
-   * rather than before it, so a rep finished in the first second of a drill can outrun its own
-   * answer. {@link CrossDrillSession#setOptimalLength} fills it in when that happens.
-   */
-  private int optimalLength;
+  private final int optimalLength;
   private final boolean built;
   private final boolean planningExpired;
 
@@ -101,13 +96,9 @@ public final class CrossDrillRep {
     return moveCount;
   }
 
-  /** The fewest moves this cross could have taken, or 0 while the search has not landed. */
+  /** The fewest moves for the target, or 0 for an unscored rep. */
   public int getOptimalLength() {
     return optimalLength;
-  }
-
-  void setOptimalLength(int optimalLength) {
-    this.optimalLength = optimalLength;
   }
 
   /**

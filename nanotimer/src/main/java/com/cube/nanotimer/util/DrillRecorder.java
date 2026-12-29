@@ -32,14 +32,13 @@ import java.util.List;
 public class DrillRecorder {
 
   /**
-   * The six writes a drill makes. Set apart from {@link Service} so that what a drill stores reads
+   * The writes a drill makes. Set apart from {@link Service} so that what a drill stores reads
    * in one place, and so that the ordering above can be exercised without a database.
    */
   interface Writes {
     void addDrill(DrillRecord drill, DataCallback<Long> callback);
     void addCaseRep(long drillId, DrillCaseRep rep);
     void addCrossRep(long drillId, DrillCrossRep rep);
-    void setCrossOptimalLength(long drillId, int position, int optimalLength);
     void setCaseRepDeleted(long drillId, int position, boolean deleted);
     void end(long drillId, DrillEnd end);
     void addTally(long drillStartedAt, int position, String type, String caseCode);
@@ -61,9 +60,6 @@ public class DrillRecorder {
   private final List<Object> pending = new ArrayList<Object>();
   private DrillEnd endWhenOpened;
   private boolean ended;
-  /** The last cross rep written, whose shortest solution may still be being searched for. */
-  private DrillCrossRep lastCross;
-  private int lastCrossPosition = -1;
 
   public DrillRecorder(Service service, DrillSpec spec, boolean recording) {
     this(writesOver(service), spec, recording);
@@ -156,28 +152,10 @@ public class DrillRecorder {
     if (ended) {
       return;
     }
-    lastCrossPosition = position++;
-    lastCross = new DrillCrossRep(lastCrossPosition, rep.getFace(), rep.getScramble(),
+    store(new DrillCrossRep(position++, rep.getFace(), rep.getScramble(),
         SolveMovesFormat.format(rep.getMoves(), rep.getShownAtMs()), rep.getPlanningMs(),
         rep.getExecutionMs(), rep.getMoveCount(), rep.getOptimalLength(), rep.isBuilt(),
-        rep.isPlanningExpired(), rep.getTargetEdges());
-    store(lastCross);
-  }
-
-  /**
-   * The shortest solution for the cross rep that has just ended, for a search that landed after it
-   * did. The row is not held back waiting for one: a drill interrupted in between is worth more
-   * with an unknown optimal than not at all, and 0 there already reads as unknown.
-   */
-  public synchronized void setLastOptimalLength(int optimalLength) {
-    if (!recording || ended || lastCross == null || optimalLength <= 0) {
-      return;
-    }
-    if (pending.contains(lastCross)) {
-      lastCross.setOptimalLength(optimalLength); // not written yet, so it can still go in whole
-    } else if (drillId > 0) {
-      writes.setCrossOptimalLength(drillId, lastCrossPosition, optimalLength);
-    }
+        rep.isPlanningExpired(), rep.getTargetEdges()));
   }
 
   /**
@@ -292,11 +270,6 @@ public class DrillRecorder {
       @Override
       public void addCrossRep(long drillId, DrillCrossRep rep) {
         service.addDrillCrossRep(drillId, rep, IGNORED);
-      }
-
-      @Override
-      public void setCrossOptimalLength(long drillId, int position, int optimalLength) {
-        service.setDrillCrossRepOptimalLength(drillId, position, optimalLength, IGNORED);
       }
 
       @Override
