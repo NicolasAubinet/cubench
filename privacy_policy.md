@@ -30,7 +30,7 @@ Your solves, times, smart cube recordings and settings are stored on your device
 
 **Daily counts.** The server also counts how many users share smart cube statistics, how many are new, how many changed an algorithm and how many votes and changes it received each day. These totals name nobody and are kept.
 
-**Turning it off.** Turning off “Share smart cube statistics” stops both uploads. The app forgets the old sharing ID and requests deletion of its contributions, retrying if offline. The server keeps a hash of the old ID and the deletion time until the first cleanup after two days, so delayed uploads cannot put the contributions back. Turning sharing back on starts with a new ID. If you uninstall without turning sharing off, your latest contributions remain on the server under that random ID.
+**Turning it off.** Turning off “Share smart cube statistics” stops both uploads. The app retires the sharing ID and uses it only to request deletion, retrying if offline. If an older server accepts the request, the app requests deletion again just over two days later to catch any delayed uploads. The server keeps a hash of the old ID and the deletion time until the first cleanup after two days to block delayed uploads. Turning sharing back on starts with a new ID. If you uninstall without turning sharing off, your latest contributions remain on the server under that random ID.
 
 **Why (legal basis).** Cubench uses these statistics to show which algorithms cubers use and how they typically divide their solve time across the steps of each method (legitimate interest, article 6(1)(f) of the GDPR). You can exercise your right to object at any time by turning the switch off.
 

@@ -111,11 +111,11 @@ final class UsageClient {
     }
   }
 
-  /** @return whether the forget is done with: taken, or refused for good */
-  boolean forget(String sharingId) throws IOException {
+  UsageReport.Forget forget(String sharingId, boolean followUp) throws IOException {
     HttpURLConnection connection = open(forgetUrl, sharingId);
     try {
-      return UsageReport.forgetDone(write(connection, new byte[0]));
+      int status = write(connection, new byte[0]);
+      return UsageReport.forget(status, connection.getHeaderFieldInt("Usage-Version", 0), followUp);
     } finally {
       connection.disconnect();
     }

@@ -140,10 +140,14 @@ public class UsageReportTest {
   }
 
   @Test
-  public void forgetIsDoneOnceTakenOrRefusedForGood() {
-    assertTrue(UsageReport.forgetDone(202));
-    assertTrue(UsageReport.forgetDone(400));
-    assertFalse(UsageReport.forgetDone(429));
-    assertFalse(UsageReport.forgetDone(503));
+  public void onlyALegacyAcknowledgementNeedsOneDelayedForget() {
+    assertEquals(UsageReport.Forget.FOLLOW_UP, UsageReport.forget(202, 0, false));
+    assertEquals(UsageReport.Forget.FOLLOW_UP, UsageReport.forget(202, 2, false));
+    assertEquals(UsageReport.Forget.DONE, UsageReport.forget(202, 2, true));
+    assertEquals(UsageReport.Forget.DONE, UsageReport.forget(202, 3, false));
+    assertEquals(UsageReport.Forget.DONE, UsageReport.forget(202, 4, false));
+    assertEquals(UsageReport.Forget.DONE, UsageReport.forget(400, 0, false));
+    assertEquals(UsageReport.Forget.RETRY, UsageReport.forget(429, 0, true));
+    assertEquals(UsageReport.Forget.RETRY, UsageReport.forget(503, 0, false));
   }
 }

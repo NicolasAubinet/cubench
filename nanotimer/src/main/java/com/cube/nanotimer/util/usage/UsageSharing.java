@@ -9,6 +9,7 @@ import androidx.work.ExistingPeriodicWorkPolicy;
 import androidx.work.ExistingWorkPolicy;
 import androidx.work.NetworkType;
 import androidx.work.OneTimeWorkRequest;
+import androidx.work.Operation;
 import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 
@@ -30,6 +31,7 @@ public final class UsageSharing {
   private static final String WEEKLY = "usage_shares_weekly";
   private static final String FORGET_PREFIX = "usage_forget_";
   static final String SHARING_ID = "sharing_id";
+  static final String FOLLOW_UP = "follow_up";
   private static final long BACKOFF_MINUTES = 30;
 
   private UsageSharing() {
@@ -91,14 +93,23 @@ public final class UsageSharing {
 
   /** Asks the service to delete what it holds under an id, tried until it goes through. */
   static void forget(Context context, String sharingId) {
-    // One chain per id, never cancelled; a second ask runs after any forget already under way.
-    WorkManager.getInstance(context.getApplicationContext()).enqueueUniqueWork(
-        FORGET_PREFIX + sharingId, ExistingWorkPolicy.APPEND_OR_REPLACE,
-        new OneTimeWorkRequest.Builder(UsageForgetWorker.class)
-            .setConstraints(online())
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, BACKOFF_MINUTES, TimeUnit.MINUTES)
-            .setInputData(new Data.Builder().putString(SHARING_ID, sharingId).build())
-            .build());
+    enqueueForget(context, sharingId, false);
+  }
+
+  static Operation enqueueForget(Context context, String sharingId, boolean followUp) {
+    OneTimeWorkRequest.Builder request = new OneTimeWorkRequest.Builder(UsageForgetWorker.class)
+        .setConstraints(online())
+        .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, BACKOFF_MINUTES, TimeUnit.MINUTES)
+        .setInputData(new Data.Builder().putString(SHARING_ID, sharingId)
+            .putBoolean(FOLLOW_UP, followUp).build());
+    if (followUp) {
+      // An old server can delete zero rows while the very first upload is still buffered for 48h.
+      request.setInitialDelay(49, TimeUnit.HOURS);
+    }
+    // Keep an immediate repeat after an in-flight upload independent of any delayed cleanup.
+    return WorkManager.getInstance(context.getApplicationContext()).enqueueUniqueWork(
+        FORGET_PREFIX + (followUp ? "legacy_" : "") + sharingId,
+        followUp ? ExistingWorkPolicy.KEEP : ExistingWorkPolicy.APPEND_OR_REPLACE, request.build());
   }
 
   private static Constraints online() {

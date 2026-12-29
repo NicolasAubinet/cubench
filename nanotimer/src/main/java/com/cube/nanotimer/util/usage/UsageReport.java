@@ -168,9 +168,15 @@ public final class UsageReport {
     return status == 429 || status >= 500 ? Kind.RETRY : Kind.DROPPED;
   }
 
-  /** How the answer to {@code POST /v1/usage/forget} is read: done, or tried again later. */
-  static boolean forgetDone(int status) {
-    return status >= 200 && status < 300 || kindOfFailure(status) == Kind.DROPPED;
+  enum Forget {
+    DONE, RETRY, FOLLOW_UP
+  }
+
+  static Forget forget(int status, int version, boolean followUp) {
+    if (status >= 200 && status < 300) {
+      return version < STEPS_VERSION && !followUp ? Forget.FOLLOW_UP : Forget.DONE;
+    }
+    return kindOfFailure(status) == Kind.RETRY ? Forget.RETRY : Forget.DONE;
   }
 
   private static List<String> takenCases(String answerBody) {
