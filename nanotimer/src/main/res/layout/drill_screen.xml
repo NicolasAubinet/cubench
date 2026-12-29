@@ -8,7 +8,7 @@
    android:layout_width="match_parent"
    android:layout_height="match_parent">
 
-  <LinearLayout
+  <com.cube.nanotimer.gui.widget.DrillRunningLayout
      android:id="@+id/drillRunning"
      android:layout_width="match_parent"
      android:layout_height="match_parent"
@@ -20,6 +20,7 @@
     <!-- The cube stands on the bare mat, in the pool of shadow the timer's cube stands in, rather
          than in a well of its own: the screen's ground is the app's ground. -->
     <FrameLayout
+       android:id="@+id/drillCubePane"
        android:layout_width="match_parent"
        android:layout_height="0dp"
        android:layout_weight="1">
@@ -340,7 +341,7 @@
          android:text="@string/drill_skip"/>
     </LinearLayout>
 
-  </LinearLayout>
+  </com.cube.nanotimer.gui.widget.DrillRunningLayout>
 
   <!-- Up only during the pause between cases: a tap anywhere ends it. -->
   <View
