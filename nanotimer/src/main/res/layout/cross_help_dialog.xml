@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- What the cross solver lists and what its three modes mean, reached from the ? beside the
-     neutrality control, which is where the jargon is. -->
+<!-- Targets and color neutrality in the cross solver. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
    android:layout_width="match_parent"
    android:layout_height="wrap_content"

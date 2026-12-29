@@ -356,7 +356,7 @@
   <string name="cross_neutrality_dual">Dual</string>
   <string name="cross_neutrality_full">Full</string>
   <string name="cross_help_title">About the cross solver</string>
-  <string name="cross_help_body">The shortest cross solutions for the current scramble. Each solution shown for a color is the shortest possible for that cross.</string>
+  <string name="cross_help_body">Full cross solves all four cross edges. Cross + first pair finds the shortest way to solve the cross and insert any F2L pair, including both in the same move. Neutrality controls which cross colors to try.</string>
   <string name="cross_help_specific">Only the color you pick below.</string>
   <string name="cross_help_dual">That color and the one opposite it, shortest first.</string>
   <string name="cross_help_full">All six colors, shortest first, with the shortest starred.</string>
@@ -449,7 +449,9 @@
   <!-- The cycle the cube wanted, under a blind algorithm that shot the wrong one. -->
   <string name="blind_wanted">Was: %s</string>
   <string name="scramble_view_clock_notation_hint">The diagram isn\'t available for this Clock notation. Switch to the UR/DR/DL notation in the options to see it.</string>
-  <string name="cross_section_title">%1$s cross · %2$d moves</string>
+  <string name="cross_section_title">%1$s cross · %2$s</string>
+  <string name="cross_pair_section_title">%1$s cross + pair · %2$s</string>
+  <string name="cross_one_solution">1 optimal solution</string>
   <string name="cross_solutions_count">%1$d optimal solutions</string>
   <string name="cross_subtext_solved">already solved</string>
   <string name="cross_show_all">Show all %1$d</string>

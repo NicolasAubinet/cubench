@@ -1,6 +1,7 @@
 package com.cube.nanotimer.scrambler.cross;
 
 import com.cube.nanotimer.Options.CrossNeutrality;
+import com.cube.nanotimer.smartcube.drill.CrossDrillSession;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -73,8 +74,12 @@ public class CrossSolvers {
     return new FaceSolutions(face, forPieces(maskOf(face)).solve(scramble));
   }
 
-  public FaceSolutions solveFace(CrossFace face, String scramble, int edges) {
-    return edges == 4 ? solveFace(face, scramble) : shortest(face, scramble, edges, maskOf(face));
+  public FaceSolutions solveFace(CrossFace face, String scramble, int targetEdges) {
+    return switch (targetEdges) {
+      case CrossDrillSession.WITH_PAIR -> CrossPairSolver.solve(face, scramble);
+      case 4 -> solveFace(face, scramble);
+      default -> shortest(face, scramble, targetEdges, maskOf(face));
+    };
   }
 
   /** Best way to place the requested number among the edges home when the rep ended. */

@@ -230,7 +230,7 @@ public class CrossSolutionPanel extends LinearLayout {
       hideSolutions();
       return;
     }
-    solutions = byFirstFace(ways);
+    solutions = byFirstFace(face, ways);
     // Unwalked, and the cube untouched: the rep has just ended on the cross the user built, and
     // putting the scramble back under them to show them an answer takes away the answer they made.
     step = OFF_TRACK;
@@ -438,7 +438,7 @@ public class CrossSolutionPanel extends LinearLayout {
         }
       }
       rows.add(text);
-      faces.add(firstFace(way));
+      faces.add(firstFace(face, way));
     }
     CrossSolutionsSheet.show(getContext(), mono, rows, faces, solutions.get(0).length, shown,
         new CrossSolutionsSheet.Listener() {
@@ -453,25 +453,24 @@ public class CrossSolutionPanel extends LinearLayout {
    * The solutions in {@link CrossSolutionsSheet#FACE_ORDER} groups by the face their first move
    * turns as it is read, so the pager and the sheet count in one order. Stable within a group.
    */
-  private List<String[]> byFirstFace(List<String[]> ways) {
+  public static List<String[]> byFirstFace(CrossFace face, List<String[]> ways) {
     List<String[]> sorted = new ArrayList<String[]>(ways);
     Collections.sort(sorted, new Comparator<String[]>() {
       @Override
       public int compare(String[] a, String[] b) {
-        return CrossSolutionsSheet.FACE_ORDER.indexOf(firstFace(a))
-            - CrossSolutionsSheet.FACE_ORDER.indexOf(firstFace(b));
+        return CrossSolutionsSheet.FACE_ORDER.indexOf(firstFace(face, a))
+            - CrossSolutionsSheet.FACE_ORDER.indexOf(firstFace(face, b));
       }
     });
     return sorted;
   }
 
   /** The face a solution's first move turns, as it is read: past the rotation, relabeled. */
-  private char firstFace(String[] way) {
+  private static char firstFace(CrossFace face, String[] way) {
     if (way.length == 0) {
       return ' '; // a cross dealt already built: nothing to turn, nothing to group by
     }
-    String[] spelled = CrossFormatter.toCrossOnBottom(face, way);
-    return spelled[spelled.length - way.length].charAt(0);
+    return CrossFormatter.moveOnBottom(face, way[0]).charAt(0);
   }
 
   /**

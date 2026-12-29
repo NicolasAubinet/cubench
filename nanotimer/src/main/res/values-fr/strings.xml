@@ -341,7 +341,7 @@
   <string name="cross_neutrality_dual">Double</string>
   <string name="cross_neutrality_full">Complète</string>
   <string name="cross_help_title">À propos du solveur de croix</string>
-  <string name="cross_help_body">Les croix les plus courtes pour le mélange en cours. Pour chaque couleur, toutes les solutions affichées ont la longueur minimale.</string>
+  <string name="cross_help_body">Croix complète résout les quatre arêtes de la croix. Croix + 1re paire cherche le chemin le plus court pour résoudre la croix et insérer une paire F2L au choix, même si les deux se terminent en un seul mouvement. La neutralité détermine les couleurs à essayer.</string>
   <string name="cross_help_specific">Seulement la couleur choisie ci-dessous.</string>
   <string name="cross_help_dual">Cette couleur et sa couleur opposée, la plus courte d\'abord.</string>
   <string name="cross_help_full">Les six couleurs, de la plus courte à la plus longue, la plus courte marquée d\'une étoile.</string>
@@ -434,7 +434,9 @@
   <!-- The cycle the cube wanted, under a blind algorithm that shot the wrong one. -->
   <string name="blind_wanted">Attendu : %s</string>
   <string name="scramble_view_clock_notation_hint">Le diagramme n\'est pas disponible pour cette notation Clock. Passez à la notation UR/DR/DL dans les options pour le voir.</string>
-  <string name="cross_section_title">Croix %1$s · %2$d mouvements</string>
+  <string name="cross_section_title">Croix %1$s · %2$s</string>
+  <string name="cross_pair_section_title">Croix %1$s + paire · %2$s</string>
+  <string name="cross_one_solution">1 solution optimale</string>
   <string name="cross_solutions_count">%1$d solutions optimales</string>
   <string name="cross_subtext_solved">déjà résolue</string>
   <string name="cross_show_all">Afficher les %1$d</string>

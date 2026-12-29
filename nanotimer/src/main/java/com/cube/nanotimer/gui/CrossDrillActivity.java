@@ -26,7 +26,6 @@ import com.cube.nanotimer.gui.widget.DrillOutcomeStrip;
 import com.cube.nanotimer.scrambler.ScramblerService;
 import com.cube.nanotimer.scrambler.cross.CrossFace;
 import com.cube.nanotimer.scrambler.cross.CrossFormatter;
-import com.cube.nanotimer.scrambler.cross.CrossPairSolver;
 import com.cube.nanotimer.scrambler.cross.CrossSolvers;
 import com.cube.nanotimer.scrambler.cross.CrossSolvers.FaceSolutions;
 import com.cube.nanotimer.smartcube.drill.CrossDrillRep;
@@ -181,12 +180,19 @@ public class CrossDrillActivity extends DrillScreenActivity {
    */
   public static Intent review(Context context, CrossFace face, String scramble,
       List<String> turns) {
+    return review(context, face, scramble, turns, 4);
+  }
+
+  /** Replay the chosen target. A recorded cross alone only compares with a full cross. */
+  public static Intent review(Context context, CrossFace face, String scramble,
+      List<String> turns, int targetEdges) {
     Intent intent = new Intent(context, CrossDrillActivity.class);
+    intent.putExtra(EXTRA_TARGET_EDGES, targetEdges);
     intent.putExtra(EXTRA_SPEC, DrillSpec.cross("local-cross-review", face.name(), 1, 0,
         context.getString(R.string.cross_solver)).toJson());
     intent.putExtra(EXTRA_RECORDING, false);
     intent.putExtra(EXTRA_REVIEW_SCRAMBLE, scramble);
-    if (turns != null && !turns.isEmpty()) {
+    if (targetEdges == 4 && turns != null && !turns.isEmpty()) {
       intent.putExtra(EXTRA_REVIEW_TURNS, TextUtils.join(" ", turns));
     }
     return intent;
@@ -639,8 +645,7 @@ public class CrossDrillActivity extends DrillScreenActivity {
     new Thread(new Runnable() {
       @Override
       public void run() {
-        final FaceSolutions found = targetEdges == CrossDrillSession.WITH_PAIR
-            ? CrossPairSolver.solve(face, scramble) : solvers.solveFace(face, scramble);
+        final FaceSolutions found = solvers.solveFace(face, scramble, targetEdges);
         runOnUiThread(new Runnable() {
           @Override
           public void run() {

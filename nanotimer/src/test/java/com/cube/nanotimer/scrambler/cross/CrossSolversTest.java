@@ -67,6 +67,51 @@ public class CrossSolversTest {
   }
 
   @Test
+  public void pairTargetRanksTheCombinedSolutionWithinEachNeutralityMode() {
+    CrossSolvers solvers = new CrossSolvers();
+    String scramble = "R U R' F U F' L U L' B U B'";
+    for (CrossNeutrality mode : CrossNeutrality.values()) {
+      List<FaceSolutions> results = solvers.solve(scramble, mode, CrossFace.D, CrossDrillSession.WITH_PAIR);
+      Set<CrossFace> expected = switch (mode) {
+        case SPECIFIC -> Set.of(CrossFace.D);
+        case DUAL -> Set.of(CrossFace.D, CrossFace.U);
+        case FULL -> Set.of(CrossFace.values());
+      };
+      Set<CrossFace> found = new HashSet<>();
+      int previous = 0;
+      for (FaceSolutions result : results) {
+        Assert.assertTrue(found.add(result.face));
+        Assert.assertTrue(result.length >= previous);
+        previous = result.length;
+        if (result.face == CrossFace.D) {
+          Assert.assertEquals(3, result.length);
+        }
+        CrossDrillSession replay = new CrossDrillSession(
+            DrillSpec.cross("test", result.face.name(), 1, 0, null), CrossDrillSession.WITH_PAIR);
+        Assert.assertFalse(result.solutions.isEmpty());
+        for (String[] way : result.solutions) {
+          replay.nextRep(scramble + " " + String.join(" ", way));
+          Assert.assertTrue(replay.isCrossBuilt());
+        }
+      }
+      Assert.assertEquals(expected, found);
+    }
+    Assert.assertEquals(0, solvers.solve(scramble, CrossNeutrality.SPECIFIC, CrossFace.D).get(0).length);
+  }
+
+  @Test
+  public void alreadySolvedPairTargetsKeepAllTiedFaces() {
+    List<FaceSolutions> results = new CrossSolvers().solve("", CrossNeutrality.FULL, CrossFace.D,
+        CrossDrillSession.WITH_PAIR);
+    Assert.assertEquals(6, results.size());
+    for (int i = 0; i < results.size(); i++) {
+      Assert.assertEquals(CrossFace.values()[i], results.get(i).face);
+      Assert.assertEquals(0, results.get(i).length);
+      Assert.assertEquals(1, results.get(i).solutions.size());
+    }
+  }
+
+  @Test
   public void solvedCrossWithNoPairsMatchesExhaustiveThreeTurnSearch() {
     String scramble = "R U R' F U F' L U L' B U B'";
     Assert.assertEquals(0, new CrossSolvers().optimalLength(CrossFace.D, scramble));
