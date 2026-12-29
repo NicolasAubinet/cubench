@@ -1919,6 +1919,7 @@
   <string name="coach_day_no_drills">Nenhum treino hoje ainda.</string>
   <string name="coach_day_nothing_yet">Nenhuma resolução nem treino hoje ainda.</string>
   <string name="coach_day_since">Desde o plano</string>
+  <string name="coach_week_drills">Treinos desta semana</string>
   <plurals name="coach_day_since_solves">
     <item quantity="one">%d resolução</item>
     <item quantity="other">%d resoluções</item>

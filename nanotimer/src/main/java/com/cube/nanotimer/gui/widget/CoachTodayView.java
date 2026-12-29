@@ -17,6 +17,7 @@ import com.cube.nanotimer.services.db.DataCallback;
 import com.cube.nanotimer.session.CoachDay;
 import com.cube.nanotimer.util.coach.CoachDayText;
 import com.cube.nanotimer.util.coach.CoachDays;
+import com.cube.nanotimer.util.coach.DrillWeeks;
 import com.cube.nanotimer.util.view.StepPalette;
 import com.cube.nanotimer.vo.SolveType;
 
@@ -95,6 +96,7 @@ public final class CoachTodayView {
     card.findViewById(R.id.flCoachTodayDrills).setVisibility(View.VISIBLE);
     card.findViewById(R.id.tvCoachTodayDrills).setVisibility(View.INVISIBLE);
     card.findViewById(R.id.vCoachTodayDrillsSkeleton).setVisibility(View.VISIBLE);
+    showWeek();
     card.setVisibility(View.VISIBLE);
   }
 
@@ -111,7 +113,13 @@ public final class CoachTodayView {
       card.findViewById(R.id.flCoachTodayDrills).setVisibility(View.GONE); // said in one line
     }
     showSince(day);
+    showWeek();
     card.setVisibility(View.VISIBLE);
+  }
+
+  private void showWeek() {
+    CoachWeekView week = card.findViewById(R.id.vCoachWeek);
+    week.show(DrillWeeks.thisWeek());
   }
 
   /** Today's drills and their reps in one line, any drill. */

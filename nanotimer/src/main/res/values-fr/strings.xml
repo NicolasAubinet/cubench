@@ -1917,6 +1917,7 @@
   <string name="coach_day_no_drills">Pas encore de drill aujourd\'hui.</string>
   <string name="coach_day_nothing_yet">Pas encore de résolution ni de drill aujourd\'hui.</string>
   <string name="coach_day_since">Depuis le plan</string>
+  <string name="coach_week_drills">Drills cette semaine</string>
   <plurals name="coach_day_since_solves">
     <item quantity="one">%d résolution</item>
     <item quantity="other">%d résolutions</item>
