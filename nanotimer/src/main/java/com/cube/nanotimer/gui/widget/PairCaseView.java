@@ -3,7 +3,6 @@ package com.cube.nanotimer.gui.widget;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.CornerPathEffect;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
@@ -111,18 +110,18 @@ public class PairCaseView extends View {
     if (picture == null) {
       return;
     }
+    // Before Android 9, scaling the canvas can magnify a path rasterized at just a few pixels.
     float scale = size / EXTENT;
     canvas.save();
     canvas.translate(size / 2, size / 2);
-    canvas.scale(scale, scale);
-    fill.setStrokeWidth(0.16f);
+    fill.setStrokeWidth(0.16f * scale);
     fill.setColor(ink(bodyColor));
     for (int face = 0; face < 3; face++) {
-      drawBody(canvas, face);
+      drawBody(canvas, face, scale);
     }
-    fill.setStrokeWidth(0.07f);
+    fill.setStrokeWidth(0.07f * scale);
     for (int facelet = 0; facelet < picture.length(); facelet++) {
-      drawSticker(canvas, facelet);
+      drawSticker(canvas, facelet, scale);
     }
     canvas.restore();
   }
@@ -142,7 +141,7 @@ public class PairCaseView extends View {
   }
 
   /** One of the three faces seen, as the dark body the stickers sit on. */
-  private void drawBody(Canvas canvas, int seen) {
+  private void drawBody(Canvas canvas, int seen, float scale) {
     float[][] corners = new float[4][];
     for (int i = 0; i < 4; i++) {
       float a = i == 0 || i == 3 ? -1.5f : 1.5f;
@@ -151,10 +150,10 @@ public class PairCaseView extends View {
           : seen == 1 ? new float[] {a, -b, 1.5f} // left of the two sides, facing +z
           : new float[] {1.5f, -b, -a}; // right, facing +x
     }
-    polygon(canvas, corners);
+    polygon(canvas, corners, scale);
   }
 
-  private void drawSticker(Canvas canvas, int facelet) {
+  private void drawSticker(Canvas canvas, int facelet, float scale) {
     float[] centre = centre(facelet);
     float[] normal = normal(facelet / 9);
     int seen = normal[1] > 0.5f ? 0 : normal[2] > 0.5f ? 1 : normal[0] > 0.5f ? 2 : -1;
@@ -177,18 +176,18 @@ public class PairCaseView extends View {
     }
     fill.setColor(ink(ColorUtils.blendARGB(colour(picture.charAt(facelet)), Color.BLACK,
         1 - SHADE[seen])));
-    polygon(canvas, corners);
+    polygon(canvas, corners, scale);
   }
 
-  private void polygon(Canvas canvas, float[][] corners) {
+  private void polygon(Canvas canvas, float[][] corners, float scale) {
     path.reset();
     for (int i = 0; i < corners.length; i++) {
       float x = (corners[i][0] * YAW_COS - corners[i][2] * YAW_SIN) * 1.2247f;
       float y = -corners[i][1] + (corners[i][0] * YAW_SIN + corners[i][2] * YAW_COS) * 0.7071f;
       if (i == 0) {
-        path.moveTo(x, y);
+        path.moveTo(x * scale, y * scale);
       } else {
-        path.lineTo(x, y);
+        path.lineTo(x * scale, y * scale);
       }
     }
     path.close();
