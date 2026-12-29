@@ -72,16 +72,16 @@ public final class StepBaseline {
 
   /** Cubench's observed shares for the Solve tab, over just the steps shown. */
   public static Map<String, Double> typicalShares(String method, Collection<String> families) {
-    return typicalShares(method, families, null);
+    return typicalShares(method, families, Collections.emptyMap());
   }
 
   /** Use the bundled comparison until the usage snapshot carries a valid population split. */
   public static Map<String, Double> typicalShares(String method, Collection<String> families,
-      Map<String, Double> cfop) {
-    if (!CFOP.equals(method)) {
-      return Collections.emptyMap();
-    }
-    return normalized(cfop == null ? TYPICAL_CFOP : cfop, families);
+      Map<String, Map<String, Double>> baselines) {
+    Map<String, Double> table = baselines.get(method);
+    Map<String, Double> result = normalized(table == null && CFOP.equals(method)
+        ? TYPICAL_CFOP : table, families);
+    return result.size() < 2 ? Collections.emptyMap() : result;
   }
 
   private static Map<String, Double> normalized(Map<String, Double> table,

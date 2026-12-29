@@ -11,10 +11,13 @@ import com.cube.nanotimer.Options;
 import com.cube.nanotimer.cube.AlgorithmVotes;
 import com.cube.nanotimer.services.db.DataCallback;
 import com.cube.nanotimer.vo.CaseHistory;
-import com.cube.nanotimer.vo.CfopSummary;
+import com.cube.nanotimer.vo.CubeMethod;
+import com.cube.nanotimer.vo.StepSummary;
 import com.cube.nanotimer.vo.SolveTime;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -22,7 +25,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /**
- * The daily usage send: changed votes and, when due, one optional CFOP summary.
+ * The daily usage send: changed votes and any methods due for a new comparison.
  */
 public final class UsageWorker extends Worker {
 
@@ -52,15 +55,15 @@ public final class UsageWorker extends Worker {
       Map<String, String> changed = AlgorithmVotes.changedSince(votes.getMoves(),
           votes.getClean(), Options.INSTANCE.getUsageReported(),
           Options.INSTANCE.getUsageReportedClean());
-      CfopSummary cfop = summary(context);
-      if ((changed.isEmpty() && cfop == null) || !stillSharing(sharingId)) {
+      List<StepSummary> summaries = summaries(context);
+      if ((changed.isEmpty() && summaries.isEmpty()) || !stillSharing(sharingId)) {
         return Result.success();
       }
-      UsageReport report = UsageReport.of(changed, votes.getClean(), cfop);
+      UsageReport report = UsageReport.of(changed, votes.getClean(), summaries);
       UsageReport.Answer answer;
       try {
         answer = send(report, votes.getClean(), next -> client.send(next, sharingId),
-            () -> UsageShares.refusedCfop(context));
+            () -> UsageShares.refusedSteps(context));
       } finally {
         // Turned off while this was on its way: its forget may already have run, so ask again.
         if (!stillSharing(sharingId)) {
@@ -75,8 +78,10 @@ public final class UsageWorker extends Worker {
       }
       if (answer.getKind() == UsageReport.Kind.TAKEN) {
         Options.INSTANCE.addUsageReported(sharingId, answer.getTaken(), votes.getClean());
-        if (cfop != null && answer.cfopTaken) {
-          Options.INSTANCE.cfopReported(sharingId, cfop.newest);
+        for (StepSummary summary : summaries) {
+          if (answer.methodsTaken.contains(summary.method)) {
+            Options.INSTANCE.stepsReported(sharingId, summary.method, summary.newest);
+          }
         }
       }
       return Result.success();
@@ -112,22 +117,31 @@ public final class UsageWorker extends Worker {
     return report.getVotes().isEmpty() ? null : sender.send(UsageReport.of(report.getVotes(), clean));
   }
 
-  private static CfopSummary summary(Context context) throws InterruptedException {
+  private static List<StepSummary> summaries(Context context) throws InterruptedException {
     Options options = Options.INSTANCE;
-    if (!CfopSummary.due(System.currentTimeMillis(), options.lastCfopSend())
-        || !UsageShares.acceptsCfop(context)) {
-      return null;
+    long now = System.currentTimeMillis();
+    List<StepSummary.Request> requests = new ArrayList<>();
+    for (Map.Entry<CubeMethod, List<String>> entry : UsageShares.methods(context).entrySet()) {
+      CubeMethod method = entry.getKey();
+      if (StepSummary.due(now, options.lastStepSend(method))) {
+        requests.add(new StepSummary.Request(method, entry.getValue(), options.lastStepSolve(method)));
+      }
+    }
+    if (requests.isEmpty()) {
+      return Collections.emptyList();
     }
     CountDownLatch latch = new CountDownLatch(1);
-    CfopSummary[] result = new CfopSummary[1];
-    App.INSTANCE.getService().getCfopSummary(options.lastCfopSolve(), new DataCallback<CfopSummary>() {
+    List<StepSummary> results = new ArrayList<>();
+    App.INSTANCE.getService().getStepSummaries(requests, new DataCallback<List<StepSummary>>() {
       @Override
-      public void onData(CfopSummary value) {
-        result[0] = value;
+      public void onData(List<StepSummary> summaries) {
+        if (summaries != null) {
+          results.addAll(summaries);
+        }
         latch.countDown();
       }
     });
-    return latch.await(READ_WAIT_S, TimeUnit.SECONDS) ? result[0] : null;
+    return latch.await(READ_WAIT_S, TimeUnit.SECONDS) ? results : Collections.emptyList();
   }
 
   private static List<SolveTime> recentSolves() throws InterruptedException, IOException {

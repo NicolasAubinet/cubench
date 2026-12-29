@@ -117,8 +117,8 @@ public enum Options {
   private static final String USAGE_REPORTED_V1_KEY = "usage_reported";
   private static final String USAGE_REPORTED_CLEAN_KEY = "usage_reported_clean";
   public static final String USAGE_SHARING_ON_KEY = "usage_sharing_on";
-  private static final String CFOP_SENT = "usage_cfop_sent";
-  private static final String CFOP_NEWEST = "usage_cfop_newest";
+  private static final String STEPS_SENT = "usage_steps_sent_";
+  private static final String STEPS_NEWEST = "usage_steps_newest_";
   private static final String COACH_PLANS_ON_KEY = "coach_plans_on";
   private static final String COACH_PLANS_SOLVE_TYPE_KEY = "coach_plans_solve_type";
   private static final String COACH_LAST_PLAN_KEY = "coach_last_plan_at";
@@ -502,7 +502,7 @@ public enum Options {
     return sharedPreferences.getString(USAGE_SHARING_ID_KEY, null);
   }
 
-  /** One switch for algorithm votes and CFOP summaries. On by default. */
+  /** One switch for algorithm votes and step summaries. On by default. */
   public boolean isUsageSharingOn() {
     return sharedPreferences.getBoolean(USAGE_SHARING_ON_KEY, true);
   }
@@ -511,18 +511,18 @@ public enum Options {
     sharedPreferences.edit().putBoolean(USAGE_SHARING_ON_KEY, on).commit();
   }
 
-  public long lastCfopSend() {
-    return sharedPreferences.getLong(CFOP_SENT, 0);
+  public long lastStepSend(CubeMethod method) {
+    return sharedPreferences.getLong(STEPS_SENT + method.usageCode(), 0);
   }
 
-  public long lastCfopSolve() {
-    return sharedPreferences.getLong(CFOP_NEWEST, 0);
+  public long lastStepSolve(CubeMethod method) {
+    return sharedPreferences.getLong(STEPS_NEWEST + method.usageCode(), 0);
   }
 
-  public synchronized void cfopReported(String id, long newest) {
+  public synchronized void stepsReported(String id, CubeMethod method, long newest) {
     if (isUsageSharingOn() && id.equals(peekUsageSharingId())) {
-      sharedPreferences.edit().putLong(CFOP_SENT, System.currentTimeMillis())
-          .putLong(CFOP_NEWEST, newest).commit();
+      sharedPreferences.edit().putLong(STEPS_SENT + method.usageCode(), System.currentTimeMillis())
+          .putLong(STEPS_NEWEST + method.usageCode(), newest).commit();
     }
   }
 
@@ -579,8 +579,11 @@ public enum Options {
 
   /** Forgets the sharing id and what was sent under it, for when sharing is turned off. */
   public synchronized void clearUsageSharing() {
-    sharedPreferences.edit().remove(USAGE_SHARING_ID_KEY).remove(USAGE_REPORTED_KEY)
-        .remove(CFOP_SENT).remove(CFOP_NEWEST)
+    SharedPreferences.Editor editor = sharedPreferences.edit();
+    for (CubeMethod method : CubeMethod.values()) {
+      editor.remove(STEPS_SENT + method.usageCode()).remove(STEPS_NEWEST + method.usageCode());
+    }
+    editor.remove(USAGE_SHARING_ID_KEY).remove(USAGE_REPORTED_KEY)
         .remove(USAGE_REPORTED_CLEAN_KEY).remove(USAGE_REPORTED_V1_KEY).commit();
   }
 

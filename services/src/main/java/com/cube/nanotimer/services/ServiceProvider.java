@@ -9,7 +9,7 @@ import com.cube.nanotimer.session.CoachDay;
 import com.cube.nanotimer.session.MethodStatistics;
 import com.cube.nanotimer.vo.BackupCounts;
 import com.cube.nanotimer.vo.CaseHistory;
-import com.cube.nanotimer.vo.CfopSummary;
+import com.cube.nanotimer.vo.StepSummary;
 import com.cube.nanotimer.vo.CaseSolve;
 import com.cube.nanotimer.vo.CubeMethod;
 import com.cube.nanotimer.vo.CubeType;
@@ -128,7 +128,7 @@ public interface ServiceProvider {
   /** Which cases the solver does unaided, and the newest {@code solves} the moves are read from. */
   CaseHistory getCaseHistory(int solves);
 
-  CfopSummary getCfopSummary(long since);
+  StepSummary getStepSummary(StepSummary.Request request);
 
   /** The newest {@code solves} one case came up in, for the moves it was answered with. */
   List<SolveTime> getCaseSolves(List<String> codes, int solves);

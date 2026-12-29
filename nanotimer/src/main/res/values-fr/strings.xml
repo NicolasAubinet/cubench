@@ -930,7 +930,7 @@
   <string name="smart_cube_auto_penalty">+2 et DNF automatiques</string>
   <string name="smart_cube_auto_penalty_summary">Donner un +2 à une résolution arrêtée à un mouvement du résolu, et un DNF à une résolution arrêtée plus loin</string>
   <string name="usage_sharing">Partager les statistiques du smart cube</string>
-  <string name="usage_sharing_summary">Partage vos algorithmes, le pourcentage de temps par étape CFOP et votre temps moyen sous un identifiant aléatoire. Les résolutions individuelles restent sur votre téléphone.</string>
+  <string name="usage_sharing_summary">Partage vos algorithmes et, pour chaque méthode, le pourcentage de temps par étape et votre temps moyen sous un identifiant aléatoire. Les résolutions individuelles restent sur votre téléphone.</string>
   <string name="drill_pause_setting">Pause entre les cas des drills</string>
   <string name="drill_pause_off">Aucune</string>
   <string name="drill_pause_seconds">%1$s s</string>

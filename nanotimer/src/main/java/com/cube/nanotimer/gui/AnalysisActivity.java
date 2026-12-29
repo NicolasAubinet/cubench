@@ -1688,8 +1688,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
 
   private void showDeltas() {
     Map<String, Double> expected =
-        StepBaseline.typicalShares(method.getCode().toLowerCase(Locale.US), familyCodes(),
-            UsageShares.cfop());
+        StepBaseline.typicalShares(method.usageCode(), familyCodes(), UsageShares.baselines());
     View card = findViewById(R.id.llAnalysisDeltaCard);
     card.setVisibility(expected.isEmpty() ? View.GONE : View.VISIBLE);
     if (expected.isEmpty()) {

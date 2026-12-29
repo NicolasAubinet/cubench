@@ -20,6 +20,10 @@ public enum CubeMethod {
     return code;
   }
 
+  public String usageCode() {
+    return code.toLowerCase(java.util.Locale.US);
+  }
+
   public static CubeMethod fromCode(String code) {
     for (CubeMethod method : values()) {
       if (method.code.equals(code)) {

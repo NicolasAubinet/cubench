@@ -10,7 +10,7 @@ import com.cube.nanotimer.session.CoachDay;
 import com.cube.nanotimer.session.MethodStatistics;
 import com.cube.nanotimer.vo.BackupCounts;
 import com.cube.nanotimer.vo.CaseHistory;
-import com.cube.nanotimer.vo.CfopSummary;
+import com.cube.nanotimer.vo.StepSummary;
 import com.cube.nanotimer.vo.CaseSolve;
 import com.cube.nanotimer.vo.CubeMethod;
 import com.cube.nanotimer.vo.CubeType;
@@ -248,8 +248,8 @@ public interface Service {
    */
   void getCaseHistory(int solves, DataCallback<CaseHistory> callback);
 
-  /** Latest eligible 3x3 CFOP window across solve types, or null until enough new solves. */
-  void getCfopSummary(long since, DataCallback<CfopSummary> callback);
+  /** Latest eligible 3x3 window per requested method, across solve types. */
+  void getStepSummaries(List<StepSummary.Request> requests, DataCallback<List<StepSummary>> callback);
 
   /**
    * The newest solves one case came up in, for the moves it was answered with. Far cheaper than the

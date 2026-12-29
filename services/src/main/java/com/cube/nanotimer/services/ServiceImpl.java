@@ -12,7 +12,7 @@ import com.cube.nanotimer.session.CoachDay;
 import com.cube.nanotimer.session.MethodStatistics;
 import com.cube.nanotimer.vo.BackupCounts;
 import com.cube.nanotimer.vo.CaseHistory;
-import com.cube.nanotimer.vo.CfopSummary;
+import com.cube.nanotimer.vo.StepSummary;
 import com.cube.nanotimer.vo.CaseSolve;
 import com.cube.nanotimer.vo.CubeMethod;
 import com.cube.nanotimer.vo.CubeType;
@@ -35,6 +35,7 @@ import com.cube.nanotimer.vo.drill.DrillCrossRep;
 import com.cube.nanotimer.vo.drill.DrillEnd;
 import com.cube.nanotimer.vo.drill.DrillRecord;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -839,8 +840,18 @@ public class ServiceImpl extends DBHelper implements Service {
   }
 
   @Override
-  public void getCfopSummary(long since, DataCallback<CfopSummary> callback) {
-    run(() -> callback.onData(provider.getCfopSummary(since)));
+  public void getStepSummaries(List<StepSummary.Request> requests,
+      DataCallback<List<StepSummary>> callback) {
+    run(() -> {
+      List<StepSummary> results = new ArrayList<>();
+      for (StepSummary.Request request : requests) {
+        StepSummary summary = provider.getStepSummary(request);
+        if (summary != null) {
+          results.add(summary);
+        }
+      }
+      callback.onData(results);
+    });
   }
 
   @Override

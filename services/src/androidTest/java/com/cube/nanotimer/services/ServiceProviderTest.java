@@ -24,7 +24,7 @@ import com.cube.nanotimer.drill.DrillSpec;
 import com.cube.nanotimer.session.CaseKnowledge;
 import com.cube.nanotimer.session.CoachDay;
 import com.cube.nanotimer.session.MethodStatistics;
-import com.cube.nanotimer.vo.CfopSummary;
+import com.cube.nanotimer.vo.StepSummary;
 import com.cube.nanotimer.vo.CubeMethod;
 import com.cube.nanotimer.vo.CubeType;
 import com.cube.nanotimer.vo.FrequencyData;
@@ -1094,14 +1094,15 @@ public class ServiceProviderTest {
   }
 
   @Test
-  public void testCfopSummaryUsesTheLastHundredCompleteSmartCubeSolves() {
+  public void testStepSummariesUseTheLastHundredCompleteSolvesPerMethod() {
     provider.deleteHistory();
     SolveStep[] steps = {step("cross", 2600, 0), step("f2l", 10400, 2000),
         step("oll_27", 3000, 900), step("pll_t", 4000, 1000)};
     long first = 100 + timeCpt;
+    List<String> families = Arrays.asList("cross", "f2l", "oll", "pll");
     for (int i = 0; i < 100; i++) {
       if (i == 99) {
-        assertNull(provider.getCfopSummary(0));
+        assertNull(provider.getStepSummary(new StepSummary.Request(CubeMethod.CFOP, families, 0)));
       }
       SolveTime solve = new SolveTime();
       solve.setSolveType(solveType1);
@@ -1117,12 +1118,39 @@ public class ServiceProviderTest {
     saveCubeSolve(CubeMethod.ROUX, null, steps);
     saveCubeSolve(CubeMethod.CFOP, 1, steps);
     saveCubeSolve(CubeMethod.CFOP, null, steps); // no recording
-    CfopSummary summary = provider.getCfopSummary(first + 74);
+    checkMethod(CubeMethod.ROUX, solveType1, "fb", "sb", "cmll", "lse");
+    checkMethod(CubeMethod.LBL, solveType1, "cross", "layer1", "layer2", "ll");
+    checkMethod(CubeMethod.BLIND, solveTypeBlind, "memo", "edges", "corners");
+    StepSummary summary = provider.getStepSummary(new StepSummary.Request(CubeMethod.CFOP,
+        families, first + 74));
     assertNotNull(summary);
     assertEquals(first + 99, summary.newest);
     assertEquals(20_437, summary.meanMs);
-    assertEquals(52.0, summary.f2l, 1e-8);
-    assertNull(provider.getCfopSummary(first + 75));
+    assertEquals(52.0, summary.percentages.get("f2l"), 1e-8);
+    assertNull(provider.getStepSummary(new StepSummary.Request(CubeMethod.CFOP, families, first + 75)));
+  }
+
+  private void checkMethod(CubeMethod method, SolveType type, String... names) {
+    List<SolveStep> steps = new ArrayList<>();
+    for (String name : names) {
+      steps.add(step(name, 5000, 0));
+    }
+    for (int i = 0; i < 100; i++) {
+      SolveTime solve = new SolveTime();
+      solve.setSolveType(type);
+      solve.setScramble(SCRAMBLE);
+      solve.setTimestamp(100 + timeCpt++);
+      solve.setTime(5000L * names.length);
+      solve.setSmartcubeMoves("R@0 U@100");
+      solve.setSmartcubeMethod(method);
+      solve.setSmartcubeSteps(steps);
+      provider.saveTime(solve);
+    }
+    StepSummary summary = provider.getStepSummary(new StepSummary.Request(method, Arrays.asList(names), 0));
+    assertNotNull(method.getCode(), summary);
+    assertEquals(method, summary.method);
+    assertEquals(names.length, summary.percentages.size());
+    assertEquals(100.0 / names.length, summary.percentages.get(names[0]), 0.001);
   }
 
   @Test

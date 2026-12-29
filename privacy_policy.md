@@ -2,7 +2,7 @@
 
 Cubench (formerly Nano Timer) is a free and open source Android app developed by Nicolas Aubinet. The source code is available on GitHub under the GNU GPL v3.0 license. The app is also available on Google Play.
 
-**In short: if you do not use a smart cube, nothing about you is sent. Smart cube users share their algorithms and, after 100 eligible CFOP solves, their step percentages and average solve time under a random ID. Sharing is on by default and one switch turns it all off. If you use the optional coach, a separate summary of your solve statistics is sent for your weekly practice plan. If you report a wrong reconstruction, you send that one solve.**
+**In short: if you do not use a smart cube, nothing about you is sent. Smart cube users share their algorithms under a random ID. After 100 eligible solves with a method, they also share the method, step percentages and average solve time. Sharing is on by default and one switch turns it all off. If you use the optional coach, a separate summary of your solve statistics is sent for your weekly practice plan. If you report a wrong reconstruction, you send that one solve.**
 
 # Data on your phone
 
@@ -12,13 +12,13 @@ Your solves, times, smart cube recordings and settings are stored on your device
 
 # Smart cube statistics
 
-**Until a smart cube has been connected, nothing is sent.** Settings → Smart cube → “Share smart cube statistics” controls both algorithm usage and the CFOP breakdown. It is on by default. If you previously turned off “Share which algorithms I use”, both stay off. If you left it on, sharing now includes the CFOP summary described below.
+**Until a smart cube has been connected, nothing is sent.** Settings → Smart cube → “Share smart cube statistics” controls both algorithm usage and step breakdowns. It is on by default. If you previously turned off “Share which algorithms I use”, both stay off. If you left it on, sharing now includes the step summaries described below.
 
 **Algorithms.** For each OLL, PLL, F2L pair and CMLL case (Roux), Cubench sends the algorithm you used at least twice in the case's five latest one-look solves. The first send carries every eligible case; later sends carry only changes. Algorithm votes contain no times. The random sharing ID used for community statistics is separate from your Coach ID and has no name, email address or Google account attached.
 
-**CFOP breakdown.** With sharing on, Cubench sends the percentage of time spent on Cross, F2L, OLL and PLL, your average solve time and the sample size (100) under the same sharing ID. These figures come from your latest 100 completed smart cube CFOP solves with regular 3×3 scrambles. The percentages help show a typical solve in Analysis. The average helps check how the percentages vary with solver speed. No individual times, moves, scrambles, solve dates or solve type names are included in this summary. You can see the comparison without sharing anything.
+**Step breakdowns.** For each supported method, Cubench sends the method, the percentage of time spent on each compared step, your average solve time and the sample size (100) under the same sharing ID. Each summary covers your latest 100 completed smart cube solves with that method and regular 3×3 scrambles. For example, Roux compares first block, second block, CMLL and LSE. Blindfolded solves compare memorisation, edges and corners. The percentages help show a typical solve in Analysis. The average helps check how the percentages vary with solver speed. No individual times, moves, scrambles, solve dates, blindfolded targets or solve type names are included in these summaries. You can see the comparisons without sharing anything.
 
-**When.** Cubench checks for changes in the background about once a day when online. The first CFOP summary needs 100 eligible solves. Updates require both seven days and 25 new eligible solves. When due, the summary goes with the algorithm changes, or on its own if none changed.
+**When.** Cubench checks for changes in the background about once a day when online. Each method needs 100 eligible solves for its first summary. Updates require both seven days and 25 new eligible solves with that method. Cubench sends all summaries due together with any algorithm changes.
 
 **Checking the app is genuine.** So that votes cannot be faked in bulk, each send carries a Google Play Integrity token: the app asks Google Play to vouch that it is the real Cubench from Google Play, running on a genuine Android device, and the server has Google check that token. Google Play handles this under Google's own privacy policy. The token says nothing about your solves, and the server does not keep it.
 
@@ -26,13 +26,13 @@ Your solves, times, smart cube recordings and settings are stored on your device
 
 **What is kept, and for how long.** Under your sharing ID, the server keeps the algorithm you use for each case and the date the ID was first seen, for as long as sharing stays on. It also keeps a record of each vote it receives for 90 days, so that a batch of fake votes can be removed and the votes it replaced put back. Once a day, it combines everyone's votes into a share per algorithm for each case. A case is published only once 30 users have voted on it, and an algorithm that is not in the app's list only once 5 users turn it. These combined figures name nobody, and they are what the app shows. The app downloads them about once a week, for any smart cube user whether sharing is on or off; that download sends nothing about you, not even the sharing ID. Your IP address is used only to limit how often sends can be made: the server holds it in memory and never stores it, and the hosting provider's request logs keep it for a day. The sharing ID is never written to the server's logs.
 
-**CFOP averages.** The server keeps your latest summary and when it arrived. To tell which contributions have changed, it keeps a fingerprint of the four percentages last counted for your sharing ID. Each day it checks the average across contributors whose sharing IDs are at least a week old, giving each contributor equal weight. It publishes only the four aggregate percentages and contributor count, with at least 30 contributors. Updates wait for changes from at least five contributors to make it harder to work out one person’s breakdown by comparing reports. Your average solve time stays private. The app downloads the comparison with the weekly algorithm figures. Published averages can remain in app versions and cached copies.
+**Step averages.** For each method, the server keeps your latest summary and when it arrived. To tell which contributions have changed, it keeps a fingerprint of the percentages last counted for your sharing ID. Each day it checks the average across contributors whose sharing IDs are at least a week old, giving each contributor equal weight. It publishes only the aggregate percentages and contributor count for methods with at least 30 contributors. Updates wait for changes from at least five contributors to that method to make it harder to work out one person’s breakdown by comparing reports. Your average solve time stays private. The app downloads the comparisons with the weekly algorithm figures. Published averages can remain in app versions and cached copies.
 
 **Daily counts.** The server also counts how many users share smart cube statistics, how many are new, how many changed an algorithm and how many votes and changes it received each day. These totals name nobody and are kept.
 
 **Turning it off.** Turning off “Share smart cube statistics” stops both uploads. The app forgets the old sharing ID and requests deletion of its contributions, retrying if offline. The server keeps a hash of the old ID and the deletion time until the first cleanup after two days, so delayed uploads cannot put the contributions back. Turning sharing back on starts with a new ID. If you uninstall without turning sharing off, your latest contributions remain on the server under that random ID.
 
-**Why (legal basis).** Cubench uses these statistics to show which algorithms cubers use and how they typically divide their solve time across CFOP steps (legitimate interest, article 6(1)(f) of the GDPR). You can exercise your right to object at any time by turning the switch off.
+**Why (legal basis).** Cubench uses these statistics to show which algorithms cubers use and how they typically divide their solve time across the steps of each method (legitimate interest, article 6(1)(f) of the GDPR). You can exercise your right to object at any time by turning the switch off.
 
 # Reconstruction reports
 
@@ -96,7 +96,7 @@ The website has a form where you can ask to hear when Cubench comes to another p
 
 # Your rights
 
-You can ask for a copy of the data the server holds about you, or for its deletion, by emailing me your Coach ID (Settings, Coach). Coach summaries, plans and plan ratings are deleted after 30 days in any case. For community statistics the sharing ID is shown nowhere, so I cannot tell which votes or CFOP summary are yours; turning sharing off deletes them. You can also file a complaint with your data protection authority.
+You can ask for a copy of the data the server holds about you, or for its deletion, by emailing me your Coach ID (Settings, Coach). Coach summaries, plans and plan ratings are deleted after 30 days in any case. For community statistics the sharing ID is shown nowhere, so I cannot tell which votes or step summaries are yours; turning sharing off deletes them. You can also file a complaint with your data protection authority.
 
 # Contact
 

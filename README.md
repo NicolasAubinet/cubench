@@ -57,7 +57,7 @@ Java, built with Gradle. Modules:
 ./gradlew test                 # unit tests, all modules
 ```
 
-Before a Play release, run `./gradlew :nanotimer:refreshUsageShares` once with the release `coach.url` in `local.properties`. Review and commit `nanotimer/src/main/assets/usage_shares.json` with the release. It supplies offline algorithm counts and the global CFOP comparison. Builds work offline without this step; the app has a built-in CFOP baseline when no published split is available.
+Before a Play release, run `./gradlew :nanotimer:refreshUsageShares` once with the release `coach.url` in `local.properties`. Review and commit `nanotimer/src/main/assets/usage_shares.json` with the release. It supplies offline algorithm counts and the published comparison for each solving method. Builds work offline without this step. Only CFOP has a built-in measured fallback; other methods show the comparison once they have enough contributors.
 
 ## Acknowledgements
 

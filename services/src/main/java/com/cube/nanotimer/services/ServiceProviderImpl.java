@@ -31,7 +31,7 @@ import com.cube.nanotimer.session.TodayVsUsual;
 import com.cube.nanotimer.vo.BackupCounts;
 import com.cube.nanotimer.vo.BlindMethod;
 import com.cube.nanotimer.vo.CaseHistory;
-import com.cube.nanotimer.vo.CfopSummary;
+import com.cube.nanotimer.vo.StepSummary;
 import com.cube.nanotimer.vo.CaseSolve;
 import com.cube.nanotimer.vo.CubeMethod;
 import com.cube.nanotimer.vo.CubeType;
@@ -2546,21 +2546,24 @@ public class ServiceProviderImpl implements ServiceProvider {
   }
 
   @Override
-  public CfopSummary getCfopSummary(long since) {
+  public StepSummary getStepSummary(StepSummary.Request request) {
     // Choose the solves before joining steps: a skipped last layer must still count as one solve.
     String window = "SELECT h." + DB.COL_ID + ", h." + DB.COL_TIMEHISTORY_TIMESTAMP
         + ", h." + DB.COL_TIMEHISTORY_TIME
         + " FROM " + DB.TABLE_TIMEHISTORY + " h JOIN " + DB.TABLE_SOLVETYPE + " t"
         + " ON h." + DB.COL_TIMEHISTORY_SOLVETYPE_ID + " = t." + DB.COL_ID
         + " WHERE t." + DB.COL_SOLVETYPE_CUBETYPE_ID + " = ?"
-        + " AND coalesce(t." + DB.COL_SOLVETYPE_BLIND + ", 0) = 0"
+        + " AND coalesce(t." + DB.COL_SOLVETYPE_BLIND + ", 0) = "
+        + (request.method == CubeMethod.BLIND ? 1 : 0)
+        + " AND NOT EXISTS (SELECT 1 FROM " + DB.TABLE_SOLVETYPESTEP + " custom WHERE custom."
+        + DB.COL_SOLVETYPESTEP_SOLVETYPE_ID + " = t." + DB.COL_ID + ")"
         + " AND coalesce(t." + DB.COL_SOLVETYPE_SCRAMBLE_TYPE + ", '') IN ('', ?)"
         + " AND h." + DB.COL_TIMEHISTORY_SMARTCUBE_METHOD + " = ?"
         + " AND h." + DB.COL_TIMEHISTORY_SMARTCUBE_MOVES + " IS NOT NULL"
         + " AND h." + DB.COL_TIMEHISTORY_SMARTCUBE_STOPPED_STEP + " IS NULL"
         + " AND h." + DB.COL_TIMEHISTORY_TIME + " > 0"
         + " ORDER BY h." + DB.COL_TIMEHISTORY_TIMESTAMP + " DESC, h." + DB.COL_ID
-        + " DESC LIMIT " + CfopSummary.WINDOW;
+        + " DESC LIMIT " + StepSummary.WINDOW;
     String query = "SELECT h." + DB.COL_ID + ", h." + DB.COL_TIMEHISTORY_TIMESTAMP
         + ", h." + DB.COL_TIMEHISTORY_TIME + ", s." + DB.COL_SMARTCUBE_SOLVESTEP_NAME
         + ", s." + DB.COL_SMARTCUBE_SOLVESTEP_TIME + ", s." + DB.COL_SMARTCUBE_SOLVESTEP_RECOGNITION
@@ -2574,14 +2577,14 @@ public class ServiceProviderImpl implements ServiceProvider {
     long lastId = -1;
     int fresh = 0;
     String[] args = {String.valueOf(CubeType.THREE_BY_THREE.getId()), ScrambleType.DEFAULT_NAME,
-        CubeMethod.CFOP.getCode()};
+        request.method.getCode()};
     try (Cursor c = db.rawQuery(query, args)) {
       while (c.moveToNext()) {
         long id = c.getLong(0);
         if (id != lastId) {
           lastId = id;
           newest = Math.max(newest, c.getLong(1));
-          if (c.getLong(1) > since) {
+          if (c.getLong(1) > request.since) {
             fresh++;
           }
           solves.add(new StepSample(CoachPayloadBuilder.SOLVE, c.getLong(2), 0, false, id));
@@ -2591,7 +2594,7 @@ public class ServiceProviderImpl implements ServiceProvider {
             part, c.getInt(7)));
       }
     }
-    return CfopSummary.of(newest, fresh, solves, steps);
+    return StepSummary.of(request, newest, fresh, solves, steps);
   }
 
   /**

@@ -32,7 +32,7 @@ def integrityProject = localProperties.getProperty('integrity.project', '')
 def usageAsset = file('src/main/assets/usage_shares.json')
 tasks.register('refreshUsageShares') {
     group = 'distribution'
-    description = 'Bundle the current public algorithm and CFOP averages for offline use'
+    description = 'Bundle public algorithm and solve step averages for offline use'
     doLast {
         if (!releaseCoachUrl.startsWith('https://')) {
             throw new GradleException('Set an HTTPS coach.url for the release before refreshing shares')
@@ -47,18 +47,22 @@ tasks.register('refreshUsageShares') {
             throw new GradleException('Usage snapshot exceeds the app limit')
         }
         def data = new groovy.json.JsonSlurper().parse(bytes, 'UTF-8')
-        if (!(data.cases instanceof Map) || (data.cases.isEmpty() && !data.cfop)) {
+        if (!(data.cases instanceof Map) || (data.cases.isEmpty() && !data.baselines)) {
             throw new GradleException('No public usage figures available; keeping the bundled snapshot')
         }
-        if (data.cfop) {
-            def shares = ['cross', 'f2l', 'oll', 'pll'].collect { data.cfop[it] }
-            if (data.cfop.users < 30 || !shares.every { it instanceof Number && it > 0 }
+        data.baselines?.each { method, baseline ->
+            def families = data.step_families?.get(method)
+            def shares = baseline.steps?.values()
+            if (!(families instanceof List) || families.size() < 2 || families.size() > 32
+                    || !(baseline.users instanceof Integer) || baseline.users < 30
+                    || shares?.size() != families.size() || baseline.steps.keySet() != families.toSet()
+                    || !shares.every { it instanceof Number && it > 0 && it < 100 }
                     || (shares.sum() - 100).abs() >= 0.003) {
-                throw new GradleException('Invalid CFOP baseline; keeping the bundled snapshot')
+                throw new GradleException("Invalid ${method} baseline; keeping the bundled snapshot")
             }
         }
         usageAsset.bytes = bytes
-        logger.lifecycle("Bundled ${data.cases.size()} cases and ${data.cfop?.users ?: 0} CFOP contributors")
+        logger.lifecycle("Bundled ${data.cases.size()} cases and ${data.baselines?.size() ?: 0} method comparisons")
     }
 }
 

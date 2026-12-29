@@ -6,6 +6,7 @@ import android.content.pm.PackageManager;
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.smartcube.step.CaseAlgorithms;
 import com.cube.nanotimer.smartcube.step.UsageFigures;
+import com.cube.nanotimer.vo.CubeMethod;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -50,49 +51,87 @@ public final class UsageShares {
 
   static final class Snapshot {
     final UsageFigures figures;
-    final Map<String, Double> cfop;
-    final int version;
+    final Map<CubeMethod, List<String>> methods;
+    final Map<String, Map<String, Double>> baselines;
 
     Snapshot(UsageFigures figures, JSONObject root) {
       this.figures = figures;
-      cfop = readCfop(root.optJSONObject("cfop"));
-      version = root.optInt("usage_version", 2);
+      Map<CubeMethod, List<String>> supported = new LinkedHashMap<>();
+      Map<String, Map<String, Double>> published = new LinkedHashMap<>();
+      JSONObject families = root.optJSONObject("step_families");
+      JSONObject comparisons = root.optJSONObject("baselines");
+      if (root.optInt("usage_version", 2) >= UsageReport.STEPS_VERSION && families != null) {
+        for (CubeMethod method : CubeMethod.values()) {
+          String code = method.usageCode();
+          List<String> steps = readFamilies(families.optJSONArray(code));
+          if (steps == null) {
+            continue;
+          }
+          supported.put(method, steps);
+          Map<String, Double> shares = comparisons == null ? null
+              : readBaseline(comparisons.optJSONObject(code), steps);
+          if (shares != null) {
+            published.put(code, shares);
+          }
+        }
+      }
+      methods = Collections.unmodifiableMap(supported);
+      baselines = Collections.unmodifiableMap(published);
     }
   }
 
-  public static Map<String, Double> cfop() {
+  public static Map<String, Map<String, Double>> baselines() {
     Snapshot snapshot = current;
-    return snapshot == null ? null : snapshot.cfop;
+    return snapshot == null ? Collections.emptyMap() : snapshot.baselines;
   }
 
-  static boolean acceptsCfop(Context context) {
+  static Map<CubeMethod, List<String>> methods(Context context) {
     // WorkManager may start a process without launching the GUI.
     if (current == null) {
       load(context);
     }
     synchronized (LOCK) {
-      return current != null && current.version >= UsageReport.CFOP_VERSION
-          && !context.getSharedPreferences(CAPABILITIES, Context.MODE_PRIVATE)
-              .getBoolean(V3_REFUSED, false);
+      return current == null || context.getSharedPreferences(CAPABILITIES, Context.MODE_PRIVATE)
+          .getBoolean(V3_REFUSED, false) ? Collections.emptyMap() : current.methods;
     }
   }
 
-  static void refusedCfop(Context context) {
+  static void refusedSteps(Context context) {
     synchronized (LOCK) {
       context.getSharedPreferences(CAPABILITIES, Context.MODE_PRIVATE)
           .edit().putBoolean(V3_REFUSED, true).commit();
     }
   }
 
-  private static Map<String, Double> readCfop(JSONObject json) {
+  private static List<String> readFamilies(JSONArray array) {
+    if (array == null || array.length() < 2 || array.length() > 32) {
+      return null;
+    }
+    List<String> families = new ArrayList<>();
+    for (int i = 0; i < array.length(); i++) {
+      String code = array.optString(i, "");
+      if (!(array.opt(i) instanceof String) || !code.matches("[a-z][a-z0-9]{0,31}")
+          || families.contains(code)) {
+        return null;
+      }
+      families.add(code);
+    }
+    return Collections.unmodifiableList(families);
+  }
+
+  private static Map<String, Double> readBaseline(JSONObject json, List<String> families) {
     if (json == null || !(json.opt("users") instanceof Integer)
         || json.optInt("users") < UsageFigures.CASE_FLOOR) {
       return null;
     }
+    JSONObject steps = json.optJSONObject("steps");
+    if (steps == null || steps.length() != families.size()) {
+      return null;
+    }
     Map<String, Double> split = new LinkedHashMap<>();
     double total = 0;
-    for (String code : new String[] {"cross", "f2l", "oll", "pll"}) {
-      Object value = json.opt(code);
+    for (String code : families) {
+      Object value = steps.opt(code);
       if (!(value instanceof Number)) {
         return null;
       }

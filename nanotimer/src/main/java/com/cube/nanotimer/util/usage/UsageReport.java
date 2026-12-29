@@ -1,12 +1,14 @@
 package com.cube.nanotimer.util.usage;
 
-import com.cube.nanotimer.vo.CfopSummary;
+import com.cube.nanotimer.vo.CubeMethod;
+import com.cube.nanotimer.vo.StepSummary;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,7 +20,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * One send of algorithm usage votes to the coach service ({@code POST /v1/usage}), and how its
+ * One send of algorithm votes and step summaries ({@code POST /v1/usage}), and how its
  * answer is read. Pure, so the body, its hash and every answer are unit-tested.
  *
  * <p>The Play Integrity token is bound to the body by its {@link #requestHash}, the hex SHA-256 of
@@ -28,7 +30,7 @@ public final class UsageReport {
 
   /** 2 adds {@code clean}, the cases whose vote was turned in one grip. */
   static final int USAGE_VERSION = 2;
-  static final int CFOP_VERSION = 3;
+  static final int STEPS_VERSION = 3;
   /** The service takes at most this many cases a send; the rest go the next day. */
   static final int MAX_VOTES = 200;
 
@@ -46,12 +48,12 @@ public final class UsageReport {
 
   private final Map<String, String> votes;
   private final String body;
-  private final boolean includesCfop;
+  private final Set<CubeMethod> methods;
 
-  private UsageReport(Map<String, String> votes, String body, boolean includesCfop) {
+  private UsageReport(Map<String, String> votes, String body, Set<CubeMethod> methods) {
     this.votes = votes;
     this.body = body;
-    this.includesCfop = includesCfop;
+    this.methods = methods;
   }
 
   /**
@@ -59,10 +61,10 @@ public final class UsageReport {
    * @param clean the cases whose vote was turned in one grip, others ignored
    */
   public static UsageReport of(Map<String, String> votes, Set<String> clean) {
-    return of(votes, clean, null);
+    return of(votes, clean, Collections.emptyList());
   }
 
-  static UsageReport of(Map<String, String> votes, Set<String> clean, CfopSummary cfop) {
+  static UsageReport of(Map<String, String> votes, Set<String> clean, List<StepSummary> summaries) {
     Map<String, String> sent = new LinkedHashMap<String, String>();
     for (Map.Entry<String, String> vote : new TreeMap<String, String>(votes).entrySet()) {
       if (sent.size() == MAX_VOTES) {
@@ -72,7 +74,7 @@ public final class UsageReport {
     }
     // Written by hand: a JSONObject's key order differs between Android and the JVM.
     StringBuilder body = new StringBuilder("{\"usage_version\":")
-        .append(cfop == null ? USAGE_VERSION : CFOP_VERSION)
+        .append(summaries.isEmpty() ? USAGE_VERSION : STEPS_VERSION)
         .append(",\"votes\":{");
     boolean first = true;
     for (Map.Entry<String, String> vote : sent.entrySet()) {
@@ -89,14 +91,19 @@ public final class UsageReport {
       }
     }
     body.append(']');
-    if (cfop != null) {
-      body.append(",\"cfop\":{\"solves\":").append(CfopSummary.WINDOW)
-          .append(",\"mean_ms\":").append(cfop.meanMs)
-          .append(",\"cross\":").append(cfop.cross).append(",\"f2l\":").append(cfop.f2l)
-          .append(",\"oll\":").append(cfop.oll).append(",\"pll\":").append(cfop.pll).append('}');
+    Set<CubeMethod> methods = EnumSet.noneOf(CubeMethod.class);
+    for (StepSummary summary : summaries) {
+      body.append(methods.isEmpty() ? ",\"summaries\":{" : ",");
+      methods.add(summary.method);
+      body.append(JSONObject.quote(summary.method.usageCode())).append(":{\"solves\":")
+          .append(StepSummary.WINDOW).append(",\"mean_ms\":").append(summary.meanMs)
+          .append(",\"steps\":").append(new JSONObject(summary.percentages)).append('}');
+    }
+    if (!methods.isEmpty()) {
+      body.append('}');
     }
     body.append('}');
-    return new UsageReport(Collections.unmodifiableMap(sent), body.toString(), cfop != null);
+    return new UsageReport(Collections.unmodifiableMap(sent), body.toString(), methods);
   }
 
   public Map<String, String> getVotes() {
@@ -135,19 +142,25 @@ public final class UsageReport {
           taken.put(caseCode, votes.get(caseCode));
         }
       }
-      return new Answer(Kind.TAKEN, taken, includesCfop && accepted.contains("cfop"));
+      Set<CubeMethod> recorded = EnumSet.noneOf(CubeMethod.class);
+      for (CubeMethod method : methods) {
+        if (accepted.contains("steps:" + method.usageCode())) {
+          recorded.add(method);
+        }
+      }
+      return new Answer(Kind.TAKEN, taken, recorded);
     }
-    if (includesCfop && status == 400 && answerBody != null) {
+    if (!methods.isEmpty() && status == 400 && answerBody != null) {
       try {
         JSONObject error = new JSONObject(answerBody).optJSONObject("error");
         if (error != null && "payload_too_new".equals(error.optString("code"))) {
-          return new Answer(Kind.TOO_NEW, Collections.emptyMap(), false);
+          return new Answer(Kind.TOO_NEW, Collections.emptyMap(), Collections.emptySet());
         }
       } catch (JSONException ignored) {
         // Only a specific version refusal changes what future sends can carry.
       }
     }
-    return new Answer(kindOfFailure(status), Collections.<String, String>emptyMap(), false);
+    return new Answer(kindOfFailure(status), Collections.emptyMap(), Collections.emptySet());
   }
 
   /** A refused send: only a limit or the service's own trouble is worth sending again. */
@@ -180,12 +193,12 @@ public final class UsageReport {
   public static final class Answer {
     private final Kind kind;
     private final Map<String, String> taken;
-    final boolean cfopTaken;
+    final Set<CubeMethod> methodsTaken;
 
-    Answer(Kind kind, Map<String, String> taken, boolean cfopTaken) {
+    Answer(Kind kind, Map<String, String> taken, Set<CubeMethod> methodsTaken) {
       this.kind = kind;
       this.taken = taken;
-      this.cfopTaken = cfopTaken;
+      this.methodsTaken = methodsTaken;
     }
 
     public Kind getKind() {
