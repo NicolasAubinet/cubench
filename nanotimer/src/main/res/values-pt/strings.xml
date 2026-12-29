@@ -343,7 +343,7 @@
   <string name="cross_neutrality_dual">Dupla</string>
   <string name="cross_neutrality_full">Completa</string>
   <string name="cross_help_title">Sobre o solucionador de cruz</string>
-  <string name="cross_help_body">Escolha 2, 3 ou 4 arestas. Para cada cor, o solucionador procura o caminho mais curto para colocar essa quantidade de arestas da cruz, escolhendo as mais fáceis.</string>
+  <string name="cross_help_body">As soluções de cruz mais curtas para o scramble atual. Cada solução mostrada para uma cor é a mais curta possível para aquela cruz.</string>
   <string name="cross_help_specific">Apenas a cor que você escolher abaixo.</string>
   <string name="cross_help_dual">Essa cor e a oposta, da mais curta para a mais longa.</string>
   <string name="cross_help_full">As seis cores, da mais curta para a mais longa, com uma estrela na mais curta.</string>
@@ -1239,7 +1239,10 @@
   <string name="drill_connect_cube">Conecte seu cubo</string>
   <string name="drill_cases_family">Casos %1$s</string>
   <string name="drill_title_f2l">Pares</string>
-  <string name="drill_title_cross">Cruz mais curta</string>
+  <string name="drill_title_cross">Cruz completa</string>
+  <string name="drill_cross_pair">Cruz + primeiro par</string>
+  <string name="drill_cross_pair_hint">O cubo fica cinza no primeiro giro. Resolva a cruz e insira qualquer par F2L de memória.</string>
+  <string name="drill_cross_pair_pending">Falta a cruz ou o par</string>
 
   <!-- Treino de cruz -->
   <string name="drill_cross_title">Treino de cruz</string>

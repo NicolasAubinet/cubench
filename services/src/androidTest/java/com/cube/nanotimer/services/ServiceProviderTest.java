@@ -1706,9 +1706,9 @@ public class ServiceProviderTest {
   }
 
   @Test
-  public void testPartialCrossRetainsTargetAndScore() {
+  public void testCrossRetainsTargetAndScore() {
     deleteDrills();
-    for (int edges = 2; edges <= 3; edges++) {
+    for (int edges = 2; edges <= 5; edges++) {
       long id = provider.addDrill(drill("cross", 1));
       provider.addDrillCrossRep(id, new DrillCrossRep(0, "F", SCRAMBLE, "R@0", 1200, 0, 1,
           0, true, false, edges));

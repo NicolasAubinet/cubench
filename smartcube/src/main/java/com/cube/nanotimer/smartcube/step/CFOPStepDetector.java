@@ -225,6 +225,16 @@ public final class CFOPStepDetector implements StepDetector {
     return Cubies.crossDone(facelets, Cubies.FACES.indexOf(face.name()));
   }
 
+  /** The four middle edges beside this cross, in CubieCube order. */
+  public static int[] slotEdges(Face face) {
+    return SLOT_EDGES[Cubies.FACES.indexOf(face.name())].clone();
+  }
+
+  /** The corners paired with {@link #slotEdges}, in the same slot order. */
+  public static int[] slotCorners(Face face) {
+    return SLOT_CORNERS[Cubies.FACES.indexOf(face.name())].clone();
+  }
+
   /** How many of this face's four F2L slots are done in this state, URFDLB facelets. */
   public static int slotsDoneCount(String facelets, Face face) {
     int index = Cubies.FACES.indexOf(face.name());

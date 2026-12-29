@@ -24,10 +24,10 @@ public class CrossSolversTest {
   private static final String[] SUFFIXES = { "", "2", "'" };
 
   @Test
-  public void partialSolutionsMatchExhaustiveTwoTurnSearchOnEveryFace() {
+  public void drillSolutionsMatchExhaustiveTwoTurnSearchOnEveryFace() {
     CrossSolvers solvers = new CrossSolvers();
     for (CrossFace face : CrossFace.values()) {
-      for (int target = 2; target <= 3; target++) {
+      for (int target : new int[] {2, 3, CrossDrillSession.WITH_PAIR}) {
         CrossDrillSession session = new CrossDrillSession(
             DrillSpec.cross("test", face.name(), 1, 0, null), target);
         for (String scramble : new String[] {"R U", "F2 B", "L D'", face.name(), "R2 F'"}) {
@@ -54,12 +54,66 @@ public class CrossSolversTest {
               }
             }
           }
-          FaceSolutions result = solvers.solveFace(face, scramble, target);
+          FaceSolutions result = target == CrossDrillSession.WITH_PAIR
+              ? CrossPairSolver.solve(face, scramble) : solvers.solveFace(face, scramble, target);
           Set<String> actual = new HashSet<>();
           for (String[] way : result.solutions) {
             Assert.assertTrue(actual.add(String.join(" ", way)));
           }
           Assert.assertEquals(face + " " + target + ": " + scramble, expected, actual);
+        }
+      }
+    }
+  }
+
+  @Test
+  public void solvedCrossWithNoPairsMatchesExhaustiveThreeTurnSearch() {
+    String scramble = "R U R' F U F' L U L' B U B'";
+    Assert.assertEquals(0, new CrossSolvers().optimalLength(CrossFace.D, scramble));
+    CrossDrillSession session = new CrossDrillSession(
+        DrillSpec.cross("test", "D", 1, 0, null), CrossDrillSession.WITH_PAIR);
+    Set<String> expected = new HashSet<>();
+    for (Move first : Move.values()) {
+      for (Move second : Move.values()) {
+        String prefix = first.name + " " + second.name;
+        session.nextRep(scramble + " " + prefix);
+        Assert.assertFalse(session.isCrossBuilt());
+        for (Move third : Move.values()) {
+          String moves = prefix + " " + third.name;
+          session.nextRep(scramble + " " + moves);
+          if (session.isCrossBuilt()) {
+            expected.add(moves);
+          }
+        }
+      }
+    }
+    FaceSolutions result = CrossPairSolver.solve(CrossFace.D, scramble);
+    Assert.assertEquals(3, result.length);
+    Set<String> actual = new HashSet<>();
+    for (String[] way : result.solutions) {
+      Assert.assertTrue(actual.add(String.join(" ", way)));
+    }
+    Assert.assertEquals(expected, actual);
+  }
+
+  @Test
+  public void crossPlusPairSolutionsReplayOnAllFacesWithoutDuplicates() {
+    Random random = new Random(7745);
+    for (CrossFace face : CrossFace.values()) {
+      CrossDrillSession session = new CrossDrillSession(
+          DrillSpec.cross("test", face.name(), 1, 0, null), CrossDrillSession.WITH_PAIR);
+      Assert.assertEquals(0, CrossPairSolver.solve(face, "").length);
+      for (int n = 0; n < 30; n++) {
+        String scramble = randomScramble(random, 25);
+        FaceSolutions result = CrossPairSolver.solve(face, scramble);
+        Set<String> seen = new HashSet<>();
+        Assert.assertFalse(result.solutions.isEmpty());
+        for (String[] way : result.solutions) {
+          Assert.assertEquals(result.length, way.length);
+          String moves = String.join(" ", way);
+          Assert.assertTrue(seen.add(moves));
+          session.nextRep(scramble + " " + moves);
+          Assert.assertTrue(face + " " + scramble + ": " + moves, session.isCrossBuilt());
         }
       }
     }

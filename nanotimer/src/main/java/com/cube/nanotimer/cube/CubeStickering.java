@@ -1,5 +1,10 @@
 package com.cube.nanotimer.cube;
 
+import com.cube.nanotimer.smartcube.model.Face;
+import com.cube.nanotimer.smartcube.step.CFOPStepDetector;
+
+import java.util.Arrays;
+
 /**
  * Which stickers of the drawn cube keep their colour, in the form the twisty player takes.
  *
@@ -44,11 +49,15 @@ public final class CubeStickering {
    *     {@link com.cube.nanotimer.smartcube.cube.CubieCube}'s numbering
    */
   public static String crossAndCentres(int[] crossEdges) {
-    boolean[] edges = new boolean[EDGES];
-    for (int edge : crossEdges) {
-      edges[CubePatternFormat.playerEdge(edge)] = true;
-    }
-    return mask(edges, all(CORNERS, false), all(CENTERS, true));
+    return pieces(crossEdges, new int[0]);
+  }
+
+  /** All four pairs are candidates during inspection. */
+  public static String crossAndAllPairs(int[] crossEdges, Face face) {
+    int[] middle = CFOPStepDetector.slotEdges(face);
+    int[] edges = Arrays.copyOf(crossEdges, crossEdges.length + middle.length);
+    System.arraycopy(middle, 0, edges, crossEdges.length, middle.length);
+    return pieces(edges, CFOPStepDetector.slotCorners(face));
   }
 
   /**

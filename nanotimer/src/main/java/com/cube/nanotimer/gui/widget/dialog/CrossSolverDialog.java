@@ -18,7 +18,6 @@ import com.cube.nanotimer.Options;
 import com.cube.nanotimer.Options.CrossNeutrality;
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.gui.CrossDrillActivity;
-import com.cube.nanotimer.gui.widget.CrossEdgePicker;
 import com.cube.nanotimer.gui.widget.CrossHelpDialog;
 import com.cube.nanotimer.util.helper.DialogUtils;
 import com.cube.nanotimer.gui.widget.CrossFaceSwatches;
@@ -46,7 +45,6 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
   private static final String ARG_FACE = "face";
   private static final String ARG_TURNS = "turns";
   private static final String ARG_OPTIMAL = "optimal";
-  private static final String STATE_EDGES = "targetEdges";
 
   // How many optimal solutions to show per face before the "Show all" toggle (the set can be large).
   private static final int INITIAL_SOLUTIONS_SHOWN = 6;
@@ -62,7 +60,6 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
   // Current selection (also persisted in Options); the controls are custom views, not spinners.
   private CrossNeutrality neutrality;
   private CrossFace face;
-  private int targetEdges = 4;
 
   // Increments on each solve request so stale worker results (after a quick spinner change) are ignored.
   private int requestId;
@@ -115,13 +112,6 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
     }
     shownFace = face;
 
-    if (savedInstanceState != null) {
-      targetEdges = savedInstanceState.getInt(STATE_EDGES, 4);
-    }
-    new CrossEdgePicker(getActivity(), view.findViewById(R.id.llCrossEdges), targetEdges, edges -> {
-      targetEdges = edges;
-      solve();
-    });
     buildModeSegments(view);
     LinearLayout swatchRow = view.findViewById(R.id.llCrossSwatches);
     swatches = new CrossFaceSwatches(getActivity(), swatchRow, new CrossFaceSwatches.Listener() {
@@ -158,12 +148,6 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
       }
     });
     return dialog;
-  }
-
-  @Override
-  public void onSaveInstanceState(Bundle outState) {
-    super.onSaveInstanceState(outState);
-    outState.putInt(STATE_EDGES, targetEdges);
   }
 
   // Segmented control (Specific / Dual / Full): one cell per neutrality mode.
@@ -206,7 +190,6 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
   private void solve() {
     final CrossNeutrality mode = this.neutrality;
     final CrossFace face = this.face;
-    final int edges = targetEdges;
     final int currentRequest = ++requestId;
 
     AlertDialog dialog = (AlertDialog) requireDialog();
@@ -217,7 +200,7 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
     new Thread(new Runnable() {
       @Override
       public void run() {
-        final List<FaceSolutions> results = solvers.solve(scramble, mode, face, edges);
+        final List<FaceSolutions> results = solvers.solve(scramble, mode, face);
         llResults.post(new Runnable() {
           @Override
           public void run() {
@@ -234,13 +217,13 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
   /** The shown face's ways, stepped through on a cube, with the solve's turns on its own face. */
   private void openDrill() {
     List<String> turns = shownFace == solveFace ? solveTurns : null;
-    startActivity(CrossDrillActivity.review(getActivity(), shownFace, scramble, turns, targetEdges));
+    startActivity(CrossDrillActivity.review(getActivity(), shownFace, scramble, turns));
   }
 
   private void render(CrossNeutrality mode, List<FaceSolutions> results) {
     llResults.removeAllViews();
     shownFace = results.isEmpty() ? face : results.get(0).face;
-    if (targetEdges == 4 && solveFace != null && solveTurns != null && !solveTurns.isEmpty()) {
+    if (solveFace != null && solveTurns != null && !solveTurns.isEmpty()) {
       addYoursCard();
     }
     if (mode == CrossNeutrality.SPECIFIC) {
@@ -297,10 +280,7 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
     titleBlock.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
     TextView title = new TextView(getActivity());
-    title.setText(targetEdges == 4 ? getString(R.string.cross_section_title, fs.face.name(), fs.length)
-        : getString(R.string.drill_summary_subtitle, fs.face.name(),
-            fs.length == 1 ? getString(R.string.cross_one_move)
-                : getString(R.string.drill_cross_rep_moves, fs.length)));
+    title.setText(getString(R.string.cross_section_title, fs.face.name(), fs.length));
     title.setTextColor(color(R.color.lightblue));
     GUIUtils.setWeight(title, Typeface.BOLD);
     title.setTextSize(16);

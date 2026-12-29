@@ -341,7 +341,7 @@
   <string name="cross_neutrality_dual">Dual</string>
   <string name="cross_neutrality_full">Completa</string>
   <string name="cross_help_title">Sobre el solucionador de cruz</string>
-  <string name="cross_help_body">Elige 2, 3 o 4 aristas. Para cada color, el solucionador busca la forma más corta de colocar esa cantidad de aristas de la cruz, eligiendo las más fáciles.</string>
+  <string name="cross_help_body">Las cruces más cortas para la mezcla actual. Cada solución que se muestra para un color es la más corta posible para esa cruz.</string>
   <string name="cross_help_specific">Solo el color que elijas abajo.</string>
   <string name="cross_help_dual">Ese color y su opuesto, la más corta primero.</string>
   <string name="cross_help_full">Los seis colores, la más corta primero y marcada con una estrella.</string>
@@ -1236,7 +1236,10 @@
   <string name="drill_connect_cube">Conecta tu cubo</string>
   <string name="drill_cases_family">Casos %1$s</string>
   <string name="drill_title_f2l">Pares</string>
-  <string name="drill_title_cross">Cruz más corta</string>
+  <string name="drill_title_cross">Cruz completa</string>
+  <string name="drill_cross_pair">Cruz + primer par</string>
+  <string name="drill_cross_pair_hint">El cubo se vuelve gris al primer giro. Resuelve la cruz e inserta cualquier par F2L de memoria.</string>
+  <string name="drill_cross_pair_pending">Falta la cruz o el par</string>
 
   <!-- Entrenamiento de cruz -->
   <string name="drill_cross_title">Drill de cruz</string>

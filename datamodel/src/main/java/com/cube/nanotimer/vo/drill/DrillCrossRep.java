@@ -35,7 +35,7 @@ public class DrillCrossRep {
 
   /**
    * @param face the face the cross was asked for, as its letter
-   * @param targetEdges the requested level even if the last turn solved more edges
+   * @param targetEdges requested level: 2–4 cross edges, or 5 for a cross plus an inserted pair
    * @param moves the turns with their offsets from the scramble going up, in the form solves use.
    *     The count is the score, but only the sequence says where the extra moves went
    * @param optimalLength the fewest moves the cross could have taken, or 0 where the search that

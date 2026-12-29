@@ -356,7 +356,7 @@
   <string name="cross_neutrality_dual">Dual</string>
   <string name="cross_neutrality_full">Full</string>
   <string name="cross_help_title">About the cross solver</string>
-  <string name="cross_help_body">Choose 2, 3 or 4 edges. For each color, the solver finds the shortest way to place that many cross edges, whichever ones are easiest.</string>
+  <string name="cross_help_body">The shortest cross solutions for the current scramble. Each solution shown for a color is the shortest possible for that cross.</string>
   <string name="cross_help_specific">Only the color you pick below.</string>
   <string name="cross_help_dual">That color and the one opposite it, shortest first.</string>
   <string name="cross_help_full">All six colors, shortest first, with the shortest starred.</string>
@@ -1286,7 +1286,10 @@
   <string name="drill_connect_cube">Connect your cube</string>
   <string name="drill_cases_family">%1$s cases</string>
   <string name="drill_title_f2l">Pairs</string>
-  <string name="drill_title_cross">Shortest cross</string>
+  <string name="drill_title_cross">Full cross</string>
+  <string name="drill_cross_pair">Cross + first pair</string>
+  <string name="drill_cross_pair_hint">The cube goes gray on your first turn. Solve the cross and insert any F2L pair from memory.</string>
+  <string name="drill_cross_pair_pending">Cross or pair still missing</string>
 
   <!-- Cross drill -->
   <string name="drill_cross_title">Cross drill</string>

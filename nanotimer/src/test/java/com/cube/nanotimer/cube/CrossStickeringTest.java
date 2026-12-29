@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import com.cube.nanotimer.smartcube.drill.CrossDrillSession;
+import com.cube.nanotimer.smartcube.model.Face;
 import com.cube.nanotimer.drill.DrillSpec;
 import java.util.ArrayList;
 import java.util.List;
@@ -67,6 +68,26 @@ public class CrossStickeringTest {
     String mask = CubeStickering.crossAndCentres(session.getCrossEdges());
     assertTrue("a corner was left readable", lit(mask, "CORNERS").isEmpty());
     assertEquals("the centres say which face an edge belongs to", 6, lit(mask, "CENTERS").size());
+  }
+
+  @Test
+  public void firstPairShowsEveryPieceExceptTheLastLayerAndKeepsCentres() {
+    String[] corners = {"UFR", "URB", "UBL", "ULF", "DFR", "DLF", "DBL", "DRB"};
+    for (String face : FACES) {
+      CrossDrillSession session = new CrossDrillSession(DrillSpec.cross("t", face, 1, 0, null));
+      session.nextRep("");
+      String mask = CubeStickering.crossAndAllPairs(session.getCrossEdges(), Face.valueOf(face));
+      String opposite = String.valueOf("DURLBF".charAt("UDLRFB".indexOf(face)));
+      List<Integer> edges = litEdges(mask);
+      List<Integer> shownCorners = lit(mask, "CORNERS");
+      for (int i = 0; i < PLAYER_EDGE_FACELETS.length; i++) {
+        assertEquals(!stickers(session.getFacelets(), i).contains(opposite), edges.contains(i));
+      }
+      for (int i = 0; i < corners.length; i++) {
+        assertEquals(corners[i].contains(face), shownCorners.contains(i));
+      }
+      assertEquals(6, lit(mask, "CENTERS").size());
+    }
   }
 
   @Test

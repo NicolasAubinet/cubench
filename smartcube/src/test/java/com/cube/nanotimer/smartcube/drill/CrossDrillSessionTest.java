@@ -59,7 +59,38 @@ public class CrossDrillSessionTest {
 
   @Test(expected = IllegalArgumentException.class)
   public void rejectsAnImpossibleTarget() {
-    new CrossDrillSession(DrillSpec.cross("test", "D", 1, 0, null), 5);
+    new CrossDrillSession(DrillSpec.cross("test", "D", 1, 0, null), 6);
+  }
+
+  @Test
+  public void firstPairWaitsForAnInsertionBesideTheCross() {
+    String emptySlots = "R U R' F U F' L U L' B U B'";
+    CrossDrillSession session = new CrossDrillSession(DrillSpec.cross("test", "D", 2, 0, null),
+        CrossDrillSession.WITH_PAIR);
+    Hand hand = new Hand(session);
+    hand.next(emptySlots + " D");
+    assertNull(hand.turn("D'"));
+    assertFalse(session.declareFinished().isBuilt());
+    hand.next(emptySlots + " D");
+    hand.look(3200);
+    assertNull(hand.turn("D' B U'"));
+    CrossDrillRep rep = hand.turn("B'");
+    assertTrue(rep.isBuilt());
+    assertEquals(4, rep.getMoveCount());
+    assertEquals(3200, rep.getPlanningMs());
+    assertEquals(3 * GAP_MS, rep.getExecutionMs());
+    assertEquals(CrossDrillSession.WITH_PAIR, rep.getTargetEdges());
+  }
+
+  @Test
+  public void firstPairAcceptsAnXCrossOnTheLastCrossTurn() {
+    CrossDrillSession session = new CrossDrillSession(DrillSpec.cross("test", "D", 1, 0, null),
+        CrossDrillSession.WITH_PAIR);
+    Hand hand = new Hand(session);
+    hand.next("R U R' F U F' L U L' B U");
+    assertFalse(session.isCrossBuilt());
+    assertNull(hand.turn("U'"));
+    assertTrue(hand.turn("B'").isBuilt());
   }
 
   /**

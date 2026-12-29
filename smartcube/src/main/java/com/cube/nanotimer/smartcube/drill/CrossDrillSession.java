@@ -4,6 +4,8 @@ import com.cube.nanotimer.drill.DrillSpec;
 
 import com.cube.nanotimer.smartcube.cube.CubieCube;
 import com.cube.nanotimer.smartcube.model.CubeMove;
+import com.cube.nanotimer.smartcube.model.Face;
+import com.cube.nanotimer.smartcube.step.CFOPStepDetector;
 import com.cube.nanotimer.smartcube.step.FaceTurns;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -14,7 +16,8 @@ import java.util.List;
  * and the rep is over the moment the cross is there.
  *
  * <p>All four cross pieces are visible during planning. The rep ends when any two, three or
- * four of them, as requested, are home and oriented against the cube's own centres.
+ * four of them are home and oriented. The advanced target also requires one complete F2L slot
+ * alongside the cross, whether inserted later or solved with the cross.
  *
  * <p><b>A wrong cross cannot end itself, so it is announced.</b> There is no state that says "this
  * user believes they are finished", and waiting for one that never comes would leave a rep running
@@ -33,6 +36,9 @@ import java.util.List;
  * generator over there already; what belongs here is only what a scramble is turned into.
  */
 public final class CrossDrillSession {
+
+  /** The fifth edge is a middle edge, and its matching corner must be in place too. */
+  public static final int WITH_PAIR = 5;
 
   private static final long NOT_SHOWN = -1;
 
@@ -76,8 +82,8 @@ public final class CrossDrillSession {
     if (spec.getType() != DrillSpec.Type.CROSS) {
       throw new IllegalArgumentException("Not a cross drill: " + spec.getType());
     }
-    if (targetEdges < 2 || targetEdges > 4) {
-      throw new IllegalArgumentException("Expected 2, 3 or 4 cross edges");
+    if (targetEdges < 2 || targetEdges > WITH_PAIR) {
+      throw new IllegalArgumentException("Expected 2–4 cross edges or a cross with a pair");
     }
     this.targetEdges = targetEdges;
     this.spec = spec;
@@ -232,8 +238,13 @@ public final class CrossDrillSession {
     FaceTurns.apply(cube, currentScramble);
   }
 
-  /** Whether enough edges of the drilled face are home and the right way up. */
+  /** Whether the selected target is present on the drilled face right now. */
   public boolean isCrossBuilt() {
+    if (targetEdges == WITH_PAIR) {
+      String state = getFacelets();
+      Face face = Face.valueOf(getFace());
+      return CFOPStepDetector.isCrossDone(state, face) && CFOPStepDetector.slotsDoneCount(state, face) > 0;
+    }
     return Integer.bitCount(homeEdges()) >= targetEdges;
   }
 

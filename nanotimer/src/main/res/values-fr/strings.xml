@@ -341,7 +341,7 @@
   <string name="cross_neutrality_dual">Double</string>
   <string name="cross_neutrality_full">Complète</string>
   <string name="cross_help_title">À propos du solveur de croix</string>
-  <string name="cross_help_body">Choisissez 2, 3 ou 4 arêtes. Pour chaque couleur, le solveur cherche le moyen le plus court de placer ce nombre d’arêtes de la croix, en privilégiant les plus faciles.</string>
+  <string name="cross_help_body">Les croix les plus courtes pour le mélange en cours. Pour chaque couleur, toutes les solutions affichées ont la longueur minimale.</string>
   <string name="cross_help_specific">Seulement la couleur choisie ci-dessous.</string>
   <string name="cross_help_dual">Cette couleur et sa couleur opposée, la plus courte d\'abord.</string>
   <string name="cross_help_full">Les six couleurs, de la plus courte à la plus longue, la plus courte marquée d\'une étoile.</string>
@@ -1237,7 +1237,10 @@
   <string name="drill_connect_cube">Connecter votre cube</string>
   <string name="drill_cases_family">Cas %1$s</string>
   <string name="drill_title_f2l">F2L</string>
-  <string name="drill_title_cross">Croix la plus courte</string>
+  <string name="drill_title_cross">Croix complète</string>
+  <string name="drill_cross_pair">Croix + 1re paire</string>
+  <string name="drill_cross_pair_hint">Dès le premier mouvement, le cube devient gris. Résolvez la croix et insérez une paire F2L au choix de mémoire.</string>
+  <string name="drill_cross_pair_pending">Il manque la croix ou la paire</string>
 
   <!-- Entrainement de croix -->
   <string name="drill_cross_title">Drill de croix</string>
