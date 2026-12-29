@@ -34,7 +34,7 @@ import org.json.JSONObject;
 public final class CoachDaily {
 
   public interface Listener {
-    /** On the main thread, only when the service answered: empty for nothing due today. */
+    /** Empty for nothing due today, null if the service did not answer. */
     void onDaily(List<DailyRun.Block> blocks);
   }
 
@@ -88,15 +88,8 @@ public final class CoachDaily {
    */
   public static void refresh(final CoachClient client, final SolveType solveType,
       CubeMethod method, final Collection<String> focus, final Listener listener) {
-    if (!client.hasAccess()) {
-      return;
-    }
     final Handler main = new Handler(Looper.getMainLooper());
-    request(client, solveType, method, focus, blocks -> {
-      if (blocks != null) {
-        main.post(() -> listener.onDaily(blocks));
-      }
-    });
+    request(client, solveType, method, focus, blocks -> main.post(() -> listener.onDaily(blocks)));
   }
 
   /** After a failure, leave retries to a deliberate visit or the recap, not every timer return. */

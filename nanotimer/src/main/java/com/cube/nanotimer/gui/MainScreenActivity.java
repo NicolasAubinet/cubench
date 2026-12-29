@@ -541,8 +541,12 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
 
   /** Opens the plan of the solve type the plans are written for, whichever type is on screen. */
   private void openCoach() {
-    if (!CoachPlans.carriedByAny()
-        || (curSolveType != null && CoachPlans.carriedBy(curSolveType))) {
+    SolveType active = CoachPlans.activeType();
+    if (active != null && coachShown) {
+      CoachReminder.dismiss(active);
+      invalidateOptionsMenu();
+    }
+    if (active == null || (curSolveType != null && CoachPlans.carriedBy(curSolveType))) {
       openAnalysis(AnalysisActivity.TAB_PLAN);
       return;
     }

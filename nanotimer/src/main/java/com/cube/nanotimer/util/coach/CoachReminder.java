@@ -27,6 +27,14 @@ public final class CoachReminder {
     return plan != seen ? Reason.PLAN : waiting ? Reason.DRILL : Reason.NONE;
   }
 
+  /** Opening Coach dismisses the dot even if the user leaves before the plan loads. */
+  public static void dismiss(SolveType type) {
+    int today = CoachDays.dayKey(System.currentTimeMillis());
+    if (Options.INSTANCE.getCoachVisitDay(type.getId()) != today) {
+      Options.INSTANCE.setCoachVisitDay(type.getId(), today);
+    }
+  }
+
   public void reset() {
     revision++;
     typeId = -1;
@@ -87,7 +95,11 @@ public final class CoachReminder {
       activity.invalidateOptionsMenu();
     }
     if (!answered && options.getCoachVisitDay(typeId) != day) {
-      CoachDaily.prefetch(client, type, plan, blocks -> check(activity, client, type, plan, request));
+      CoachDaily.prefetch(client, type, plan, blocks -> {
+        if (blocks != null) {
+          check(activity, client, type, plan, request);
+        }
+      });
     }
   }
 }

@@ -68,8 +68,8 @@ import com.cube.nanotimer.util.coach.CoachBilling;
 import com.cube.nanotimer.util.coach.CoachClient;
 import com.cube.nanotimer.util.coach.CoachPlanWorker;
 import com.cube.nanotimer.util.coach.CoachPlans;
-import com.cube.nanotimer.util.coach.CoachDays;
 import com.cube.nanotimer.util.coach.CoachDaily;
+import com.cube.nanotimer.util.coach.CoachReminder;
 import com.cube.nanotimer.util.coach.CoachPractice;
 import com.cube.nanotimer.smartcube.drill.DailyRun;
 import com.cube.nanotimer.util.coach.CoachRead;
@@ -185,6 +185,8 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
   private long featuredPlan;
   private boolean resumed;
   private int dailyRequest;
+  private boolean planLoaded;
+  private boolean dailyPending;
   private int tab = TAB_SOLVE;
   private boolean loaded;
   private View solveRoot;
@@ -204,10 +206,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
   /** Null in a build made without a coach to ask. */
   private CoachClient coachClient;
   private CoachRead.Listener readListener;
-  /** Whether this screen has asked the service for practice sets yet: once is enough. */
-  private boolean practiceAsked;
-  /** The cases cleared in learning drills when the sets were asked for: a new one asks again. */
-  private Set<String> learnedAtAsk = Collections.emptySet();
+  private CoachPractice.Inputs practiceAsked;
   /** The practice sets on show, drawn again when the user changes the cases to learn. */
   private List<CoachPractice.Set> practiceSets = Collections.emptyList();
   private CoachPlanStatus planStatus;
@@ -326,13 +325,10 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
       coachClient.checkBetaIfStale();
     }
     showToday(); // solves and drills done since the tab was last drawn
+    showPracticeForPlan();
     redrawPractice();
     if (knownRead) {
       loadKnowledge(); // a drill run from here may have learned cases since
-    }
-    if (practiceAsked && !learnedAtAsk.equals(Options.INSTANCE.getLearnedCases())) {
-      practiceAsked = false; // a learning drill cleared a case, so the next ones are due
-      showRead();
     }
   }
 
@@ -608,6 +604,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
       featuredPlan = 0;
     } else if (moved && resumed) {
       showToday();
+      showPracticeForPlan();
     }
     if (moved && tab == TAB_CASES && knownRead) {
       loadKnowledge();
@@ -1139,7 +1136,6 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
       public void onReadChanged(CoachRead changed) {
         showRead();
         if (changed.getState() == CoachRead.State.IDLE) {
-          practiceAsked = false; // the new plan's drilled cases leave the practice sets
           loadPlan(); // idle after reading means a plan was saved
         }
       }
@@ -1203,11 +1199,15 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
    */
   private void showRead() {
     planStatus.refresh();
+    showPracticeForPlan();
+    showAskNow();
+  }
+
+  private void showPracticeForPlan() {
     // A cube owner's Plan is their own, so it follows their method, not the Solve tab's example.
     CubeMethod planned = sampleEverywhere() ? method : ownMethod();
     showPractice(coachClient != null && readAsSolve() && loaded && planned == CubeMethod.CFOP
         && planStatus.getLook() != CoachPlanStatus.Look.ALONE, sampleEverywhere());
-    showAskNow();
   }
 
   /**
@@ -1288,14 +1288,20 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     ((TextView) preview.findViewById(R.id.tvCoachPreviewTitle))
         .setText(first ? R.string.coach_preview_first_title : R.string.coach_preview_title);
     if (locked) {
-      practiceAsked = false; // the sets are asked for once the coach lets the install in
+      practiceAsked = null;
       practiceTeaser = true;
       findViewById(R.id.llAnalysisPractice).setVisibility(View.VISIBLE);
       planView.setPracticeTeaser((LinearLayout) findViewById(R.id.llAnalysisPracticeSets),
           learnNextOffered());
       return;
     }
-    if (practiceAsked) {
+    // The sets exclude today's cases. Keep the saved sets while the plan and daily drill load.
+    if (!planLoaded || dailyPending) {
+      drawPractice(CoachPractice.kept(solveType));
+      return;
+    }
+    CoachPractice.Inputs inputs = CoachPractice.inputs(solveType);
+    if (inputs.matches(practiceAsked)) {
       if (practiceSets.isEmpty()) {
         drawPractice(practiceSets); // blank sets come and go with the first plan's wait
         return;
@@ -1305,20 +1311,19 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
           sets.getChildCount() == 0 ? View.GONE : View.VISIBLE);
       return;
     }
-    practiceAsked = true;
-    learnedAtAsk = Options.INSTANCE.getLearnedCases();
+    practiceAsked = inputs;
     drawPractice(CoachPractice.kept(solveType));
-    CoachPractice.refresh(coachClient, solveType, ownMethod(), new CoachPractice.Listener() {
+    CoachPractice.refresh(coachClient, solveType, ownMethod(), inputs, new CoachPractice.Listener() {
       @Override
       public void onPractice(List<CoachPractice.Set> sets) {
-        if (!isFinishing()) {
+        if (!isFinishing() && !isDestroyed() && practiceAsked == inputs) {
           drawPractice(sets);
         }
       }
 
       @Override
       public void onAccessEnded() {
-        if (!isFinishing()) {
+        if (!isFinishing() && !isDestroyed()) {
           showRead();
         }
       }
@@ -1429,6 +1434,10 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
         runOnUiThread(new Runnable() {
           @Override
           public void run() {
+            if (isFinishing() || isDestroyed()) {
+              return;
+            }
+            planLoaded = true;
             showPlan(stored);
           }
         });
@@ -1441,37 +1450,42 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     if (todayView == null) {
       return;
     }
-    if (shownPlan == null || coachClient == null || !coachClient.hasAccess()) {
-      todayView.hide();
-      return;
+    if (coachClient != null && coachClient.hasAccess()) {
+      visitCoach();
+      if (shownPlan != null) {
+        todayView.load(solveType, shownPlan, planView);
+        showDaily();
+        return;
+      }
     }
-    visitCoach();
-    todayView.load(solveType, shownPlan, planView);
-    showDaily();
+    dailyRequest++;
+    dailyPending = false;
+    todayView.hide();
   }
 
-  // Loading Analysis also builds the hidden tabs. Only a visible plan counts as a visit.
+  // Loading Analysis also builds the hidden tabs. Only opening Coach counts as a visit.
   private void visitCoach() {
     if (!resumed || tab != TAB_PLAN || !CoachPlans.carriedBy(solveType)) {
       return;
     }
+    CoachReminder.dismiss(solveType);
+    if (shownPlan == null) {
+      return;
+    }
     int id = solveType.getId();
     long written = shownPlan.getWrittenAt();
-    boolean newPlan = Options.INSTANCE.getCoachSeenPlan(id) != written;
-    if (newPlan) {
+    if (Options.INSTANCE.getCoachSeenPlan(id) != written) {
       featuredPlan = written;
+      Options.INSTANCE.setCoachSeenPlan(id, written);
     }
     todayView.place(findViewById(R.id.llAnalysisPlanWritten), featuredPlan != written);
-    int today = CoachDays.dayKey(System.currentTimeMillis());
-    if (newPlan || Options.INSTANCE.getCoachVisitDay(id) != today) {
-      Options.INSTANCE.setCoachVisit(id, written, today);
-    }
   }
 
   /** Today's drill in the Today card: the kept answer at once, asked for once a day. */
   private void showDaily() {
     int request = ++dailyRequest;
-    if (CoachDaily.answeredToday(solveType)) {
+    dailyPending = !CoachDaily.answeredToday(solveType);
+    if (!dailyPending) {
       dailyView.show(solveType, CoachDaily.kept(solveType));
       return;
     }
@@ -1480,13 +1494,16 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     CoachDaily.refresh(coachClient, solveType, ownMethod(), focus, new CoachDaily.Listener() {
       @Override
       public void onDaily(List<DailyRun.Block> blocks) {
-        if (request != dailyRequest || isFinishing() || isDestroyed() || shownPlan == null
-            || !coachClient.hasAccess()) {
+        if (request != dailyRequest || isFinishing() || isDestroyed() || shownPlan == null) {
+          return;
+        }
+        dailyPending = false;
+        if (!coachClient.hasAccess()) {
+          showRead();
           return;
         }
         dailyView.show(solveType, blocks);
-        practiceAsked = false; // the sets leave the day's cases to it, so they are asked again
-        showRead();
+        showPracticeForPlan();
       }
     });
   }
@@ -1514,7 +1531,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     // The plan goes in first: whether the F2L practice set shows depends on its cards.
     planView.setPlan(stored);
     showRead();
-    if (practiceAsked && !practiceTeaser) {
+    if (practiceAsked != null && !practiceTeaser) {
       redrawPractice();
     }
     int written = stored == null ? View.GONE : View.VISIBLE;
