@@ -23,6 +23,7 @@ import com.cube.nanotimer.cube.SmartCubeManager;
 import com.cube.nanotimer.cube.TargetScrambleFollower;
 import com.cube.nanotimer.drill.DrillSpec;
 import com.cube.nanotimer.gui.widget.DrillCasePips;
+import com.cube.nanotimer.gui.widget.DrillRunningLayout;
 import com.cube.nanotimer.gui.widget.SolveStepBar;
 import com.cube.nanotimer.scrambler.ScramblerService;
 import com.cube.nanotimer.services.db.DataCallback;
@@ -30,10 +31,8 @@ import com.cube.nanotimer.smartcube.cube.CubieCube;
 import com.cube.nanotimer.smartcube.model.CubeMove;
 import com.cube.nanotimer.smartcube.model.CubeState;
 import com.cube.nanotimer.smartcube.model.Face;
-import com.cube.nanotimer.util.ScaleUtils;
 import com.cube.nanotimer.util.view.DrillControlLabels;
 import com.cube.nanotimer.util.view.FollowedScramble;
-import com.cube.nanotimer.util.view.ScrambleStatePreview;
 import com.cube.nanotimer.util.view.SolveStepBars;
 import com.cube.nanotimer.util.view.TimerFont;
 import com.cube.nanotimer.vo.CubeType;
@@ -117,9 +116,6 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
     setContentView(R.layout.firstpair_drill_screen);
     bindDrillScreen();
     findViewById(R.id.btDrillDone).setOnClickListener(v -> finish());
-    View cubeCell = findViewById(R.id.flFirstPairCube);
-    cubeCell.getLayoutParams().height =
-        Math.round(ScrambleStatePreview.PICTURE_PX * ScaleUtils.getScale(this));
 
     tvScramble = findViewById(R.id.tvScramble);
     tvScrambleLabel = findViewById(R.id.tvFirstPairScrambleLabel);
@@ -232,6 +228,7 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
    * is when it lands. A target already holding a first pair is a rep of nothing, so it is redrawn.
    */
   private void deal(final int attempt) {
+    ((DrillRunningLayout) runningLayout).scrollToStart();
     phase = Phase.SCRAMBLING;
     follower = null;
     final int seq = ++dealSeq;
@@ -304,6 +301,7 @@ public class FirstPairDrillActivity extends DrillScreenActivity {
   }
 
   private void startInspection() {
+    ((DrillRunningLayout) runningLayout).scrollToStart();
     phase = Phase.INSPECTING;
     inspectionFromMs = System.currentTimeMillis();
     rep = new FirstPairRep(follower.getFacelets());

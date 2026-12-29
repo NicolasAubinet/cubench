@@ -62,6 +62,7 @@ import com.cube.nanotimer.gui.widget.DrillCasePips;
 import com.cube.nanotimer.gui.widget.DrillOutcomeStrip;
 import com.cube.nanotimer.gui.widget.DrillCaseTable;
 import com.cube.nanotimer.gui.widget.DrillLiveCells;
+import com.cube.nanotimer.gui.widget.DrillRunningLayout;
 import com.cube.nanotimer.gui.widget.LastLayerCaseView;
 import com.cube.nanotimer.gui.widget.StepCardBackground;
 import com.cube.nanotimer.gui.widget.cases.CaseSheet;
@@ -1621,6 +1622,7 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
 
   /** Puts the case just dealt on the screen's cube. */
   private void drawCase() {
+    ((DrillRunningLayout) runningLayout).scrollToStart();
     if (session.getShownEdges() != null) {
       cube.setStickering(
           CubeStickering.pieces(session.getShownEdges(), session.getShownCorners()));
@@ -1690,6 +1692,7 @@ public class DrillActivity extends DrillScreenActivity implements DrillCaseTable
    * over, so it can say what was done, or for a skipped one what it was the user could not place.
    */
   private void showLastRep(DrillRep rep, AlgorithmTimes.Verdict timed) {
+    findViewById(R.id.flDrillLastRepStage).setVisibility(View.VISIBLE);
     String name = Utils.toSmartCubeCaseHeadline(this, rep.getCaseCode());
     int colour = familyColour(rep.getCaseCode());
     boolean retiring = session.getSpec().retiresCases();

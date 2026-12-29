@@ -21,6 +21,8 @@ import android.widget.TextView;
 
 import androidx.annotation.RequiresApi;
 
+import com.cube.nanotimer.gui.widget.DrillRunningLayout;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -72,6 +74,7 @@ public final class DrillRepPause {
   private static final Interpolator SETTLE = new PathInterpolator(0.05f, 0.7f, 0.1f, 1f);
   private static final Interpolator LEAVE = new PathInterpolator(0.3f, 0f, 0.1f, 1f);
 
+  private final DrillRunningLayout layout;
   private final View stage;
   private final View scrim;
   private final View cube;
@@ -102,7 +105,7 @@ public final class DrillRepPause {
   /**
    * @param scrim covers the cube, inside the cube's own frame, which is the room the rep rises into
    * @param cube the drawn cube, blurred where the system can
-   * @param line the rep's line, a sibling of the cube's frame, moved and scaled by the pause
+   * @param line the rep's line, moved and scaled by the pause
    * @param name the rep's name, inside the line: the top of what stays in the dial
    * @param time the rep's time, inside the line: the bottom of what stays in the dial
    * @param fades the rest of the line, which gives way to the dial's own figures
@@ -112,6 +115,7 @@ public final class DrillRepPause {
   public DrillRepPause(View scrim, View cube, View line, View name, View time, View[] fades,
       TextView title, DrillPauseDialView dial) {
     this.stage = (View) scrim.getParent();
+    this.layout = (DrillRunningLayout) stage.getParent();
     this.scrim = scrim;
     this.cube = cube;
     this.line = line;
@@ -147,6 +151,7 @@ public final class DrillRepPause {
     dial.setFiguresAlpha(0f);
     dial.setAlpha(1f);
     dial.setVisibility(View.VISIBLE);
+    layout.setResultInDial(true);
     if (!blurs) {
       scrim.setAlpha(0f);
       scrim.setVisibility(View.VISIBLE);
@@ -256,6 +261,7 @@ public final class DrillRepPause {
   }
 
   private void animateOut() {
+    layout.setResultInDial(false); // The next case can appear before the exit animation finishes.
     List<Animator> parts = new ArrayList<Animator>();
     Interpolator clear = new DecelerateInterpolator();
     if (blurs) {
@@ -395,6 +401,7 @@ public final class DrillRepPause {
   }
 
   private void rest() {
+    layout.setResultInDial(false);
     line.setTranslationY(0f);
     line.setScaleX(1f);
     line.setScaleY(1f);

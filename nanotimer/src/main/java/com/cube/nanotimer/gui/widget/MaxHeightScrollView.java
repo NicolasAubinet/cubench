@@ -11,6 +11,7 @@ import com.cube.nanotimer.R;
 public class MaxHeightScrollView extends ScrollView {
 
   private final int maxHeight;
+  private boolean capEnabled = true;
 
   public MaxHeightScrollView(Context context, AttributeSet attrs) {
     super(context, attrs);
@@ -19,9 +20,14 @@ public class MaxHeightScrollView extends ScrollView {
     a.recycle();
   }
 
+  void setCapped(boolean capped) {
+    capEnabled = capped;
+    requestLayout();
+  }
+
   @Override
   protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-    if (maxHeight > 0) {
+    if (capEnabled && maxHeight > 0) {
       int size = MeasureSpec.getSize(heightMeasureSpec);
       int capped = MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED
           ? maxHeight : Math.min(size, maxHeight);

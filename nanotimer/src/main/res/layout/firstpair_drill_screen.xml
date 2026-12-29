@@ -9,7 +9,7 @@
    android:layout_width="match_parent"
    android:layout_height="match_parent">
 
-  <LinearLayout
+  <com.cube.nanotimer.gui.widget.DrillRunningLayout
      android:id="@+id/drillRunning"
      android:layout_width="match_parent"
      android:layout_height="match_parent"
@@ -146,7 +146,7 @@
        android:layout_weight="1"/>
 
     <include layout="@layout/drill_card"/>
-  </LinearLayout>
+  </com.cube.nanotimer.gui.widget.DrillRunningLayout>
 
   <!-- What the drill leaves behind: the card. Done stays outside the scroll, as on the others. -->
   <LinearLayout
