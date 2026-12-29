@@ -13,6 +13,7 @@ import com.cube.nanotimer.vo.CubeMethod;
 import com.cube.nanotimer.vo.StepStats;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -89,13 +90,26 @@ public class AnalysisSampleTest {
       codes.add(family.getCode());
       measured += family.getMeanMs();
     }
-    Map<String, Double> expected = StepBaseline.shares("cfop", codes);
+    Map<String, Double> expected = StepBaseline.typicalShares("cfop", codes);
     assertEquals(4, expected.size());
+    assertEquals(0.13017, expected.get("cross"), 1e-9);
+    assertEquals(0.51842, expected.get("f2l"), 1e-9);
+    assertEquals(0.15286, expected.get("oll"), 1e-9);
+    assertEquals(0.19855, expected.get("pll"), 1e-9);
     double sum = 0;
     for (StepStats family : STATISTICS.getFamilies()) {
       sum += (double) family.getMeanMs() / measured - expected.get(family.getCode()).doubleValue();
     }
     assertEquals(0, sum, 1e-9);
+  }
+
+  @Test
+  public void typicalSharesOnlyCompareMeasuredCfopSteps() {
+    List<String> codes = Arrays.asList("cross", "f2l", "unknown");
+    Map<String, Double> expected = StepBaseline.typicalShares("cfop", codes);
+    assertEquals(2, expected.size());
+    assertEquals(0.13017 / (0.13017 + 0.51842), expected.get("cross"), 1e-9);
+    assertTrue(StepBaseline.typicalShares("roux", codes).isEmpty());
   }
 
   /** A step's figures are its cases put together, so the two tabs cannot disagree about OLL. */

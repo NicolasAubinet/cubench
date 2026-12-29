@@ -6,36 +6,24 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * What each step of a method typically costs, as a share of the whole solve, so a step can be called
- * slow against something other than the solver's own other steps.
+ * Reference shares for the Solve tab and Coach.
  *
- * <p>Everything else in the payload is self-relative: a case against its family's mean, a drilled
- * case against a solved one, a step's looking against its turning. That finds an outlier inside one
- * history but can never say a step is slow for the level, because the history holds nobody else.
- * This table is the only outside number in the payload's reach, and adding it is what lets the step
- * layer say anything at all.
+ * <p>The Solve tab compares step means with the typical split measured on 2026-12-29. Each of
+ * 38 Cubench solvers contributed one 100-solve CFOP window. We divided each step mean by the
+ * sum of the four means, then averaged those shares equally across solvers.
  *
- * <p>The figures are CubeSkills' idealised CFOP proportions, which are partly derived from sub-10
- * solver data rather than being opinion: cross 12%, F2L 50% excluding the cross, OLL 16.5% and PLL
- * 21.5%, the last two including recognition and AUF. They are treated as level-invariant, which the
- * sources support more strongly than expected: a measured 31.5-second solver reads 15.6/48.9/17.1/
- * 18.4 and J Perm's sub-30 targets are 13.3/53.3/13.3/20, both within a few points of a table drawn
- * from solvers three times faster. The spread between two solvers at one level is wider than the
- * spread between levels, so brackets would cost more than they buy.
- *
- * <p>Two honest limits ride with them. They are a good-solver target rather than a population mean,
- * and no public dataset of per-level splits exists to do better, WCA results being total times only.
- * {@link #VERSION} is what lets a measured table replace them once there is one to replace them
- * with.
+ * <p>Coach uses CubeSkills' idealised CFOP targets. Its {@link StepShares} calculation weights
+ * each mean by the number of occurrences, so skipped steps affect the comparison differently.
  */
 public final class StepBaseline {
 
-  /** Bumped whenever the shares move, so a plan can record which table it was read against. */
+  /** Bumped whenever the Coach targets change, so a plan can record which table it used. */
   public static final int VERSION = 1;
 
   private static final String CFOP = "cfop";
 
   private static final Map<String, Map<String, Double>> SHARES;
+  private static final Map<String, Double> TYPICAL_CFOP;
 
   static {
     Map<String, Double> cfop = new LinkedHashMap<String, Double>();
@@ -46,6 +34,13 @@ public final class StepBaseline {
     Map<String, Map<String, Double>> shares = new LinkedHashMap<String, Map<String, Double>>();
     shares.put(CFOP, Collections.unmodifiableMap(cfop));
     SHARES = Collections.unmodifiableMap(shares);
+
+    Map<String, Double> typical = new LinkedHashMap<String, Double>();
+    typical.put("cross", 0.13017);
+    typical.put("f2l", 0.51842);
+    typical.put("oll", 0.15286);
+    typical.put("pll", 0.19855);
+    TYPICAL_CFOP = Collections.unmodifiableMap(typical);
   }
 
   private StepBaseline() {
@@ -72,7 +67,16 @@ public final class StepBaseline {
    * @return each named step's share of the steps named, or empty when there is nothing to compare
    */
   public static Map<String, Double> shares(String method, Collection<String> families) {
-    Map<String, Double> table = SHARES.get(method);
+    return normalized(SHARES.get(method), families);
+  }
+
+  /** Cubench's observed shares for the Solve tab, over just the steps shown. */
+  public static Map<String, Double> typicalShares(String method, Collection<String> families) {
+    return normalized(CFOP.equals(method) ? TYPICAL_CFOP : null, families);
+  }
+
+  private static Map<String, Double> normalized(Map<String, Double> table,
+      Collection<String> families) {
     if (table == null) {
       return Collections.emptyMap();
     }

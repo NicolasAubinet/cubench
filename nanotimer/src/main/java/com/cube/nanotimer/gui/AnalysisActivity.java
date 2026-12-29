@@ -1672,11 +1672,6 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     }
   }
 
-  /**
-   * Each step's share against what that step usually takes. The card goes away entirely for a method
-   * nobody has published figures for, rather than measuring a Roux solve against somebody else's
-   * steps.
-   */
   /** The card's caps label, with a smaller, fainter note that the deltas cancel out. */
   private void showDeltaLabel() {
     String label = getString(R.string.analysis_delta_label, getString(SolveTypeMethod.nameOf(method)))
@@ -1692,7 +1687,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
 
   private void showDeltas() {
     Map<String, Double> expected =
-        StepBaseline.shares(method.getCode().toLowerCase(Locale.US), familyCodes());
+        StepBaseline.typicalShares(method.getCode().toLowerCase(Locale.US), familyCodes());
     View card = findViewById(R.id.llAnalysisDeltaCard);
     card.setVisibility(expected.isEmpty() ? View.GONE : View.VISIBLE);
     if (expected.isEmpty()) {
