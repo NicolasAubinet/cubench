@@ -40,6 +40,23 @@ public class DailyRunTest {
   }
 
   @Test
+  public void zeroRepsLeaveNoDailyDrill() {
+    Assert.assertTrue(DailyRun.parse("{\"blocks\":[]}").isEmpty());
+    Assert.assertTrue(DailyRun.parse("{\"blocks\":[{\"family\":\"pll\",\"cases\":["
+        + "{\"code\":\"pll_t\",\"reps\":0}]}]}").isEmpty());
+  }
+
+  @Test
+  public void onlyCasesWithRepsLeftCanKeepADrillOpen() {
+    DailyRun run = new DailyRun(DailyRun.parse("{\"blocks\":[{\"family\":\"pll\",\"cases\":["
+        + "{\"code\":\"pll_t\",\"reps\":0},{\"code\":\"pll_h\",\"reps\":1}]}]}"));
+    Assert.assertEquals(1, run.repsPlanned());
+    Assert.assertEquals("pll_h", run.next());
+    run.record(rep("pll_h", false));
+    Assert.assertTrue(run.isDone());
+  }
+
+  @Test
   public void dealsBlockByBlockAndAReviewCaseUntilThreeCleanRunning() {
     DailyRun run = new DailyRun(DailyRun.parse(REPLY));
     List<String> dealt = new ArrayList<String>();

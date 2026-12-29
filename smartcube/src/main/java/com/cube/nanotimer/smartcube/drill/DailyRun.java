@@ -125,7 +125,7 @@ public final class DailyRun implements DrillSession.Dealer {
     this.blocks = Collections.unmodifiableList(new ArrayList<Block>(blocks));
   }
 
-  /** The service's answer, its blocks as sent; empty for text that is no answer. */
+  /** The service's blocks with at least one rep due; empty for text that is no answer. */
   public static List<Block> parse(String reply) {
     List<Block> blocks = new ArrayList<Block>();
     if (reply == null) {
@@ -139,11 +139,14 @@ public final class DailyRun implements DrillSession.Dealer {
         List<Entry> entries = new ArrayList<Entry>();
         for (int j = 0; j < cases.length(); j++) {
           JSONObject one = cases.getJSONObject(j);
+          int reps = one.optInt("reps", 2);
+          if (reps <= 0) {
+            continue;
+          }
           entries.add(new Entry(one.getString("code"), one.optString("reason", COST),
               one.has("days") ? Integer.valueOf(one.getInt("days")) : null,
               one.has("slip_kind") ? one.getString("slip_kind") : null,
-              one.has("recognition_ms") ? Long.valueOf(one.getLong("recognition_ms")) : null,
-              one.optInt("reps", 2)));
+              one.has("recognition_ms") ? Long.valueOf(one.getLong("recognition_ms")) : null, reps));
         }
         if (!entries.isEmpty()) {
           blocks.add(new Block(block.getString("family"), entries));
