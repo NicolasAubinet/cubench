@@ -30,6 +30,15 @@ public class NanoTimerBottomSheetFragment extends BottomSheetDialogFragment {
   public void onConfigurationChanged(Configuration newConfig) {
     super.onConfigurationChanged(newConfig);
     Utils.updateContextWithPrefsLocale(getContext());
+    // A sheet retained under a replay does not get another onStart when the phone turns.
+    Dialog dialog = getDialog();
+    if (dialog instanceof BottomSheetDialog) {
+      View sheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+      if (sheet != null) {
+        BottomSheetBehavior.from(sheet).setMaxHeight(maxHeightPx());
+        sheet.requestLayout();
+      }
+    }
   }
 
   @Override

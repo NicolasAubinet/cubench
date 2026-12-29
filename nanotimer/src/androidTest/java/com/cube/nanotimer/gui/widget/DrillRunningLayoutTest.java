@@ -34,14 +34,19 @@ public class DrillRunningLayoutTest {
   }
 
   private void check(int layout) throws Exception {
-    FutureTask<Void> task = new FutureTask<>(() -> exercise(layout), null);
+    FutureTask<Void> task = new FutureTask<>(() -> {
+      exercise(layout, 1f);
+      exercise(layout, 2f);
+    }, null);
     InstrumentationRegistry.getInstrumentation().runOnMainSync(task);
     task.get();
   }
 
-  private void exercise(int layout) {
+  private void exercise(int layout, float fontScale) {
     Context app = InstrumentationRegistry.getInstrumentation().getTargetContext();
-    Context context = new ContextThemeWrapper(app, R.style.NanoTimerTheme);
+    Configuration config = new Configuration(app.getResources().getConfiguration());
+    config.fontScale = fontScale;
+    Context context = new ContextThemeWrapper(app.createConfigurationContext(config), R.style.NanoTimerTheme);
     View screen = LayoutInflater.from(context).inflate(layout, null);
     DrillRunningLayout root = screen.findViewById(R.id.drillRunning);
     WebView web = root.findViewById(R.id.wvDrillCube);
@@ -56,8 +61,11 @@ public class DrillRunningLayoutTest {
       assertTrue(cube.getWidth() > 0 && cube.getHeight() >= root.getHeight() * 0.8);
       visible(root, skip);
       ScrollView scroll = (ScrollView) card.getParent().getParent();
+      // At large fonts the card can be taller than the viewport. Both ends must be reachable.
+      scroll.scrollTo(0, card.getTop());
+      visible(scroll, card.findViewById(R.id.tvDrillProgress));
       scroll.scrollTo(0, scroll.getChildAt(0).getHeight());
-      visible(root, card);
+      visible(scroll, card.findViewById(R.id.tvDrillLiveMean));
       root.scrollToStart();
       assertEquals(0, scroll.getScrollY());
       rotate(root, false);
@@ -103,7 +111,8 @@ public class DrillRunningLayoutTest {
     Rect bounds = new Rect();
     child.getDrawingRect(bounds);
     root.offsetDescendantRectToMyCoords(child, bounds);
-    assertTrue(bounds.toString(), !bounds.isEmpty()
-        && new Rect(0, 0, root.getWidth(), root.getHeight()).contains(bounds));
+    Rect viewport = new Rect();
+    root.getDrawingRect(viewport);
+    assertTrue(bounds + " in " + viewport, !bounds.isEmpty() && viewport.contains(bounds));
   }
 }
