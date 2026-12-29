@@ -1,5 +1,7 @@
 package com.cube.nanotimer.util.usage;
 
+import com.cube.nanotimer.vo.CfopSummary;
+
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -26,6 +28,7 @@ public final class UsageReport {
 
   /** 2 adds {@code clean}, the cases whose vote was turned in one grip. */
   static final int USAGE_VERSION = 2;
+  static final int CFOP_VERSION = 3;
   /** The service takes at most this many cases a send; the rest go the next day. */
   static final int MAX_VOTES = 200;
 
@@ -41,10 +44,12 @@ public final class UsageReport {
 
   private final Map<String, String> votes;
   private final String body;
+  private final boolean includesCfop;
 
-  private UsageReport(Map<String, String> votes, String body) {
+  private UsageReport(Map<String, String> votes, String body, boolean includesCfop) {
     this.votes = votes;
     this.body = body;
+    this.includesCfop = includesCfop;
   }
 
   /**
@@ -52,6 +57,10 @@ public final class UsageReport {
    * @param clean the cases whose vote was turned in one grip, others ignored
    */
   public static UsageReport of(Map<String, String> votes, Set<String> clean) {
+    return of(votes, clean, null);
+  }
+
+  static UsageReport of(Map<String, String> votes, Set<String> clean, CfopSummary cfop) {
     Map<String, String> sent = new LinkedHashMap<String, String>();
     for (Map.Entry<String, String> vote : new TreeMap<String, String>(votes).entrySet()) {
       if (sent.size() == MAX_VOTES) {
@@ -60,7 +69,8 @@ public final class UsageReport {
       sent.put(vote.getKey(), vote.getValue());
     }
     // Written by hand: a JSONObject's key order differs between Android and the JVM.
-    StringBuilder body = new StringBuilder("{\"usage_version\":").append(USAGE_VERSION)
+    StringBuilder body = new StringBuilder("{\"usage_version\":")
+        .append(cfop == null ? USAGE_VERSION : CFOP_VERSION)
         .append(",\"votes\":{");
     boolean first = true;
     for (Map.Entry<String, String> vote : sent.entrySet()) {
@@ -76,8 +86,15 @@ public final class UsageReport {
         first = false;
       }
     }
-    body.append("]}");
-    return new UsageReport(Collections.unmodifiableMap(sent), body.toString());
+    body.append(']');
+    if (cfop != null) {
+      body.append(",\"cfop\":{\"solves\":").append(CfopSummary.WINDOW)
+          .append(",\"mean_ms\":").append(cfop.meanMs)
+          .append(",\"cross\":").append(cfop.cross).append(",\"f2l\":").append(cfop.f2l)
+          .append(",\"oll\":").append(cfop.oll).append(",\"pll\":").append(cfop.pll).append('}');
+    }
+    body.append('}');
+    return new UsageReport(Collections.unmodifiableMap(sent), body.toString(), cfop != null);
   }
 
   public Map<String, String> getVotes() {
@@ -110,14 +127,15 @@ public final class UsageReport {
   public Answer read(int status, String answerBody) {
     if (status == 202 || status == 200) {
       Map<String, String> taken = new LinkedHashMap<String, String>();
-      for (String caseCode : takenCases(answerBody)) {
+      List<String> accepted = takenCases(answerBody);
+      for (String caseCode : accepted) {
         if (votes.containsKey(caseCode)) {
           taken.put(caseCode, votes.get(caseCode));
         }
       }
-      return new Answer(Kind.TAKEN, taken);
+      return new Answer(Kind.TAKEN, taken, includesCfop && accepted.contains("cfop"));
     }
-    return new Answer(kindOfFailure(status), Collections.<String, String>emptyMap());
+    return new Answer(kindOfFailure(status), Collections.<String, String>emptyMap(), false);
   }
 
   /** A refused send: only a limit or the service's own trouble is worth sending again. */
@@ -150,10 +168,12 @@ public final class UsageReport {
   public static final class Answer {
     private final Kind kind;
     private final Map<String, String> taken;
+    final boolean cfopTaken;
 
-    Answer(Kind kind, Map<String, String> taken) {
+    Answer(Kind kind, Map<String, String> taken, boolean cfopTaken) {
       this.kind = kind;
       this.taken = taken;
+      this.cfopTaken = cfopTaken;
     }
 
     public Kind getKind() {

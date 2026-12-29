@@ -948,8 +948,8 @@
   <string name="smart_cube_auto_stop_summary">Stop the timer as soon as the cube reads solved, rather than on a tap</string>
   <string name="smart_cube_auto_penalty">Auto +2 and DNF</string>
   <string name="smart_cube_auto_penalty_summary">Give a solve stopped one move from solved a +2, and one stopped further out a DNF</string>
-  <string name="usage_sharing">Share which algorithms I use</string>
-  <string name="usage_sharing_summary">Sends the algorithm you turn for each case, under a random ID, to show which ones cubers use.</string>
+  <string name="usage_sharing">Share smart cube statistics</string>
+  <string name="usage_sharing_summary">Shares your algorithms, CFOP step percentages and average solve time under a random ID. Individual solves stay on your phone.</string>
   <string name="drill_pause_setting">Pause between drill cases</string>
   <string name="drill_pause_off">Off</string>
   <string name="drill_pause_seconds">%1$s s</string>

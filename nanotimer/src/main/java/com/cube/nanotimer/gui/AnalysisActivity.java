@@ -75,6 +75,7 @@ import com.cube.nanotimer.smartcube.drill.DailyRun;
 import com.cube.nanotimer.util.coach.CoachRead;
 import com.cube.nanotimer.util.coach.CoachReply;
 import com.cube.nanotimer.util.helper.Utils;
+import com.cube.nanotimer.util.usage.UsageShares;
 import com.cube.nanotimer.util.view.AlgorithmFiguresBarView;
 import com.cube.nanotimer.util.view.DeltaBarView;
 import com.cube.nanotimer.util.view.KnowledgeRingView;
@@ -1687,7 +1688,8 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
 
   private void showDeltas() {
     Map<String, Double> expected =
-        StepBaseline.typicalShares(method.getCode().toLowerCase(Locale.US), familyCodes());
+        StepBaseline.typicalShares(method.getCode().toLowerCase(Locale.US), familyCodes(),
+            UsageShares.cfop());
     View card = findViewById(R.id.llAnalysisDeltaCard);
     card.setVisibility(expected.isEmpty() ? View.GONE : View.VISIBLE);
     if (expected.isEmpty()) {

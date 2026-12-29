@@ -19,6 +19,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -43,6 +44,55 @@ public final class UsageShares {
 
   private static final Object LOCK = new Object();
   private static boolean downloaded;
+  private static volatile Snapshot current;
+
+  static final class Snapshot {
+    final UsageFigures figures;
+    final Map<String, Double> cfop;
+    final int version;
+
+    Snapshot(UsageFigures figures, JSONObject root) {
+      this.figures = figures;
+      cfop = readCfop(root.optJSONObject("cfop"));
+      version = root.optInt("usage_version", 2);
+    }
+  }
+
+  public static Map<String, Double> cfop() {
+    Snapshot snapshot = current;
+    return snapshot == null ? null : snapshot.cfop;
+  }
+
+  static boolean acceptsCfop(Context context) {
+    // WorkManager may start a process without launching the GUI.
+    if (current == null) {
+      load(context);
+    }
+    Snapshot snapshot = current;
+    return snapshot != null && snapshot.version >= UsageReport.CFOP_VERSION;
+  }
+
+  private static Map<String, Double> readCfop(JSONObject json) {
+    if (json == null || !(json.opt("users") instanceof Integer)
+        || json.optInt("users") < UsageFigures.CASE_FLOOR) {
+      return null;
+    }
+    Map<String, Double> split = new LinkedHashMap<>();
+    double total = 0;
+    for (String code : new String[] {"cross", "f2l", "oll", "pll"}) {
+      Object value = json.opt(code);
+      if (!(value instanceof Number)) {
+        return null;
+      }
+      double percent = ((Number) value).doubleValue();
+      if (percent <= 0 || percent >= 100) {
+        return null;
+      }
+      split.put(code, percent / 100);
+      total += percent;
+    }
+    return Math.abs(total - 100) < 0.003 ? Collections.unmodifiableMap(split) : null;
+  }
 
   private UsageShares() {
   }
@@ -51,16 +101,17 @@ public final class UsageShares {
   public static void load(Context context) {
     File file = new File(context.getFilesDir(), FILE);
     boolean fresh = file.exists() && file.lastModified() >= lastUpdate(context);
-    UsageFigures figures = fresh ? parse(readFile(file)) : null;
-    if (figures == null) {
-      figures = parse(readAsset(context));
+    Snapshot snapshot = fresh ? snapshot(readFile(file)) : null;
+    if (snapshot == null) {
+      snapshot = snapshot(readAsset(context));
     }
-    if (figures == null && !fresh) {
-      figures = parse(readFile(file));
+    if (snapshot == null && !fresh) {
+      snapshot = snapshot(readFile(file));
     }
     synchronized (LOCK) {
-      if (figures != null && !downloaded) { // a download while this read is newer than it
-        CaseAlgorithms.setUsage(figures);
+      if (snapshot != null && !downloaded) { // a download while this read is newer than it
+        current = snapshot;
+        CaseAlgorithms.setUsage(snapshot.figures);
       }
     }
   }
@@ -74,8 +125,8 @@ public final class UsageShares {
 
   /** Keeps a downloaded snapshot and shows it at once. False when it does not read. */
   static boolean store(Context context, String text) throws IOException {
-    UsageFigures figures = parse(text);
-    if (figures == null) {
+    Snapshot snapshot = snapshot(text);
+    if (snapshot == null) {
       return false;
     }
     File file = new File(context.getFilesDir(), FILE);
@@ -89,7 +140,8 @@ public final class UsageShares {
     }
     synchronized (LOCK) {
       downloaded = true;
-      CaseAlgorithms.setUsage(figures);
+      current = snapshot;
+      CaseAlgorithms.setUsage(snapshot.figures);
     }
     return true;
   }
@@ -99,11 +151,17 @@ public final class UsageShares {
    * "...", "share": 61.5}]}}}}, or null when it does not read. A malformed case is skipped.
    */
   static UsageFigures parse(String text) {
+    Snapshot snapshot = snapshot(text);
+    return snapshot == null ? null : snapshot.figures;
+  }
+
+  static Snapshot snapshot(String text) {
     if (text == null) {
       return null;
     }
     try {
-      JSONObject all = new JSONObject(text).getJSONObject("cases");
+      JSONObject root = new JSONObject(text);
+      JSONObject all = root.getJSONObject("cases");
       Map<String, UsageFigures.Case> cases = new LinkedHashMap<String, UsageFigures.Case>();
       for (Iterator<String> codes = all.keys(); codes.hasNext(); ) {
         String code = codes.next();
@@ -123,7 +181,7 @@ public final class UsageShares {
         }
         cases.put(code, new UsageFigures.Case(one.optInt("users", 0), shares));
       }
-      return new UsageFigures(cases);
+      return new Snapshot(new UsageFigures(cases), root);
     } catch (JSONException e) {
       return null;
     }

@@ -11,6 +11,7 @@ import com.cube.nanotimer.Options;
 import com.cube.nanotimer.cube.AlgorithmVotes;
 import com.cube.nanotimer.services.db.DataCallback;
 import com.cube.nanotimer.vo.CaseHistory;
+import com.cube.nanotimer.vo.CfopSummary;
 import com.cube.nanotimer.vo.SolveTime;
 
 import java.io.IOException;
@@ -20,8 +21,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /**
- * The daily usage send: reads the recent smart-cube solves, and sends the cases whose vote changed
- * since the service last took one (every case, the first time). Nothing changed, nothing is sent.
+ * The daily usage send: changed votes and, when due, one optional CFOP summary.
  */
 public final class UsageWorker extends Worker {
 
@@ -51,10 +51,11 @@ public final class UsageWorker extends Worker {
       Map<String, String> changed = AlgorithmVotes.changedSince(votes.getMoves(),
           votes.getClean(), Options.INSTANCE.getUsageReported(),
           Options.INSTANCE.getUsageReportedClean());
-      if (changed.isEmpty() || !stillSharing(sharingId)) {
+      CfopSummary cfop = summary(context);
+      if ((changed.isEmpty() && cfop == null) || !stillSharing(sharingId)) {
         return Result.success();
       }
-      UsageReport report = UsageReport.of(changed, votes.getClean());
+      UsageReport report = UsageReport.of(changed, votes.getClean(), cfop);
       UsageReport.Answer answer;
       try {
         answer = client.send(report, sharingId);
@@ -71,7 +72,10 @@ public final class UsageWorker extends Worker {
         return retry();
       }
       if (answer.getKind() == UsageReport.Kind.TAKEN) {
-        Options.INSTANCE.addUsageReported(answer.getTaken(), votes.getClean());
+        Options.INSTANCE.addUsageReported(sharingId, answer.getTaken(), votes.getClean());
+        if (cfop != null && answer.cfopTaken) {
+          Options.INSTANCE.cfopReported(sharingId, cfop.newest);
+        }
       }
       return Result.success();
     } catch (IOException e) {
@@ -89,6 +93,24 @@ public final class UsageWorker extends Worker {
   private static boolean stillSharing(String sharingId) {
     return Options.INSTANCE.isUsageSharingOn()
         && sharingId.equals(Options.INSTANCE.peekUsageSharingId());
+  }
+
+  private static CfopSummary summary(Context context) throws InterruptedException {
+    Options options = Options.INSTANCE;
+    if (!CfopSummary.due(System.currentTimeMillis(), options.lastCfopSend())
+        || !UsageShares.acceptsCfop(context)) {
+      return null;
+    }
+    CountDownLatch latch = new CountDownLatch(1);
+    CfopSummary[] result = new CfopSummary[1];
+    App.INSTANCE.getService().getCfopSummary(options.lastCfopSolve(), new DataCallback<CfopSummary>() {
+      @Override
+      public void onData(CfopSummary value) {
+        result[0] = value;
+        latch.countDown();
+      }
+    });
+    return latch.await(READ_WAIT_S, TimeUnit.SECONDS) ? result[0] : null;
   }
 
   private static List<SolveTime> recentSolves() throws InterruptedException, IOException {

@@ -8,7 +8,7 @@ import java.util.Map;
 /**
  * Reference shares for the Solve tab and Coach.
  *
- * <p>The Solve tab compares step means with the typical split measured on 2026-12-29. Each of
+ * <p>The Solve tab uses community shares, with a fallback measured on 2026-12-29. Each of
  * 38 Cubench solvers contributed one 100-solve CFOP window. We divided each step mean by the
  * sum of the four means, then averaged those shares equally across solvers.
  *
@@ -72,7 +72,16 @@ public final class StepBaseline {
 
   /** Cubench's observed shares for the Solve tab, over just the steps shown. */
   public static Map<String, Double> typicalShares(String method, Collection<String> families) {
-    return normalized(CFOP.equals(method) ? TYPICAL_CFOP : null, families);
+    return typicalShares(method, families, null);
+  }
+
+  /** Use the bundled comparison until the usage snapshot carries a valid population split. */
+  public static Map<String, Double> typicalShares(String method, Collection<String> families,
+      Map<String, Double> cfop) {
+    if (!CFOP.equals(method)) {
+      return Collections.emptyMap();
+    }
+    return normalized(cfop == null ? TYPICAL_CFOP : cfop, families);
   }
 
   private static Map<String, Double> normalized(Map<String, Double> table,

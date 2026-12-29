@@ -12,6 +12,7 @@ import com.cube.nanotimer.session.CoachDay;
 import com.cube.nanotimer.session.MethodStatistics;
 import com.cube.nanotimer.vo.BackupCounts;
 import com.cube.nanotimer.vo.CaseHistory;
+import com.cube.nanotimer.vo.CfopSummary;
 import com.cube.nanotimer.vo.CaseSolve;
 import com.cube.nanotimer.vo.CubeMethod;
 import com.cube.nanotimer.vo.CubeType;
@@ -835,6 +836,11 @@ public class ServiceImpl extends DBHelper implements Service {
         callback.onData(provider.getCaseHistory(solves));
       }
     });
+  }
+
+  @Override
+  public void getCfopSummary(long since, DataCallback<CfopSummary> callback) {
+    run(() -> callback.onData(provider.getCfopSummary(since)));
   }
 
   @Override

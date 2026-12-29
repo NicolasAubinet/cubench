@@ -27,6 +27,41 @@ def releaseCoachUrl = releaseCoach ? localProperties.getProperty('coach.url', ''
 def releaseCoachToken = releaseCoach ? localProperties.getProperty('coach.token', '') : ''
 // The Cloud project number Play Integrity tokens are made for (usage sharing). Not a secret.
 def integrityProject = localProperties.getProperty('integrity.project', '')
+
+// Explicit release preparation only. Ordinary builds never contact the usage service.
+def usageAsset = file('src/main/assets/usage_shares.json')
+tasks.register('refreshUsageShares') {
+    group = 'distribution'
+    description = 'Bundle the current public algorithm and CFOP averages for offline use'
+    doLast {
+        if (!releaseCoachUrl.startsWith('https://')) {
+            throw new GradleException('Set an HTTPS coach.url for the release before refreshing shares')
+        }
+        def url = new URI(releaseCoachUrl.replaceAll('/+$', '') + '/v1/usage/shares').toURL()
+        def connection = url.openConnection()
+        connection.connectTimeout = 15000
+        connection.readTimeout = 30000
+        def limit = 2 * 1024 * 1024
+        byte[] bytes = connection.inputStream.withCloseable { it.readNBytes(limit + 1) }
+        if (bytes.length > limit) {
+            throw new GradleException('Usage snapshot exceeds the app limit')
+        }
+        def data = new groovy.json.JsonSlurper().parse(bytes, 'UTF-8')
+        if (!(data.cases instanceof Map) || (data.cases.isEmpty() && !data.cfop)) {
+            throw new GradleException('No public usage figures available; keeping the bundled snapshot')
+        }
+        if (data.cfop) {
+            def shares = ['cross', 'f2l', 'oll', 'pll'].collect { data.cfop[it] }
+            if (data.cfop.users < 30 || !shares.every { it instanceof Number && it > 0 }
+                    || (shares.sum() - 100).abs() >= 0.003) {
+                throw new GradleException('Invalid CFOP baseline; keeping the bundled snapshot')
+            }
+        }
+        usageAsset.bytes = bytes
+        logger.lifecycle("Bundled ${data.cases.size()} cases and ${data.cfop?.users ?: 0} CFOP contributors")
+    }
+}
+
 // The Plan tab's test purchase buttons, which a release shows only when coach.purchase.debug=true:
 // Play sells to the release package alone, so a debug build cannot try a purchase.
 def releasePurchaseDebug = releaseCoach && localProperties.getProperty('coach.purchase.debug', '') == 'true'

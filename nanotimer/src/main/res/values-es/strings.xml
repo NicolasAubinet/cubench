@@ -928,8 +928,8 @@
   <string name="smart_cube_auto_stop_summary">Parar el cronómetro en cuanto el cubo está resuelto, en vez de con un toque</string>
   <string name="smart_cube_auto_penalty">+2 y DNF automáticos</string>
   <string name="smart_cube_auto_penalty_summary">Dar un +2 a una resolución parada a un movimiento de resuelto, y un DNF a una resolución parada más lejos</string>
-  <string name="usage_sharing">Compartir los algoritmos que uso</string>
-  <string name="usage_sharing_summary">Envía el algoritmo que ejecutas en cada caso, con un ID aleatorio, para mostrar cuáles usan los cuberos.</string>
+  <string name="usage_sharing">Compartir estadísticas del smart cube</string>
+  <string name="usage_sharing_summary">Comparte tus algoritmos, el porcentaje de tiempo por etapa CFOP y tu tiempo medio con un ID aleatorio. Las resoluciones individuales se quedan en tu teléfono.</string>
   <string name="drill_pause_setting">Pausa entre casos de los drills</string>
   <string name="drill_pause_off">Ninguna</string>
   <string name="drill_pause_seconds">%1$s s</string>

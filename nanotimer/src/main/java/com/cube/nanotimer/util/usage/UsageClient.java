@@ -2,6 +2,7 @@ package com.cube.nanotimer.util.usage;
 
 import android.content.Context;
 
+import com.cube.nanotimer.Options;
 import com.cube.nanotimer.R;
 import com.google.android.gms.tasks.Tasks;
 import com.google.android.play.core.integrity.IntegrityManagerFactory;
@@ -95,7 +96,9 @@ final class UsageClient {
   UsageReport.Answer send(UsageReport report, String sharingId)
       throws IOException, InterruptedException {
     String token = integrityToken(report.requestHash());
-    if (token == null) {
+    // Sharing may have been withdrawn while Play was preparing the token.
+    if (token == null || !Options.INSTANCE.isUsageSharingOn()
+        || !sharingId.equals(Options.INSTANCE.peekUsageSharingId())) {
       return null;
     }
     HttpURLConnection connection = open(usageUrl, sharingId);

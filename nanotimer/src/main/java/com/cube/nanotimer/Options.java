@@ -117,6 +117,8 @@ public enum Options {
   private static final String USAGE_REPORTED_V1_KEY = "usage_reported";
   private static final String USAGE_REPORTED_CLEAN_KEY = "usage_reported_clean";
   public static final String USAGE_SHARING_ON_KEY = "usage_sharing_on";
+  private static final String CFOP_SENT = "usage_cfop_sent";
+  private static final String CFOP_NEWEST = "usage_cfop_newest";
   private static final String COACH_PLANS_ON_KEY = "coach_plans_on";
   private static final String COACH_PLANS_SOLVE_TYPE_KEY = "coach_plans_solve_type";
   private static final String COACH_LAST_PLAN_KEY = "coach_last_plan_at";
@@ -500,13 +502,28 @@ public enum Options {
     return sharedPreferences.getString(USAGE_SHARING_ID_KEY, null);
   }
 
-  /** Whether the smart-cube settings' "Share which algorithms I use" is on. On by default. */
+  /** One switch for algorithm votes and CFOP summaries. On by default. */
   public boolean isUsageSharingOn() {
     return sharedPreferences.getBoolean(USAGE_SHARING_ON_KEY, true);
   }
 
   public void setUsageSharingOn(boolean on) {
     sharedPreferences.edit().putBoolean(USAGE_SHARING_ON_KEY, on).commit();
+  }
+
+  public long lastCfopSend() {
+    return sharedPreferences.getLong(CFOP_SENT, 0);
+  }
+
+  public long lastCfopSolve() {
+    return sharedPreferences.getLong(CFOP_NEWEST, 0);
+  }
+
+  public synchronized void cfopReported(String id, long newest) {
+    if (isUsageSharingOn() && id.equals(peekUsageSharingId())) {
+      sharedPreferences.edit().putLong(CFOP_SENT, System.currentTimeMillis())
+          .putLong(CFOP_NEWEST, newest).commit();
+    }
   }
 
   /** The votes last accepted by the server, per case ({@code AlgorithmVotes}), empty if none. */
@@ -540,7 +557,11 @@ public enum Options {
    *
    * @param clean the cases sent as turned in one grip, of these and others
    */
-  public synchronized void addUsageReported(Map<String, String> accepted, Set<String> clean) {
+  public synchronized void addUsageReported(String id, Map<String, String> accepted,
+      Set<String> clean) {
+    if (accepted.isEmpty() || !id.equals(peekUsageSharingId())) {
+      return;
+    }
     Map<String, String> reported = getUsageReported();
     reported.putAll(accepted);
     Set<String> reportedClean = getUsageReportedClean();
@@ -559,6 +580,7 @@ public enum Options {
   /** Forgets the sharing id and what was sent under it, for when sharing is turned off. */
   public synchronized void clearUsageSharing() {
     sharedPreferences.edit().remove(USAGE_SHARING_ID_KEY).remove(USAGE_REPORTED_KEY)
+        .remove(CFOP_SENT).remove(CFOP_NEWEST)
         .remove(USAGE_REPORTED_CLEAN_KEY).remove(USAGE_REPORTED_V1_KEY).commit();
   }
 

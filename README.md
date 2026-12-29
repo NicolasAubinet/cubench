@@ -57,6 +57,8 @@ Java, built with Gradle. Modules:
 ./gradlew test                 # unit tests, all modules
 ```
 
+Before a Play release, run `./gradlew :nanotimer:refreshUsageShares` once with the release `coach.url` in `local.properties`. Review and commit `nanotimer/src/main/assets/usage_shares.json` with the release. It supplies offline algorithm counts and the global CFOP comparison. Builds work offline without this step; the app has a built-in CFOP baseline when no published split is available.
+
 ## Acknowledgements
 
 * The FTO (Face-Turning Octahedron) random-state scrambler is a Java port of the solver from [cstimer](https://github.com/cs0x7f/cstimer) by Shuang Chen (cs0x7f) and contributors (`src/js/solver/ftocta.js` and the supporting `mathlib.js`), used under the GPL-3.0 license.

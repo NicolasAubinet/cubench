@@ -24,6 +24,7 @@ import com.cube.nanotimer.drill.DrillSpec;
 import com.cube.nanotimer.session.CaseKnowledge;
 import com.cube.nanotimer.session.CoachDay;
 import com.cube.nanotimer.session.MethodStatistics;
+import com.cube.nanotimer.vo.CfopSummary;
 import com.cube.nanotimer.vo.CubeMethod;
 import com.cube.nanotimer.vo.CubeType;
 import com.cube.nanotimer.vo.FrequencyData;
@@ -1090,6 +1091,38 @@ public class ServiceProviderTest {
     st.undoDNF();
     provider.saveTime(st);
     assertEquals(meanWithTheSolve, provider.getSolveAverages(solveType1).getMeanOf3());
+  }
+
+  @Test
+  public void testCfopSummaryUsesTheLastHundredCompleteSmartCubeSolves() {
+    provider.deleteHistory();
+    SolveStep[] steps = {step("cross", 2600, 0), step("f2l", 10400, 2000),
+        step("oll_27", 3000, 900), step("pll_t", 4000, 1000)};
+    long first = 100 + timeCpt;
+    for (int i = 0; i < 100; i++) {
+      if (i == 99) {
+        assertNull(provider.getCfopSummary(0));
+      }
+      SolveTime solve = new SolveTime();
+      solve.setSolveType(solveType1);
+      solve.setScramble(SCRAMBLE);
+      solve.setTimestamp(100 + timeCpt++);
+      solve.setTime(20_437);
+      solve.setSmartcubeMoves("R@0 U@100");
+      solve.setSmartcubeMethod(CubeMethod.CFOP);
+      solve.setSmartcubeSteps(Arrays.asList(steps));
+      provider.saveTime(solve);
+    }
+    saveDnfCubeSolve(CubeMethod.CFOP, steps);
+    saveCubeSolve(CubeMethod.ROUX, null, steps);
+    saveCubeSolve(CubeMethod.CFOP, 1, steps);
+    saveCubeSolve(CubeMethod.CFOP, null, steps); // no recording
+    CfopSummary summary = provider.getCfopSummary(first + 74);
+    assertNotNull(summary);
+    assertEquals(first + 99, summary.newest);
+    assertEquals(20_437, summary.meanMs);
+    assertEquals(52.0, summary.f2l, 1e-8);
+    assertNull(provider.getCfopSummary(first + 75));
   }
 
   @Test

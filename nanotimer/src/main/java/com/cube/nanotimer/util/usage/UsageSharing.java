@@ -18,7 +18,7 @@ import com.cube.nanotimer.cube.SmartCubeGate;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Algorithm usage sharing, as the rest of the app sees it: when the daily send runs, and what
+ * Community statistics sharing, as the rest of the app sees it: when the daily send runs, and what
  * turning it off does.
  *
  * <p>Smart-cube users only: nothing is scheduled, and so nothing is ever sent, until a cube has
