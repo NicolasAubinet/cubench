@@ -4,7 +4,11 @@ import com.cube.nanotimer.coach.FocusProgress;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.TimeZone;
+import java.util.concurrent.TimeUnit;
 
 /**
  * A coach subscriber's day, worked out on the phone between plans: today's solves of the plan's
@@ -25,6 +29,7 @@ public final class CoachDay {
   private final int solvesSince;
   private final List<FocusProgress> progress;
   private final TodayVsUsual.Gain todayGain;
+  private final Map<String, Long> lastPractice;
 
   /**
    * @param todayTimes today's times, newest first, -1 for a DNF
@@ -41,6 +46,12 @@ public final class CoachDay {
   /** @param todayGain what was clearly faster today than usual, or null */
   public CoachDay(List<Long> todayTimes, int drillCount, int drillReps, int solvesSince,
       List<FocusProgress> progress, TodayVsUsual.Gain todayGain) {
+    this(todayTimes, drillCount, drillReps, solvesSince, progress, todayGain, Collections.emptyMap());
+  }
+
+  public CoachDay(List<Long> todayTimes, int drillCount, int drillReps, int solvesSince,
+      List<FocusProgress> progress, TodayVsUsual.Gain todayGain, Map<String, Long> lastPractice) {
+    this.lastPractice = new HashMap<>(lastPractice);
     this.todayGain = todayGain;
     this.todayTimes = Collections.unmodifiableList(new ArrayList<Long>(todayTimes));
     this.drillCount = drillCount;
@@ -52,6 +63,16 @@ public final class CoachDay {
 
   public int getSolveCount() {
     return todayTimes.size();
+  }
+
+  /** Local calendar days since practising this drill in the current plan; -1 if unknown. */
+  public int practiceAge(String specId, long now, TimeZone zone) {
+    Long last = lastPractice.get(specId);
+    if (last == null || last > now) {
+      return -1;
+    }
+    long today = TimeUnit.MILLISECONDS.toDays(now + zone.getOffset(now));
+    return (int) (today - TimeUnit.MILLISECONDS.toDays(last + zone.getOffset(last)));
   }
 
   /** The mean of today's solves that were not DNFs, or -1 when every one was. */

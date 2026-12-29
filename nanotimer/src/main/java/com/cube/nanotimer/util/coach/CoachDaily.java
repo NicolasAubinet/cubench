@@ -17,11 +17,10 @@ import com.cube.nanotimer.vo.SolveType;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.TimeZone;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.Set;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -39,8 +38,9 @@ public final class CoachDaily {
     void onDaily(List<DailyRun.Block> blocks);
   }
 
-  /** Solve types with an ask under way, so a tab drawn twice asks once. */
-  private static final Set<Integer> ASKING = Collections.synchronizedSet(new HashSet<Integer>());
+  // The toolbar, tab and evening recap can all arrive during the same request.
+  private static final Map<Integer, List<Listener>> ASKING = new HashMap<>();
+  private static final Map<Integer, Integer> PREFETCHED = new HashMap<>();
 
   private CoachDaily() {
   }
@@ -82,36 +82,78 @@ public final class CoachDaily {
   }
 
   /**
-   * Asks the service when no answer was kept today.
+   * Joins any pending request, returning today's answer on the main thread.
    *
    * @param focus the cases the current plan's drills run, which the service may add a few of
    */
   public static void refresh(final CoachClient client, final SolveType solveType,
       CubeMethod method, final Collection<String> focus, final Listener listener) {
-    if (!client.hasAccess() || answeredToday(solveType) || !ASKING.add(solveType.getId())) {
+    if (!client.hasAccess()) {
       return;
     }
     final Handler main = new Handler(Looper.getMainLooper());
+    request(client, solveType, method, focus, blocks -> {
+      if (blocks != null) {
+        main.post(() -> listener.onDaily(blocks));
+      }
+    });
+  }
+
+  /** After a failure, leave retries to a deliberate visit or the recap, not every timer return. */
+  static void prefetch(CoachClient client, SolveType type, StoredCoachPlan plan, Listener listener) {
+    int day = CoachDays.dayKey(System.currentTimeMillis());
+    int id = type.getId();
+    synchronized (ASKING) {
+      if (Integer.valueOf(day).equals(PREFETCHED.get(id)) && !ASKING.containsKey(id)
+          && !answeredToday(type)) {
+        return;
+      }
+      PREFETCHED.put(id, day);
+    }
+    refresh(client, type, CubeMethod.CFOP, focusCases(plan), listener);
+  }
+
+  private static void request(CoachClient client, SolveType solveType, CubeMethod method,
+      Collection<String> focus, Listener listener) {
+    int id = solveType.getId();
+    synchronized (ASKING) {
+      if (answeredToday(solveType)) {
+        listener.onDaily(kept(solveType));
+        return;
+      }
+      if (client == null || !client.hasAccess()) {
+        listener.onDaily(null);
+        return;
+      }
+      List<Listener> pending = ASKING.get(id);
+      if (pending != null) {
+        pending.add(listener);
+        return;
+      }
+      pending = new ArrayList<>();
+      pending.add(listener);
+      ASKING.put(id, pending);
+    }
     final List<String> learned = new ArrayList<String>(Options.INSTANCE.getLearnedCases());
     App.INSTANCE.getService().getDailyPayload(solveType, method,
         new DataCallback<CoachPayload>() {
           @Override
           public void onData(final CoachPayload payload) {
-            new Thread(new Runnable() {
-              @Override
-              public void run() {
+            new Thread(() -> {
+              List<DailyRun.Block> blocks = null;
+              try {
                 String reply = ask(client, solveType, payload, learned, focus);
-                ASKING.remove(solveType.getId());
-                if (!isAnswer(reply)) {
-                  return;
+                if (isAnswer(reply)) {
+                  blocks = DailyRun.parse(reply);
                 }
-                final List<DailyRun.Block> blocks = DailyRun.parse(reply);
-                main.post(new Runnable() {
-                  @Override
-                  public void run() {
-                    listener.onDaily(blocks);
-                  }
-                });
+              } finally {
+                List<Listener> pending;
+                synchronized (ASKING) {
+                  pending = ASKING.remove(id);
+                }
+                for (Listener waiting : pending) {
+                  waiting.onDaily(blocks);
+                }
               }
             }).start();
           }
@@ -124,21 +166,9 @@ public final class CoachDaily {
    */
   public static List<DailyRun.Block> keptOrAsk(CoachClient client, SolveType solveType,
       CubeMethod method, StoredCoachPlan plan) throws InterruptedException {
-    if (answeredToday(solveType)) {
-      return kept(solveType);
-    }
-    if (client == null || !client.hasAccess() || !ASKING.add(solveType.getId())) {
-      return null;
-    }
-    try {
-      CoachPlanJob.Held<CoachPayload> payload = new CoachPlanJob.Held<CoachPayload>();
-      App.INSTANCE.getService().getDailyPayload(solveType, method, payload);
-      String reply = ask(client, solveType, payload.get(),
-          new ArrayList<String>(Options.INSTANCE.getLearnedCases()), focusCases(plan));
-      return isAnswer(reply) ? DailyRun.parse(reply) : null;
-    } finally {
-      ASKING.remove(solveType.getId());
-    }
+    CoachPlanJob.Held<List<DailyRun.Block>> answer = new CoachPlanJob.Held<>();
+    request(client, solveType, method, focusCases(plan), answer::onData);
+    return answer.get();
   }
 
   /** The cases the plan's drills run, which the service may add a few of to the day's drill. */

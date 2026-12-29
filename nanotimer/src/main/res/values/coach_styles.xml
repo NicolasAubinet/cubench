@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-  <!-- "Beta" in its light-blue pill, wherever the coach shows it during the free beta: the drawer,
-       the Plan tab's pitch and the plan's own card. -->
+  <!-- The free beta's light-blue pill in the drawer and on the Coach tab. -->
   <style name="CoachBetaTag">
     <item name="android:layout_width">wrap_content</item>
     <item name="android:layout_height">wrap_content</item>

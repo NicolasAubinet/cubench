@@ -44,8 +44,21 @@ public final class CoachTodayView {
     this.text = new CoachDayText(activity);
   }
 
+  /** Keep the new plan first for its first visit, with the same gap in either order. */
+  public void place(View hero, boolean todayFirst) {
+    LinearLayout parent = (LinearLayout) card.getParent();
+    if ((parent.indexOfChild(card) < parent.indexOfChild(hero)) == todayFirst) {
+      return;
+    }
+    int gap = activity.getResources().getDimensionPixelSize(R.dimen.space_m);
+    ((LinearLayout.LayoutParams) hero.getLayoutParams()).topMargin = todayFirst ? gap : 0;
+    ((LinearLayout.LayoutParams) card.getLayoutParams()).topMargin = todayFirst ? 0 : gap;
+    parent.removeView(card);
+    parent.addView(card, parent.indexOfChild(hero) + (todayFirst ? 0 : 1));
+  }
+
   /** Reads today for the plan and draws it; null hides the card. */
-  public void load(SolveType solveType, StoredCoachPlan plan) {
+  public void load(SolveType solveType, StoredCoachPlan plan, CoachPlanView focuses) {
     final int read = ++reads;
     if (plan == null) {
       hide();
@@ -62,6 +75,7 @@ public final class CoachTodayView {
         activity.runOnUiThread(() -> {
           if (read == reads && !activity.isFinishing()) {
             show(day);
+            focuses.showPracticeDates(day);
           }
         });
       }

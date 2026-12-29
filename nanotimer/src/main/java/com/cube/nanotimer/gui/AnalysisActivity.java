@@ -68,6 +68,7 @@ import com.cube.nanotimer.util.coach.CoachBilling;
 import com.cube.nanotimer.util.coach.CoachClient;
 import com.cube.nanotimer.util.coach.CoachPlanWorker;
 import com.cube.nanotimer.util.coach.CoachPlans;
+import com.cube.nanotimer.util.coach.CoachDays;
 import com.cube.nanotimer.util.coach.CoachDaily;
 import com.cube.nanotimer.util.coach.CoachPractice;
 import com.cube.nanotimer.smartcube.drill.DailyRun;
@@ -180,6 +181,10 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     }
   };
   private long shownPlanWrittenAt;
+  private static final String FEATURED_PLAN = "featuredPlan";
+  private long featuredPlan;
+  private boolean resumed;
+  private int dailyRequest;
   private int tab = TAB_SOLVE;
   private boolean loaded;
   private View solveRoot;
@@ -272,8 +277,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
             showTab(index);
           }
         });
-    // The one tab that will cost money is otherwise the one with no sign on it.
-    tabs.setSegmentMarked(TAB_PLAN, true);
+    showCoachTag();
     solveRoot = findViewById(R.id.llAnalysisSolve);
     headings = new CaseTableHeadings(solveRoot, HEADING_LABELS,
         OPENS_DESCENDING, CaseTableHeadings.LABEL_COLUMN, new CaseTableHeadings.Listener() {
@@ -295,7 +299,11 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     wireSample();
 
     showTabStrip();
-    int asked = getIntent().getIntExtra(EXTRA_TAB, TAB_SOLVE);
+    int asked = savedInstanceState == null ? getIntent().getIntExtra(EXTRA_TAB, TAB_SOLVE)
+        : savedInstanceState.getInt(EXTRA_TAB, TAB_SOLVE);
+    if (savedInstanceState != null) {
+      featuredPlan = savedInstanceState.getLong(FEATURED_PLAN);
+    }
     tabs.setSelection(onlySolve() || (asked == TAB_PLAN && coachClient == null) ? TAB_SOLVE : asked);
     showTab(tabs.getSelection());
     if (savedInstanceState == null && getIntent().getBooleanExtra(EXTRA_OPEN_OFFER, false)) {
@@ -312,6 +320,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
   @Override
   protected void onResume() {
     super.onResume();
+    resumed = true;
     planStatus.refresh(); // days pass, and the solve types may have changed behind this screen
     if (coachClient != null) {
       coachClient.checkBetaIfStale();
@@ -325,6 +334,19 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
       practiceAsked = false; // a learning drill cleared a case, so the next ones are due
       showRead();
     }
+  }
+
+  @Override
+  protected void onPause() {
+    resumed = false;
+    super.onPause();
+  }
+
+  @Override
+  protected void onSaveInstanceState(Bundle outState) {
+    super.onSaveInstanceState(outState);
+    outState.putInt(EXTRA_TAB, tab);
+    outState.putLong(FEATURED_PLAN, featuredPlan);
   }
 
   @Override
@@ -571,9 +593,22 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
     Toast.makeText(this, R.string.coach_plan_language_next, Toast.LENGTH_SHORT).show();
   }
 
+  private void showCoachTag() {
+    CoachBetaLook look = CoachBetaLook.of(this);
+    boolean beta = look != null && look.planTag();
+    tabs.setSegmentMarked(TAB_PLAN, !beta);
+    tabs.setSegmentTag(TAB_PLAN, getString(R.string.analysis_tab_plan),
+        beta ? getString(R.string.coach_beta_tag) : null);
+  }
+
   private void showTab(int tab) {
     boolean moved = this.tab != tab;
     this.tab = tab;
+    if (tab != TAB_PLAN) {
+      featuredPlan = 0;
+    } else if (moved && resumed) {
+      showToday();
+    }
     if (moved && tab == TAB_CASES && knownRead) {
       loadKnowledge();
     }
@@ -1115,6 +1150,7 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
       @Override
       public void onBetaChanged() {
         if (!isFinishing()) {
+          showCoachTag();
           loadPlan();
         }
       }
@@ -1403,25 +1439,49 @@ public class AnalysisActivity extends NanoTimerActivity implements SelectionHand
   /** The Today card, for a coach subscriber with a plan on this solve type. */
   private void showToday() {
     if (todayView == null) {
-      return; // a resume before the tab was built
+      return;
     }
     if (shownPlan == null || coachClient == null || !coachClient.hasAccess()) {
       todayView.hide();
       return;
     }
-    todayView.load(solveType, shownPlan);
+    visitCoach();
+    todayView.load(solveType, shownPlan, planView);
     showDaily();
+  }
+
+  // Loading Analysis also builds the hidden tabs. Only a visible plan counts as a visit.
+  private void visitCoach() {
+    if (!resumed || tab != TAB_PLAN || !CoachPlans.carriedBy(solveType)) {
+      return;
+    }
+    int id = solveType.getId();
+    long written = shownPlan.getWrittenAt();
+    boolean newPlan = Options.INSTANCE.getCoachSeenPlan(id) != written;
+    if (newPlan) {
+      featuredPlan = written;
+    }
+    todayView.place(findViewById(R.id.llAnalysisPlanWritten), featuredPlan != written);
+    int today = CoachDays.dayKey(System.currentTimeMillis());
+    if (newPlan || Options.INSTANCE.getCoachVisitDay(id) != today) {
+      Options.INSTANCE.setCoachVisit(id, written, today);
+    }
   }
 
   /** Today's drill in the Today card: the kept answer at once, asked for once a day. */
   private void showDaily() {
-    dailyView.show(solveType, CoachDaily.answeredToday(solveType) ? CoachDaily.kept(solveType)
-        : null);
+    int request = ++dailyRequest;
+    if (CoachDaily.answeredToday(solveType)) {
+      dailyView.show(solveType, CoachDaily.kept(solveType));
+      return;
+    }
+    dailyView.show(solveType, null);
     List<String> focus = CoachDaily.focusCases(shownPlan);
     CoachDaily.refresh(coachClient, solveType, ownMethod(), focus, new CoachDaily.Listener() {
       @Override
       public void onDaily(List<DailyRun.Block> blocks) {
-        if (isFinishing() || shownPlan == null) {
+        if (request != dailyRequest || isFinishing() || isDestroyed() || shownPlan == null
+            || !coachClient.hasAccess()) {
           return;
         }
         dailyView.show(solveType, blocks);

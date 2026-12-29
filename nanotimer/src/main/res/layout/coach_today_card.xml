@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Plan tab's Today card, between the plan's own card and its focuses: today's solves, and how
-     each focus has moved since the plan. Worked out on the phone, refreshed whenever the tab shows. -->
+<!-- Coach: today's drill, today's solves, progress since the plan and the weekly summary. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
    android:id="@+id/llCoachToday"
    android:layout_width="match_parent"
@@ -50,6 +49,84 @@
        android:textSize="12.5sp"/>
   </LinearLayout>
 
+  <!-- Today's drill from the coach: its length and the button, its cases kept for the drill. -->
+  <LinearLayout
+     android:id="@+id/llCoachTodayDaily"
+     android:layout_width="match_parent"
+     android:layout_height="wrap_content"
+     android:orientation="vertical"
+     android:visibility="gone">
+
+    <LinearLayout
+       android:layout_width="match_parent"
+       android:layout_height="wrap_content"
+       android:layout_marginTop="14dp"
+       android:gravity="center_vertical"
+       android:orientation="horizontal">
+
+      <ImageView
+         android:id="@+id/ivCoachDailyStatus"
+         android:layout_width="18dp"
+         android:layout_height="18dp"
+         android:importantForAccessibility="no"
+         android:src="@drawable/ic_coach_point_daily"/>
+
+      <LinearLayout
+         android:layout_width="0dp"
+         android:layout_height="wrap_content"
+         android:layout_marginLeft="10dp"
+         android:layout_marginStart="10dp"
+         android:layout_weight="1"
+         android:orientation="vertical">
+
+        <TextView
+           android:layout_width="wrap_content"
+           android:layout_height="wrap_content"
+           android:fontFamily="@font/roboto"
+           android:text="@string/coach_daily_title"
+           android:textColor="@color/white"
+           android:textSize="17sp"
+           android:textStyle="bold"/>
+
+        <TextView
+           android:id="@+id/tvCoachDailyReps"
+           android:layout_width="wrap_content"
+           android:layout_height="wrap_content"
+           android:textColor="@color/secondary_text"
+           android:textSize="12.5sp"/>
+      </LinearLayout>
+
+      <androidx.appcompat.widget.AppCompatButton
+         android:id="@+id/buCoachDailyStart"
+         style="@style/AccentActionButton"
+         android:layout_width="wrap_content"
+         android:layout_height="wrap_content"
+         android:minHeight="48dp"
+         android:layout_marginLeft="8dp"
+         android:layout_marginStart="8dp"
+         android:paddingLeft="14dp"
+         android:paddingRight="14dp"
+         android:text="@string/coach_daily_start"/>
+    </LinearLayout>
+
+    <TextView
+       android:id="@+id/tvCoachDailyNone"
+       android:layout_width="match_parent"
+       android:layout_height="wrap_content"
+       android:layout_marginTop="12dp"
+       android:lineSpacingMultiplier="1.15"
+       android:text="@string/coach_daily_none"
+       android:textColor="@color/secondary_text"
+       android:textSize="13sp"
+       android:visibility="gone"/>
+
+    <View
+       android:layout_width="match_parent"
+       android:layout_height="1dp"
+       android:layout_marginTop="14dp"
+       android:background="@color/hero_divider"/>
+  </LinearLayout>
+
   <!-- Today's figures, each a number over what it is. Best Ao5 only once there is one. -->
   <LinearLayout
      android:id="@+id/llCoachTodayFigures"
@@ -96,84 +173,6 @@
        android:background="@drawable/coach_skeleton"
        android:visibility="gone"/>
   </FrameLayout>
-
-  <!-- Today's drill from the coach: its length and the button, its cases kept for the drill. -->
-  <LinearLayout
-     android:id="@+id/llCoachTodayDaily"
-     android:layout_width="match_parent"
-     android:layout_height="wrap_content"
-     android:orientation="vertical"
-     android:visibility="gone">
-
-    <View
-       android:layout_width="match_parent"
-       android:layout_height="1dp"
-       android:layout_marginTop="14dp"
-       android:background="@color/hero_divider"/>
-
-    <LinearLayout
-       android:layout_width="match_parent"
-       android:layout_height="wrap_content"
-       android:layout_marginTop="14dp"
-       android:gravity="center_vertical"
-       android:orientation="horizontal">
-
-      <ImageView
-         android:layout_width="34dp"
-         android:layout_height="34dp"
-         android:background="@drawable/coach_hero_icon_tile"
-         android:importantForAccessibility="no"
-         android:padding="8dp"
-         android:src="@drawable/ic_coach_point_daily"/>
-
-      <LinearLayout
-         android:layout_width="0dp"
-         android:layout_height="wrap_content"
-         android:layout_marginLeft="10dp"
-         android:layout_marginStart="10dp"
-         android:layout_weight="1"
-         android:orientation="vertical">
-
-        <TextView
-           android:layout_width="wrap_content"
-           android:layout_height="wrap_content"
-           android:fontFamily="@font/roboto"
-           android:text="@string/coach_daily_title"
-           android:textColor="@color/white"
-           android:textSize="17sp"
-           android:textStyle="bold"/>
-
-        <TextView
-           android:id="@+id/tvCoachDailyReps"
-           android:layout_width="wrap_content"
-           android:layout_height="wrap_content"
-           android:textColor="@color/secondary_text"
-           android:textSize="12.5sp"/>
-      </LinearLayout>
-
-      <androidx.appcompat.widget.AppCompatButton
-         android:id="@+id/buCoachDailyStart"
-         style="@style/AccentGhostButton"
-         android:layout_width="wrap_content"
-         android:layout_height="40dp"
-         android:layout_marginLeft="8dp"
-         android:layout_marginStart="8dp"
-         android:paddingLeft="20dp"
-         android:paddingRight="20dp"
-         android:text="@string/coach_daily_start"/>
-    </LinearLayout>
-
-    <TextView
-       android:id="@+id/tvCoachDailyNone"
-       android:layout_width="match_parent"
-       android:layout_height="wrap_content"
-       android:layout_marginTop="12dp"
-       android:lineSpacingMultiplier="1.15"
-       android:text="@string/coach_daily_none"
-       android:textColor="@color/secondary_text"
-       android:textSize="13sp"
-       android:visibility="gone"/>
-  </LinearLayout>
 
   <!-- Since the plan: one row per focus, the figure it leads with then and now. -->
   <LinearLayout

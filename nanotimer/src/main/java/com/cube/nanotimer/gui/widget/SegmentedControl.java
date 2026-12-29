@@ -1,6 +1,11 @@
 package com.cube.nanotimer.gui.widget;
 
 import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ReplacementSpan;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -70,6 +75,37 @@ public class SegmentedControl {
   public void setSegmentMarked(int index, boolean marked) {
     cells.get(index).setCompoundDrawablesWithIntrinsicBounds(0, 0,
         marked ? R.drawable.premium_mark : 0, 0);
+  }
+
+  /** An inline pill that can wrap as a unit below the label at large font sizes. */
+  public void setSegmentTag(int index, String label, String tag) {
+    TextView cell = cells.get(index);
+    if (tag == null) {
+      cell.setText(label);
+      return;
+    }
+    SpannableString marked = new SpannableString(label + " " + tag);
+    TextView pill = new TextView(context, null, 0, R.style.CoachBetaTag);
+    pill.setPadding(dp(5), dp(1), dp(5), dp(1));
+    pill.setText(tag);
+    pill.measure(0, 0);
+    pill.layout(0, 0, pill.getMeasuredWidth(), pill.getMeasuredHeight());
+    marked.setSpan(new ReplacementSpan() {
+      @Override
+      public int getSize(Paint paint, CharSequence text, int start, int end, Paint.FontMetricsInt fm) {
+        return pill.getWidth();
+      }
+
+      @Override
+      public void draw(Canvas canvas, CharSequence text, int start, int end, float x, int top,
+          int y, int bottom, Paint paint) {
+        canvas.save();
+        canvas.translate(x, (top + bottom - pill.getHeight()) / 2f);
+        pill.draw(canvas);
+        canvas.restore();
+      }
+    }, label.length() + 1, marked.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    cell.setText(marked);
   }
 
   /** Takes a cell out of the row, for a choice that does not apply to what is being set up. */

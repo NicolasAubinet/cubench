@@ -3,9 +3,15 @@ package com.cube.nanotimer.gui.widget;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import androidx.core.content.ContextCompat;
 
 import com.cube.nanotimer.Options;
 import com.cube.nanotimer.R;
@@ -37,6 +43,15 @@ public final class CoachDailyView {
   public CoachDailyView(Activity activity, View section) {
     this.activity = activity;
     this.section = section;
+    Configuration config = section.getResources().getConfiguration();
+    if (config.fontScale > 1.2f || config.screenWidthDp < 360) {
+      Button start = section.findViewById(R.id.buCoachDailyStart);
+      ((ViewGroup) start.getParent()).removeView(start);
+      LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+          ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+      params.topMargin = section.getResources().getDimensionPixelSize(R.dimen.space_s);
+      ((LinearLayout) section).addView(start, 1, params);
+    }
   }
 
   /** Today's blocks, with how far they were run; empty says nothing is due, null hides it. */
@@ -48,6 +63,9 @@ public final class CoachDailyView {
     section.setVisibility(View.VISIBLE);
     Button start = section.findViewById(R.id.buCoachDailyStart);
     TextView reps = section.findViewById(R.id.tvCoachDailyReps);
+    ImageView status = section.findViewById(R.id.ivCoachDailyStatus);
+    status.setImageResource(blocks.isEmpty() ? R.drawable.ic_coach_point_daily
+        : R.drawable.ic_coach_daily_ready);
     section.findViewById(R.id.tvCoachDailyNone)
         .setVisibility(blocks.isEmpty() ? View.VISIBLE : View.GONE);
     start.setVisibility(blocks.isEmpty() ? View.GONE : View.VISIBLE);
@@ -59,12 +77,15 @@ public final class CoachDailyView {
     DailyRun run = new DailyRun(blocks);
     run.restore(progress);
     if (DailyRun.isDone(progress) || run.isDone()) {
+      status.setImageResource(R.drawable.ic_coach_daily_done);
+      reps.setTextColor(ContextCompat.getColor(activity, R.color.green_soft));
       reps.setText(activity.getString(R.string.coach_daily_done, run.getCleanReps(),
           run.getRepsDealt()));
       start.setVisibility(View.GONE);
       return;
     }
     int left = run.repsPlanned() - run.getRepsDealt();
+    reps.setTextColor(ContextCompat.getColor(activity, R.color.secondary_text));
     reps.setText(activity.getString(run.getRepsDealt() > 0 ? R.string.coach_daily_reps_left
         : R.string.coach_daily_reps, left, minutes(left)));
     start.setText(run.getRepsDealt() > 0 ? R.string.coach_daily_resume

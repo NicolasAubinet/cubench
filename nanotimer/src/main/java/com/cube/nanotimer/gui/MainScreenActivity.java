@@ -68,6 +68,7 @@ import com.cube.nanotimer.util.coach.CoachInvitation;
 import com.cube.nanotimer.util.coach.CoachBetaLook;
 import com.cube.nanotimer.util.coach.CoachClient;
 import com.cube.nanotimer.util.coach.CoachPlans;
+import com.cube.nanotimer.util.coach.CoachReminder;
 import com.cube.nanotimer.util.exportimport.ErrorListener;
 import com.cube.nanotimer.util.exportimport.csvimport.CSVImporter;
 import com.cube.nanotimer.util.helper.DialogUtils;
@@ -194,6 +195,7 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
   private final CoachBilling.Listener billingListener = this::refreshCoachMenu;
   private final Runnable codeExpiry = this::refreshCoachMenu;
   private boolean coachShown;
+  private final CoachReminder coachReminder = new CoachReminder();
 
   private void refreshCoachMenu() {
     if (menuListAdapter != null) {
@@ -396,7 +398,8 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
         timeAgoHandler.postDelayed(codeExpiry, delay);
       }
     }
-    menu.findItem(R.id.itCoach).setVisible(coaching);
+    MenuItem coachItem = menu.findItem(R.id.itCoach).setVisible(coaching);
+    coachReminder.bind(this, coachItem, coaching ? coach : null);
 
     // Bound to the item and not only to its view: an action view that is GONE still leaves the item
     // holding its width in the bar, and the gate has to take the whole item away.
@@ -680,6 +683,7 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     buStart.setEnabled(true);
 
     smartCubeChip.start();
+    coachReminder.reset();
     invalidateOptionsMenu();
 
     refreshCubeTypes();
@@ -749,6 +753,7 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
   @Override
   protected void onPause() {
     super.onPause();
+    coachReminder.reset();
     CoachBeta.removeListener(betaListener);
     if (billing != null) {
       billing.removeListener(billingListener);
@@ -768,7 +773,8 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
       public void run() {
         if (coachShown) {
           CoachClient client = CoachClient.configured(MainScreenActivity.this);
-          if (client == null || !client.hasAccess() || !CoachPlans.carriedByAny()) {
+          if (client == null || !client.hasAccess() || !CoachPlans.carriedByAny()
+              || coachReminder.stale()) {
             refreshCoachMenu();
           }
         }

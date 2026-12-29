@@ -50,6 +50,7 @@ public class CoachBetaLookTest {
     Assert.assertEquals(R.drawable.ic_coach_point_star, look.pitchPointIcon());
     Assert.assertEquals(R.string.coach_beta_private, look.pitchPrivateText());
     Assert.assertEquals(Drawer.BETA_FREE, look.drawer());
+    Assert.assertTrue(look.planTag());
     Assert.assertTrue(look.newsLine());
   }
 
