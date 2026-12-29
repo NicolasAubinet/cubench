@@ -189,6 +189,11 @@ public final class CaseExecutions {
 
   /** Loads the same recent answers for the case sheet and the spelling in solve history. */
   public static void loadRecent(Service service, String caseCode, Consumer<Recent> callback) {
+    if (CaseAlgorithms.slotOf(caseCode) != null) {
+      // Only drills deal a pair into a specified slot. No solve can fill this window.
+      callback.accept(recentOf(caseCode, Collections.emptyList()));
+      return;
+    }
     List<String> codes = CaseAlgorithms.isPair(caseCode) ? codesFor(caseCode)
         : Collections.singletonList(caseCode);
     service.getCaseSolves(codes, PER_CASE, new DataCallback<List<SolveTime>>() {
@@ -233,7 +238,7 @@ public final class CaseExecutions {
           if (!pair) {
             if (caseCode.equals(caseOfStep(step.getName()))) {
               String answer = answerOf(step, turned);
-              if (answer == null || CaseAlgorithms.keyAsDrawn(caseCode, answer) != null) {
+              if (answer == null || isExecution(caseCode, answer)) {
                 answers.add(answer);
               }
             }
@@ -243,7 +248,7 @@ public final class CaseExecutions {
           for (int i = Math.min(parts.size(), turned.getGroups().size()) - 1; i >= 0; i--) {
             String moves = turned.getPartMoves(i);
             if (caseCode.equals(caseOfPart(parts.get(i).getName()))
-                && CaseAlgorithms.keyAsDrawn(caseCode, moves) != null) {
+                && isExecution(caseCode, moves)) {
               answers.add(moves);
             }
           }
@@ -251,6 +256,14 @@ public final class CaseExecutions {
       });
     }
     return recentOf(caseCode, answers.subList(0, Math.min(PER_CASE, answers.size())));
+  }
+
+  static boolean isExecution(String caseCode, String moves) {
+    if (moves.trim().isEmpty()) {
+      return false;
+    }
+    String key = CaseAlgorithms.keyAsDrawn(caseCode, moves);
+    return key != null && !key.isEmpty();
   }
 
   /**
@@ -287,15 +300,15 @@ public final class CaseExecutions {
     if (parts.isEmpty()) {
       return turned.getPartMoves(0);
     }
-    if (turned.getGroups().size() < parts.size()) {
-      return "";
-    }
     String moves = null;
     int looks = 0;
     for (int i = 0; i < parts.size(); i++) {
       if (!SolveReading.isRestart(parts.get(i))) {
-        looks++;
         moves = turned.getPartMoves(i);
+        if (moves.trim().isEmpty()) {
+          return "";
+        }
+        looks++;
       }
     }
     return looks == 0 ? "" : looks == 1 ? moves : null;

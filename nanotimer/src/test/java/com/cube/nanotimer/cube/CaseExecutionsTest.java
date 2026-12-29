@@ -335,6 +335,23 @@ public class CaseExecutionsTest {
   }
 
   @Test
+  public void aDrillOnlySlotNeverQueriesSolveHistory() {
+    List<CaseExecutions.Recent> results = new ArrayList<>();
+    CaseExecutions.loadRecent(null, "pair_27_fl", results::add);
+    assertEquals(1, results.size());
+    assertEquals(0, results.get(0).getOf());
+  }
+
+  @Test
+  public void blankUnreadableAndAlignmentOnlyMovesAreNotExecutions() {
+    assertFalse(CaseExecutions.isExecution("oll_27", ""));
+    assertFalse(CaseExecutions.isExecution("pair_4", "   "));
+    assertFalse(CaseExecutions.isExecution("pll_t", "U"));
+    assertFalse(CaseExecutions.isExecution("pll_t", "R ?"));
+    assertTrue(CaseExecutions.isExecution("pll_t", TPERM));
+  }
+
+  @Test
   public void substepsAndStoppedStepsDoNotUseUpTheWindow() {
     SolveTime substep = solves("F R U R' U' F' " + SUNE + " " + TPERM).get(0);
     SolveTime stopped = solves(SUNE + " " + TPERM).get(0);
