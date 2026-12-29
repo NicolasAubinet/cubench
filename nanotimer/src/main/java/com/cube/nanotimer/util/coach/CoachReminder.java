@@ -17,6 +17,7 @@ public final class CoachReminder {
   private int typeId = -1;
   private int day;
   private long lastPlan;
+  private long dailyAt;
   private int revision;
   private Reason reason = Reason.NONE;
 
@@ -42,8 +43,13 @@ public final class CoachReminder {
   }
 
   public boolean stale() {
-    return typeId != -1 && (day != CoachDays.dayKey(System.currentTimeMillis())
-        || lastPlan != Options.INSTANCE.getCoachLastPlanAt());
+    // The evening recap can populate the cache after a failed toolbar request.
+    return typeId != -1 && (dayOrPlanChanged() || dailyAt != Options.INSTANCE.getCoachDailyAt(typeId));
+  }
+
+  private boolean dayOrPlanChanged() {
+    return day != CoachDays.dayKey(System.currentTimeMillis())
+        || lastPlan != Options.INSTANCE.getCoachLastPlanAt();
   }
 
   public void bind(Activity activity, MenuItem item, CoachClient client) {
@@ -60,6 +66,7 @@ public final class CoachReminder {
       typeId = type.getId();
       day = today;
       lastPlan = options.getCoachLastPlanAt();
+      dailyAt = options.getCoachDailyAt(typeId);
       if (visited) {
         return;
       }
@@ -83,9 +90,10 @@ public final class CoachReminder {
       int request) {
     Options options = Options.INSTANCE;
     if (request != revision || !CoachPlans.carriedBy(type) || !options.isCoachDotOn()
-        || !client.hasAccess() || activity.isFinishing() || activity.isDestroyed() || stale()) {
+        || !client.hasAccess() || activity.isFinishing() || activity.isDestroyed() || dayOrPlanChanged()) {
       return;
     }
+    dailyAt = options.getCoachDailyAt(typeId);
     boolean answered = CoachDaily.answeredToday(type);
     Reason next = reason(plan.getWrittenAt(), options.getCoachSeenPlan(typeId),
         options.getCoachVisitDay(typeId) == day,

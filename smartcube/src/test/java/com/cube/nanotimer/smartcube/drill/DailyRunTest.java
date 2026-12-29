@@ -60,6 +60,19 @@ public class DailyRunTest {
   }
 
   @Test
+  public void progressFromBeforeAnUpgradeCountsOnlyPlayableCases() {
+    DailyRun run = new DailyRun(DailyRun.parse("{\"blocks\":[{\"family\":\"pll\",\"cases\":["
+        + "{\"code\":\"pll_t\",\"reps\":0},{\"code\":\"pll_h\",\"reps\":2}]}]}"));
+    run.restore("{\"dealt\":{\"pll_t\":1,\"pll_h\":1},\"clean_run\":{\"pll_t\":1},"
+        + "\"clean\":{\"pll_t\":1,\"pll_h\":1},\"slipped\":[\"pll_t\"],"
+        + "\"grown\":[\"pll_t\"],\"last\":\"pll_t\",\"done\":false}");
+    Assert.assertEquals(1, run.repsPlanned() - run.getRepsDealt());
+    Assert.assertEquals(1, run.getCleanReps());
+    Assert.assertEquals("pll_h", run.next());
+    Assert.assertFalse(run.progressJson().contains("pll_t"));
+  }
+
+  @Test
   public void onlyCasesWithRepsLeftCanKeepADrillOpen() {
     DailyRun run = new DailyRun(DailyRun.parse("{\"blocks\":[{\"family\":\"pll\",\"cases\":["
         + "{\"code\":\"pll_t\",\"reps\":0},{\"code\":\"pll_h\",\"reps\":1}]}]}"));

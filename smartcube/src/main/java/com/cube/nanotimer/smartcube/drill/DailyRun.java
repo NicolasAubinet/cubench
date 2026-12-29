@@ -412,8 +412,20 @@ public final class DailyRun implements DrillSession.Dealer {
       for (int i = 0; grew != null && i < grew.length(); i++) {
         grown.add(grew.getString(i));
       }
+      // Older versions could deal a rep for a case with zero due.
+      Set<String> playable = new LinkedHashSet<>();
+      for (Block block : blocks) {
+        for (Entry entry : block.entries) {
+          playable.add(entry.code);
+        }
+      }
+      dealt.keySet().retainAll(playable);
+      cleanRun.keySet().retainAll(playable);
+      cleanCount.keySet().retainAll(playable);
+      slipped.retainAll(playable);
+      grown.retainAll(playable);
       String last = json.optString("last", "");
-      lastDealt = last.isEmpty() ? null : last;
+      lastDealt = playable.contains(last) ? last : null;
     } catch (JSONException e) {
       dealt.clear();
       cleanRun.clear();
