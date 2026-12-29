@@ -3,6 +3,7 @@ package com.cube.nanotimer.gui.widget.dialog;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.pm.ApplicationInfo;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -75,7 +76,7 @@ import java.util.List;
  * of the pose was right on a paused frame but shook in playback, since the player draws its pieces
  * a few frames after the pose is set and every rotation came out of step.</p>
  *
- * <p>Under the cube, the reconstruction is followed move by move ({@link ReplayMovesStrip}), read
+ * <p>The reconstruction is followed move by move ({@link ReplayMovesStrip}), read
  * the way the solve sheet's breakdown reads it ({@link Transcript}). It goes by the solve's clock
  * rather than by counting moves, so it keeps step whichever stream the cube is playing.</p>
  */
@@ -190,6 +191,7 @@ public class SolveReplayDialog extends NanoTimerDialogFragment {
     final String puzzleId = getArguments().getString(ARG_PUZZLE);
 
     View view = LayoutInflater.from(getActivity()).inflate(R.layout.solvereplay_dialog, null);
+    view.findViewById(R.id.buReplayClose).setOnClickListener(v -> dismiss());
     webView = view.findViewById(R.id.wvReplay);
     progressBar = view.findViewById(R.id.pbReplay);
     playButton = view.findViewById(R.id.buReplayPlay);
@@ -230,6 +232,8 @@ public class SolveReplayDialog extends NanoTimerDialogFragment {
     solveMs = coveredMs(moves, getArguments().getLong(ARG_TIMED_MS));
     totalText = FormatterService.INSTANCE.formatSolveTime(solveMs);
     heroTime.setText(totalText); // the header, and it stands whether or not the cube can be drawn
+    // Reserve the widest reading so the controls stay put as the timer ticks.
+    positionLabel.setMinWidth((int) Math.ceil(positionLabel.getPaint().measureText(totalText)));
 
     if (scramble == null || scramble.isEmpty() || moves.isEmpty()
         || !setupWebView(puzzleId, scramble, moves, rawScramble, rawMoves(stored))) {
@@ -238,10 +242,8 @@ public class SolveReplayDialog extends NanoTimerDialogFragment {
       setUpControls();
     }
 
-    // No title: the hero at the top of the layout is the header, as on the solve detail sheet.
     return new AlertDialog.Builder(getActivity(), R.style.NanoTimerDialogTheme)
         .setView(view)
-        .setPositiveButton(R.string.close, null)
         .create();
   }
 
@@ -304,7 +306,7 @@ public class SolveReplayDialog extends NanoTimerDialogFragment {
   }
 
   /**
-   * The reconstruction under the cube, line by line as the breakdown has it: each part of a step
+   * The reconstruction, line by line as the breakdown has it: each part of a step
    * that has parts, each step otherwise, named and coloured the same way.
    */
   @SuppressWarnings("unchecked")
@@ -720,6 +722,28 @@ public class SolveReplayDialog extends NanoTimerDialogFragment {
     if (progressBar != null) {
       progressBar.setVisibility(View.GONE);
     }
+  }
+
+  @Override
+  public void onStart() {
+    super.onStart();
+    sizeWindow(getResources().getConfiguration());
+  }
+
+  @Override
+  public void onConfigurationChanged(Configuration config) {
+    super.onConfigurationChanged(config);
+    if (getDialog() != null) {
+      sizeWindow(config);
+    }
+  }
+
+  private void sizeWindow(Configuration config) {
+    // Let Android subtract the cutout and navigation bar before the two columns divide the width.
+    boolean fillWidth = config.orientation == Configuration.ORIENTATION_LANDSCAPE
+        && config.screenWidthDp < 760;
+    requireDialog().getWindow().setLayout(fillWidth ? ViewGroup.LayoutParams.MATCH_PARENT
+        : ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
   }
 
   @Override

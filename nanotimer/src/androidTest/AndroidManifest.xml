@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- The bundled AndroidJUnitRunner looks up the platform's @Suppress on startup. -->
+    <uses-library android:name="android.test.runner"/>
+  </application>
+</manifest>

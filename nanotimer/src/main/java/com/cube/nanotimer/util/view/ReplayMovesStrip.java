@@ -234,10 +234,21 @@ public class ReplayMovesStrip extends ViewGroup {
   @Override
   protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
     int width = MeasureSpec.getSize(widthMeasureSpec);
-    setMeasuredDimension(width, 2 * lineHeight);
-    // The whole column, however tall: the strip shows two lines of it and slides it along.
+    // Always show the current line. Only show the preview if it fits in full.
+    int height = resolveSize(2 * lineHeight, heightMeasureSpec);
+    setMeasuredDimension(width, height < 2 * lineHeight ? lineHeight : height);
     column.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
         MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+  }
+
+  @Override
+  protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+    super.onSizeChanged(w, h, oldw, oldh);
+    if (w != oldw && current >= 0) {
+      // A paused replay gets no new position update to recenter the move after rotation.
+      Row row = rows.get(current);
+      follow(row, row.counted, shownDone);
+    }
   }
 
   @Override
