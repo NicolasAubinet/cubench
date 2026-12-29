@@ -35,6 +35,8 @@ public class CaseExecutionsTest {
 
   /** Written in quarter turns, since that is what a cube reports and what a stored stream holds. */
   private static final String SUNE = "R U R' U R U U R'";
+  private static final String SUNE_OTHER = "R' U U R U R' U R";
+  private static final String SUNE_TWO_HANDS = "R U' L' U R' U' L";
   private static final String TPERM = "R U R' U' R' F R R U' R' U' R U R' F'";
   private static final String TWO_LOOK_T = "R U R' F' R U R' U' R' F R R U' R' U' "
       + "R' R' U R U R' U' R' U' R' U R'";
@@ -318,20 +320,30 @@ public class CaseExecutionsTest {
 
   @Test
   public void alternateAlgorithmsAreStillOneLook() {
-    String other = "y' R' U' R U' R' U2 R";
+    SolveTime usual = solves(SUNE).get(0);
+    SolveTime other = solves(SUNE_OTHER).get(0);
     for (int times : new int[] {4, 3}) {
-      List<String> answers = new ArrayList<>(Collections.nCopies(5 - times, other));
-      answers.addAll(Collections.nCopies(times, SUNE));
-      CaseExecutions.Recent recent = CaseExecutions.recentOf("oll_27", answers);
+      List<SolveTime> answers = new ArrayList<>(Collections.nCopies(5 - times, other));
+      answers.addAll(Collections.nCopies(times, usual));
+      CaseExecutions.Recent recent = CaseExecutions.recentOf(answers, "oll_27");
       assertEquals(5, recent.getOneLooks());
+      assertEquals(2, recent.getShown().size());
       assertEquals(times, recent.getUsual().getTimes());
       assertEquals(5, recent.getUsual().getOf());
     }
-    CaseExecutions.Recent mixed = recent(other, SUNE, SUNE, other, null);
+    CaseExecutions.Recent split = CaseExecutions.recentOf(Arrays.asList(other, usual, usual, other,
+        solves(SUNE_TWO_HANDS).get(0)), "oll_27");
+    assertEquals(5, split.getOneLooks());
+    assertEquals(3, split.getShown().size());
+    assertNull(split.getUsual());
+  }
+
+  @Test
+  public void aTwoLookBreaksAnEvenSplitWithoutChoosingAUsualAlgorithm() {
+    CaseExecutions.Recent mixed = recent(SUNE_OTHER, SUNE, SUNE, SUNE_OTHER, null);
     assertEquals(4, mixed.getOneLooks());
     assertNull(mixed.getUsual());
-    assertNull(recent(other, SUNE, SUNE, other, "R U2 R' U' R U' R'").getUsual());
-    assertEquals(other, recent(other, SUNE, SUNE, other).getUsual().getExecuted());
+    assertEquals(SUNE_OTHER, recent(SUNE_OTHER, SUNE, SUNE, SUNE_OTHER).getUsual().getExecuted());
   }
 
   @Test
@@ -388,11 +400,10 @@ public class CaseExecutionsTest {
 
   @Test
   public void theUsualAnswerIsTheMajorityOfTheLastOnes() {
-    String other = "y' R' U' R U' R' U2 R";
-    assertEquals(2, recent(SUNE, SUNE, other).getUsual().getTimes());
-    assertEquals(1, recent(other, SUNE).getUsual().getTimes()); // a tie goes to the later
-    assertEquals(other, recent(other, SUNE).getUsual().getExecuted());
-    assertNull(recent(SUNE, other, "R U2 R' U' R U' R'").getUsual());
+    assertEquals(2, recent(SUNE, SUNE, SUNE_OTHER).getUsual().getTimes());
+    assertEquals(1, recent(SUNE_OTHER, SUNE).getUsual().getTimes()); // a tie goes to the later
+    assertEquals(SUNE_OTHER, recent(SUNE_OTHER, SUNE).getUsual().getExecuted());
+    assertNull(recent(SUNE, SUNE_OTHER, SUNE_TWO_HANDS).getUsual());
   }
 
   @Test
