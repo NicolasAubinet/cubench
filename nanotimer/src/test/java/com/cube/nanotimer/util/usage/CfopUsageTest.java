@@ -77,6 +77,43 @@ public class CfopUsageTest {
   }
 
   @Test
+  public void versionRefusalRetriesOnlyVotesWithTheCleanFlagsAndANewBody() throws Exception {
+    String refusal = "{\"error\":{\"code\":\"payload_too_new\"}}";
+    UsageReport report = UsageReport.of(Collections.singletonMap("pll_t", "R"),
+        Collections.singleton("pll_t"), CfopSummary.of(NEWEST, 25, solves, steps));
+    List<String> calls = new ArrayList<>();
+    UsageReport.Answer answer = UsageWorker.send(report, Collections.singleton("pll_t"), next -> {
+      if (next == report) {
+        calls.add("v3");
+        return next.read(400, refusal);
+      }
+      calls.add(next.getBody());
+      assertNotEquals(report.requestHash(), next.requestHash());
+      return next.read(202, "{\"taken\":[\"pll_t\",\"cfop\"]}");
+    }, () -> calls.add("pause"));
+    assertEquals(Arrays.asList("v3", "pause",
+        "{\"usage_version\":2,\"votes\":{\"pll_t\":\"R\"},\"clean\":[\"pll_t\"]}"), calls);
+    assertEquals(report.getVotes(), answer.getTaken());
+    assertFalse(answer.cfopTaken);
+    assertEquals(UsageReport.Kind.DROPPED, report.read(400, "bad").getKind());
+    assertEquals(UsageReport.Kind.DROPPED, report.read(400, refusal.replace("too_new", "invalid")).getKind());
+    assertEquals(UsageReport.Kind.DROPPED, UsageReport.of(report.getVotes(), Collections.emptySet())
+        .read(400, refusal).getKind());
+  }
+
+  @Test
+  public void versionRefusalOnSummaryAloneDoesNotSendAnEmptyReport() throws Exception {
+    UsageReport report = UsageReport.of(Collections.emptyMap(), Collections.emptySet(),
+        CfopSummary.of(NEWEST, 25, solves, steps));
+    List<String> calls = new ArrayList<>();
+    assertNull(UsageWorker.send(report, Collections.emptySet(), next -> {
+      calls.add("send");
+      return next.read(400, "{\"error\":{\"code\":\"payload_too_new\"}}");
+    }, () -> calls.add("pause")));
+    assertEquals(Arrays.asList("send", "pause"), calls);
+  }
+
+  @Test
   public void oldSmallOrMalformedSnapshotsKeepTheFallbackAndTheAlgorithmData() {
     String valid = "{\"usage_version\":3,\"cases\":{},\"cfop\":{\"users\":30,\"cross\":14,"
         + "\"f2l\":51,\"oll\":15,\"pll\":20}}";

@@ -39,6 +39,8 @@ public final class UsageShares {
 
   static final String FILE = "usage_shares.json";
   static final String ASSET = "usage_shares.json";
+  private static final String CAPABILITIES = "usage_capabilities";
+  private static final String V3_REFUSED = "v3_refused";
   /** Larger than any snapshot the service can publish; a bigger answer is not read. */
   private static final int MAX_BYTES = 2 * 1024 * 1024;
 
@@ -68,8 +70,18 @@ public final class UsageShares {
     if (current == null) {
       load(context);
     }
-    Snapshot snapshot = current;
-    return snapshot != null && snapshot.version >= UsageReport.CFOP_VERSION;
+    synchronized (LOCK) {
+      return current != null && current.version >= UsageReport.CFOP_VERSION
+          && !context.getSharedPreferences(CAPABILITIES, Context.MODE_PRIVATE)
+              .getBoolean(V3_REFUSED, false);
+    }
+  }
+
+  static void refusedCfop(Context context) {
+    synchronized (LOCK) {
+      context.getSharedPreferences(CAPABILITIES, Context.MODE_PRIVATE)
+          .edit().putBoolean(V3_REFUSED, true).commit();
+    }
   }
 
   private static Map<String, Double> readCfop(JSONObject json) {
@@ -141,6 +153,8 @@ public final class UsageShares {
     synchronized (LOCK) {
       downloaded = true;
       current = snapshot;
+      context.getSharedPreferences(CAPABILITIES, Context.MODE_PRIVATE)
+          .edit().remove(V3_REFUSED).commit();
       CaseAlgorithms.setUsage(snapshot.figures);
     }
     return true;

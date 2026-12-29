@@ -36,6 +36,8 @@ public final class UsageReport {
   public enum Kind {
     /** Received: the cases in {@link #getTaken} are reported, the others were dropped. */
     TAKEN,
+    /** A server rollback: send just the votes until the next snapshot. */
+    TOO_NEW,
     /** Refused for this send (integrity failed, a body the service will not read): not retried. */
     DROPPED,
     /** The service's trouble or a limit: the same send is tried again later. */
@@ -134,6 +136,16 @@ public final class UsageReport {
         }
       }
       return new Answer(Kind.TAKEN, taken, includesCfop && accepted.contains("cfop"));
+    }
+    if (includesCfop && status == 400 && answerBody != null) {
+      try {
+        JSONObject error = new JSONObject(answerBody).optJSONObject("error");
+        if (error != null && "payload_too_new".equals(error.optString("code"))) {
+          return new Answer(Kind.TOO_NEW, Collections.emptyMap(), false);
+        }
+      } catch (JSONException ignored) {
+        // Only a specific version refusal changes what future sends can carry.
+      }
     }
     return new Answer(kindOfFailure(status), Collections.<String, String>emptyMap(), false);
   }

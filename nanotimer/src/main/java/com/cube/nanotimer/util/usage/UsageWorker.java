@@ -17,6 +17,7 @@ import com.cube.nanotimer.vo.SolveTime;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -58,7 +59,8 @@ public final class UsageWorker extends Worker {
       UsageReport report = UsageReport.of(changed, votes.getClean(), cfop);
       UsageReport.Answer answer;
       try {
-        answer = client.send(report, sharingId);
+        answer = send(report, votes.getClean(), next -> client.send(next, sharingId),
+            () -> UsageShares.refusedCfop(context));
       } finally {
         // Turned off while this was on its way: its forget may already have run, so ask again.
         if (!stillSharing(sharingId)) {
@@ -93,6 +95,21 @@ public final class UsageWorker extends Worker {
   private static boolean stillSharing(String sharingId) {
     return Options.INSTANCE.isUsageSharingOn()
         && sharingId.equals(Options.INSTANCE.peekUsageSharingId());
+  }
+
+  interface Sender {
+    UsageReport.Answer send(UsageReport report) throws IOException, InterruptedException;
+  }
+
+  static UsageReport.Answer send(UsageReport report, Set<String> clean, Sender sender,
+      Runnable onTooNew) throws IOException, InterruptedException {
+    UsageReport.Answer answer = sender.send(report);
+    if (answer == null || answer.getKind() != UsageReport.Kind.TOO_NEW) {
+      return answer;
+    }
+    onTooNew.run();
+    // The changed body needs its own integrity token. A summary-only report can wait.
+    return report.getVotes().isEmpty() ? null : sender.send(UsageReport.of(report.getVotes(), clean));
   }
 
   private static CfopSummary summary(Context context) throws InterruptedException {
