@@ -77,6 +77,39 @@ public class CoachPracticeTest {
   private static final long MORNING = 1793779200000L;
   private static final long HOUR = 60L * 60 * 1000;
 
+  private static CoachPractice.Inputs inputs(String... daily) {
+    return new CoachPractice.Inputs(Collections.emptyList(), Arrays.asList(daily), MORNING);
+  }
+
+  @Test
+  public void sameCasesShareARequestAcrossTabVisits() {
+    CoachPractice.Requests requests = new CoachPractice.Requests();
+    CoachPractice.Pending first = requests.start(1, inputs("pll_t", "pll_v"), null, true);
+    Assert.assertNull(requests.start(1, inputs("pll_v", "pll_t"), null, true));
+    Assert.assertEquals(2, first.listeners.size());
+    Assert.assertTrue(requests.finish(1, first));
+    Assert.assertNotNull(requests.start(1, inputs("pll_t", "pll_v"), null, true));
+  }
+
+  @Test
+  public void stalePracticeCannotOverwriteNewDailyCasesOrAnotherType() {
+    CoachPractice.Requests requests = new CoachPractice.Requests();
+    CoachPractice.Pending other = requests.start(2, inputs(), null, true);
+    CoachPractice.Pending early = requests.start(1, inputs(), null, true);
+    CoachPractice.Pending updated = requests.start(1, inputs("pll_t"), null, true);
+    Assert.assertFalse(requests.finish(1, early));
+    Assert.assertTrue(requests.finish(1, updated));
+    Assert.assertTrue(requests.finish(2, other));
+  }
+
+  @Test
+  public void returningToCachedCasesSupersedesAnUnfinishedRequest() {
+    CoachPractice.Requests requests = new CoachPractice.Requests();
+    CoachPractice.Pending early = requests.start(1, inputs(), null, true);
+    Assert.assertNull(requests.start(1, inputs("pll_t"), null, false));
+    Assert.assertFalse(requests.finish(1, early));
+  }
+
   /** Once a day: the first visit of a new local day asks, any later one that day does not. */
   @Test
   public void keptSetsAreAskedForAgainOnTheFirstVisitOfANewDay() {

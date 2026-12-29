@@ -1,6 +1,7 @@
 package com.cube.nanotimer.smartcube.drill;
 
 import com.cube.nanotimer.drill.DrillSpec;
+import com.cube.nanotimer.smartcube.step.LastLayerScrambles;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -125,7 +126,7 @@ public final class DailyRun implements DrillSession.Dealer {
     this.blocks = Collections.unmodifiableList(new ArrayList<Block>(blocks));
   }
 
-  /** The service's answer, its blocks as sent; empty for text that is no answer. */
+  /** The service's blocks with at least one playable rep due; empty for text that is no answer. */
   public static List<Block> parse(String reply) {
     List<Block> blocks = new ArrayList<Block>();
     if (reply == null) {
@@ -139,11 +140,15 @@ public final class DailyRun implements DrillSession.Dealer {
         List<Entry> entries = new ArrayList<Entry>();
         for (int j = 0; j < cases.length(); j++) {
           JSONObject one = cases.getJSONObject(j);
-          entries.add(new Entry(one.getString("code"), one.optString("reason", COST),
+          int reps = one.optInt("reps", 2);
+          String code = one.optString("code", "");
+          if (reps <= 0 || !LastLayerScrambles.dealsCase(code)) {
+            continue;
+          }
+          entries.add(new Entry(code, one.optString("reason", COST),
               one.has("days") ? Integer.valueOf(one.getInt("days")) : null,
               one.has("slip_kind") ? one.getString("slip_kind") : null,
-              one.has("recognition_ms") ? Long.valueOf(one.getLong("recognition_ms")) : null,
-              one.optInt("reps", 2)));
+              one.has("recognition_ms") ? Long.valueOf(one.getLong("recognition_ms")) : null, reps));
         }
         if (!entries.isEmpty()) {
           blocks.add(new Block(block.getString("family"), entries));
@@ -407,8 +412,20 @@ public final class DailyRun implements DrillSession.Dealer {
       for (int i = 0; grew != null && i < grew.length(); i++) {
         grown.add(grew.getString(i));
       }
+      // Older versions could deal a rep for a case with zero due.
+      Set<String> playable = new LinkedHashSet<>();
+      for (Block block : blocks) {
+        for (Entry entry : block.entries) {
+          playable.add(entry.code);
+        }
+      }
+      dealt.keySet().retainAll(playable);
+      cleanRun.keySet().retainAll(playable);
+      cleanCount.keySet().retainAll(playable);
+      slipped.retainAll(playable);
+      grown.retainAll(playable);
       String last = json.optString("last", "");
-      lastDealt = last.isEmpty() ? null : last;
+      lastDealt = playable.contains(last) ? last : null;
     } catch (JSONException e) {
       dealt.clear();
       cleanRun.clear();

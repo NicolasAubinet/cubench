@@ -1389,7 +1389,14 @@
   <string name="shop_no_browser">No browser available to open this link.</string>
   <string name="clear_history_named_confirmation">Delete all the times of \'%1$s\'? The solve type itself is kept.</string>
   <string name="menu_drills">Drills</string>
-  <string name="menu_coaching">Coaching</string>
+  <string name="menu_coaching">Coach</string>
+  <string name="coach_dot_setting">Coach toolbar dot</string>
+  <string name="coach_dot_summary">Show a blue dot for a new plan or today’s drill until you open Coach</string>
+  <string name="coach_dot_plan">Coach, new plan</string>
+  <string name="coach_dot_drill">Coach, today’s drill is ready</string>
+  <string name="coach_practised_today">✓ Practised today</string>
+  <string name="coach_practised_yesterday">Practised yesterday</string>
+  <string name="coach_practised_days">Last practised %s ago</string>
   <string name="menu_premium_tag">Premium</string>
   <string name="menu_hub_unavailable">Regular 3x3 solves only</string>
   <string name="menu_coach_unavailable">Regular 3x3 CFOP solves only</string>
@@ -1397,7 +1404,7 @@
   <string name="analysis_context">%1$s, %2$s</string>
   <string name="analysis_tab_solve">Solve</string>
   <string name="analysis_tab_cases">Cases</string>
-  <string name="analysis_tab_plan">Plan</string>
+  <string name="analysis_tab_plan">@string/menu_coaching</string>
   <string name="analysis_recommended_drills">Recommended drills</string>
   <string name="analysis_empty">Connect a smart cube and do some solves to have your steps appear here.</string>
   <string name="analysis_empty_scramble">This solve type sets up one step rather than a whole solve, so there is nothing to break down.</string>
@@ -2020,7 +2027,7 @@
   <string name="coach_recap_drill_waiting">Today\'s drill is waiting: %1$d reps, about %2$d min.</string>
   <string name="coach_recap_drill_left">Today\'s drill: %1$d reps left, about %2$d min.</string>
   <string name="coach_notifications">Notifications</string>
-  <string name="coach_notifications_summary">Plan ready, solve reminder and daily recap</string>
+  <string name="coach_notifications_summary">Toolbar dot, plan ready, solve reminder and daily recap</string>
   <string name="coach_notifications_all">Coach notifications</string>
   <string name="coach_notifications_all_summary">Turn every coach notification on or off</string>
   <string name="coach_plan_ready_setting">Plan ready</string>

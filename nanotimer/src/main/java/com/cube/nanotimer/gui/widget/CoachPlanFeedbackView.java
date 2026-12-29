@@ -125,8 +125,6 @@ public class CoachPlanFeedbackView {
     rateCard = null;
     lastWeek = null;
     look = CoachBetaLook.of(activity);
-    hero.findViewById(R.id.tvAnalysisPlanHeroTag)
-        .setVisibility(stored != null && look != null && look.planTag() ? View.VISIBLE : View.GONE);
     CoachBeta beta = CoachBeta.of(activity);
     if (stored == null || look == null || !look.asksFeedback()
         || !beta.isLastPlan(solveType.getId(), stored.getWrittenAt())) {

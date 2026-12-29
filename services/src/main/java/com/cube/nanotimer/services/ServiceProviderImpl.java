@@ -2302,7 +2302,7 @@ public class ServiceProviderImpl implements ServiceProvider {
         getMethodSolveTimes(solveType, method, window),
         getMethodStepSamples(solveType, method, window), turnings, getPlanDrillReps(last));
     return new CoachDay(today, drills, drillReps, solvesSince, FocusProgress.of(last, sincePlan),
-        todayGain);
+        todayGain, lastPracticeSince(last.getWrittenAt()));
   }
 
   /** Today's method solves and their steps against the {@link TodayVsUsual#USUAL_WINDOW} before. */
@@ -2351,25 +2351,38 @@ public class ServiceProviderImpl implements ServiceProvider {
     list.add(Long.valueOf(time));
   }
 
-  /**
-   * The drills started after the given time that have a counted rep, and those reps, as
-   * {@link #getDrillRepsSince(String, long)} counts them. A tally keeps its drill's start, so a drill
-   * is told by its start.
-   *
-   * @return the drills, then the reps
-   */
-  private int[] getDrillsSince(long since) {
-    String start = String.valueOf(since);
+  private static String recordedRepsSince() {
     String drilled = " r JOIN " + DB.TABLE_DRILL + " d ON d." + DB.COL_ID + " = r.%s WHERE d."
         + DB.COL_DRILL_TIMESTAMP + " > ?";
-    String reps = "SELECT d." + DB.COL_DRILL_TIMESTAMP + " AS started FROM " + DB.TABLE_DRILL_REP
+    String select = "SELECT d." + DB.COL_DRILL_TIMESTAMP + " AS started, d."
+        + DB.COL_DRILL_SPEC_ID + " AS spec FROM ";
+    return select + DB.TABLE_DRILL_REP
         + String.format(Locale.US, drilled, DB.COL_DRILL_REP_DRILL_ID)
         + " AND r." + DB.COL_DRILL_REP_ABANDONED + " = 0 AND r." + DB.COL_DRILL_REP_DELETED
         + " = 0 AND r." + DB.COL_DRILL_REP_PRACTICE + " = 0"
-        + " UNION ALL SELECT d." + DB.COL_DRILL_TIMESTAMP + " FROM " + DB.TABLE_DRILL_CROSS_REP
+        + " UNION ALL " + select + DB.TABLE_DRILL_CROSS_REP
         + String.format(Locale.US, drilled, DB.COL_DRILL_CROSS_REP_DRILL_ID)
-        + " AND r." + DB.COL_DRILL_CROSS_REP_MOVE_COUNT + " > 0"
-        + " UNION ALL SELECT " + DB.COL_DRILL_TALLY_TIMESTAMP + " FROM " + DB.TABLE_DRILL_TALLY
+        + " AND r." + DB.COL_DRILL_CROSS_REP_MOVE_COUNT + " > 0";
+  }
+
+  // Focus buttons always record. A matching case in another drill doesn't date this button.
+  private Map<String, Long> lastPracticeSince(long since) {
+    Map<String, Long> dates = new HashMap<>();
+    String start = String.valueOf(since);
+    String sql = "SELECT spec, MAX(started) FROM (" + recordedRepsSince() + ") GROUP BY spec";
+    try (Cursor cursor = db.rawQuery(sql, new String[] { start, start })) {
+      while (cursor.moveToNext()) {
+        dates.put(cursor.getString(0), cursor.getLong(1));
+      }
+    }
+    return dates;
+  }
+
+  /** @return distinct drill starts, then counted reps, including unrecorded drills */
+  private int[] getDrillsSince(long since) {
+    String start = String.valueOf(since);
+    String reps = recordedRepsSince()
+        + " UNION ALL SELECT " + DB.COL_DRILL_TALLY_TIMESTAMP + ", NULL FROM " + DB.TABLE_DRILL_TALLY
         + " WHERE " + DB.COL_DRILL_TALLY_TIMESTAMP + " > ? AND " + DB.COL_DRILL_TALLY_DELETED
         + " = 0";
     int[] drilledSince = new int[2];

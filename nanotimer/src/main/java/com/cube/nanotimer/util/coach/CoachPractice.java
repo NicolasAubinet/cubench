@@ -122,31 +122,92 @@ public final class CoachPractice {
   private CoachPractice() {
   }
 
+  /** One snapshot for the cache key and the body of the corresponding request. */
+  public static final class Inputs {
+    private final List<String> learned;
+    private final List<String> daily;
+    private final String key;
+    private final long at;
+
+    Inputs(Collection<String> learned, List<String> daily, long at) {
+      this.learned = new ArrayList<>(learned);
+      this.daily = new ArrayList<>(daily);
+      this.key = askKey(this.learned, this.daily);
+      this.at = at;
+    }
+
+    public boolean matches(Inputs other) {
+      return other != null && key.equals(other.key) && sameDay(at, other.at, TimeZone.getDefault());
+    }
+  }
+
+  public static Inputs inputs(SolveType type) {
+    return new Inputs(Options.INSTANCE.getLearnedCases(), CoachDaily.keptCases(type),
+        System.currentTimeMillis());
+  }
+
+  // Only the main thread starts and finishes requests, including the cache write.
+  static final class Requests {
+    private final Map<Integer, Pending> active = new LinkedHashMap<>();
+
+    Pending start(int id, Inputs inputs, Listener listener, boolean due) {
+      if (!due) {
+        active.remove(id);
+        return null;
+      }
+      Pending current = active.get(id);
+      if (current != null && inputs.matches(current.inputs)) {
+        current.listeners.add(listener);
+        return null;
+      }
+      Pending next = new Pending(inputs);
+      next.listeners.add(listener);
+      active.put(id, next);
+      return next;
+    }
+
+    boolean finish(int id, Pending request) {
+      if (active.get(id) != request) {
+        return false;
+      }
+      active.remove(id);
+      return true;
+    }
+  }
+
+  static final class Pending {
+    final Inputs inputs;
+    final List<Listener> listeners = new ArrayList<>();
+
+    Pending(Inputs inputs) {
+      this.inputs = inputs;
+    }
+  }
+
+  private static final Requests requests = new Requests();
+
   /** The sets last kept for this solve type, empty when there are none. */
   public static List<Set> kept(SolveType solveType) {
     return parse(Options.INSTANCE.getCoachPractice(solveType.getId()));
   }
 
   /**
-   * Asks the service afresh when the kept sets are due ({@link #due}). Only the case figures matter
-   * here, so the payload is built without the replayed pairs and turnings a plan waits on.
+   * Main thread only. Asks the service afresh when the kept sets are due ({@link #due}).
+   * The payload omits the replayed pairs and turnings a plan waits on.
    */
   public static void refresh(final CoachClient client, final SolveType solveType,
-      final CubeMethod method, final Listener listener) {
+      final CubeMethod method, Inputs inputs, final Listener listener) {
     if (!client.hasAccess()) {
       return;
     }
-    List<String> learned = new ArrayList<String>(Options.INSTANCE.getLearnedCases());
-    // The daily drill's cases are left to it, so the sets are asked again once it is in.
-    List<String> daily = CoachDaily.keptCases(solveType);
-    String with = askKey(learned, daily);
     int id = solveType.getId();
-    if (!due(Options.INSTANCE.getCoachPractice(id), Options.INSTANCE.getCoachPracticeAt(id),
-        Options.INSTANCE.getCoachPracticeWith(id), System.currentTimeMillis(), with,
-        TimeZone.getDefault())) {
-      return;
+    boolean due = due(Options.INSTANCE.getCoachPractice(id), Options.INSTANCE.getCoachPracticeAt(id),
+        Options.INSTANCE.getCoachPracticeWith(id), inputs.at, inputs.key,
+        TimeZone.getDefault());
+    Pending request = requests.start(id, inputs, listener, due);
+    if (request != null) {
+      ask(client, solveType, method, request);
     }
-    ask(client, solveType, method, learned, daily, with, listener);
   }
 
   /**
@@ -196,44 +257,41 @@ public final class CoachPractice {
         && first.get(Calendar.DAY_OF_YEAR) == second.get(Calendar.DAY_OF_YEAR);
   }
 
-  private static void ask(final CoachClient client, final SolveType solveType, CubeMethod method,
-      final List<String> learned, final List<String> daily, final String with,
-      final Listener listener) {
+  private static void ask(CoachClient client, SolveType solveType, CubeMethod method, Pending request) {
     final Handler main = new Handler(Looper.getMainLooper());
-    final long askedAt = System.currentTimeMillis();
+    Inputs inputs = request.inputs;
     App.INSTANCE.getService().getCoachPayload(solveType, method,
         Collections.<PairExecution>emptyList(), Collections.<StepTurning>emptyList(),
         new DataCallback<CoachPayload>() {
           @Override
           public void onData(final CoachPayload payload) {
-            new Thread(new Runnable() {
-              @Override
-              public void run() {
-                String reply = client.requestPractice(CoachClient.requestBody(
-                    payload.withLanguage(CoachAsk.planLanguage()), learned, daily));
-                final List<Set> sets = parse(reply);
-                if (reply == null && !client.hasAccess()) {
-                  main.post(new Runnable() {
-                    @Override
-                    public void run() {
-                      listener.onAccessEnded();
-                    }
-                  });
-                }
-                if (reply == null || (sets.isEmpty() && !answersEmpty(reply))) {
-                  return;
-                }
-                Options.INSTANCE.setCoachPractice(solveType.getId(), reply, askedAt, with);
-                main.post(new Runnable() {
-                  @Override
-                  public void run() {
-                    listener.onPractice(sets);
-                  }
-                });
-              }
+            new Thread(() -> {
+              String reply = client.requestPractice(CoachClient.requestBody(
+                  payload.withLanguage(CoachAsk.planLanguage()), inputs.learned, inputs.daily));
+              List<Set> sets = parse(reply);
+              boolean valid = reply != null && (!sets.isEmpty() || answersEmpty(reply));
+              main.post(() -> finish(client, solveType, request, valid ? reply : null, sets));
             }).start();
           }
         });
+  }
+
+  private static void finish(CoachClient client, SolveType type, Pending request, String reply,
+      List<Set> sets) {
+    int id = type.getId();
+    if (!requests.finish(id, request)) {
+      return;
+    }
+    if (!client.hasAccess()) {
+      for (Listener listener : request.listeners) {
+        listener.onAccessEnded();
+      }
+    } else if (reply != null && request.inputs.matches(inputs(type))) {
+      Options.INSTANCE.setCoachPractice(id, reply, request.inputs.at, request.inputs.key);
+      for (Listener listener : request.listeners) {
+        listener.onPractice(sets);
+      }
+    }
   }
 
   /** A set whose drill this app cannot run is left out rather than drawn with a dead button. */

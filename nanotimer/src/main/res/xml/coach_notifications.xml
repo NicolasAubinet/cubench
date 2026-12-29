@@ -9,6 +9,13 @@
      android:defaultValue="true"/>
 
   <SwitchPreference
+     android:key="coach_dot_on"
+     android:dependency="coach_notifications_on"
+     android:title="@string/coach_dot_setting"
+     android:summary="@string/coach_dot_summary"
+     android:defaultValue="true"/>
+
+  <SwitchPreference
      android:key="coach_plan_ready_on"
      android:dependency="coach_notifications_on"
      android:title="@string/coach_plan_ready_setting"

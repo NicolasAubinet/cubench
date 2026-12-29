@@ -22,6 +22,7 @@ import com.cube.nanotimer.coach.StepTurning;
 import com.cube.nanotimer.coach.StoredCoachPlan;
 import com.cube.nanotimer.drill.DrillSpec;
 import com.cube.nanotimer.session.CaseKnowledge;
+import com.cube.nanotimer.session.CoachDay;
 import com.cube.nanotimer.session.MethodStatistics;
 import com.cube.nanotimer.vo.CubeMethod;
 import com.cube.nanotimer.vo.CubeType;
@@ -53,6 +54,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.TimeZone;
 
 @RunWith(AndroidJUnit4.class)
 public class ServiceProviderTest {
@@ -1209,6 +1211,39 @@ public class ServiceProviderTest {
     PlanSchedule empty = provider.getPlanSchedule(solveTypeBlind, CubeMethod.CFOP, 0, now);
     assertEquals(CoachPayloadBuilder.PLAN_FLOOR, empty.getSolvesNeeded());
     assertEquals(0, empty.getQuietUntil());
+  }
+
+  @Test
+  public void focusPracticeDatesRequireAValidRepFromThisPlan() {
+    deleteDrills();
+    deleteCoachPlans();
+    long start = 86400000L;
+    String spec = DrillSpec.cross("focus-cross", "D", 10, 15000, null).toJson();
+    CoachPlan plan = new CoachPlan(CoachPlan.VERSION, CoachPlan.Source.COACH, "Headline",
+        Collections.singletonList(new FocusArea(FocusArea.Reason.STALLING,
+            Collections.singletonList("cross"), Collections.emptyList(), "Cross.", spec)));
+    CoachPayload payload = provider.getCoachPayload(solveType1, CubeMethod.CFOP,
+        Collections.emptyList(), Collections.emptyList());
+    provider.saveCoachPlan(solveType1, new StoredCoachPlan(plan, payload, start));
+    long earlier = provider.addDrill(drill("case_execution", 10, start - 1));
+    provider.addDrillCaseRep(earlier, caseRep(0, "pll_t", 500, 1500, 13, 0, false, false));
+    long partial = provider.addDrill(new DrillRecord(start + 1, spec, "focus-cross", "cross", 10));
+    provider.addDrillCrossRep(partial, crossRep(0, 7, 6, true));
+    long now = start * 3;
+    long skip = provider.addDrill(new DrillRecord(now, spec, "focus-cross", "cross", 10));
+    provider.addDrillCrossRep(skip, crossRep(0, 0, 6, false));
+    long cases = provider.addDrill(drill("case_execution", 10, now));
+    provider.addDrillCaseRep(cases, caseRep(0, "pll_t", 500, 1500, 13, 0, false, true));
+    provider.addDrillCaseRep(cases, caseRep(1, "pll_t", 500, 1500, 13, 0, false, false));
+    TimeZone zone = TimeZone.getTimeZone("UTC");
+    CoachDay day = provider.getCoachDay(solveType1, CubeMethod.CFOP, start, Collections.emptyList());
+    assertEquals(2, day.getDrillReps());
+    assertEquals(2, day.practiceAge("focus-cross", now, zone));
+    assertEquals(0, day.practiceAge("local-test", now, zone));
+    provider.setDrillCaseRepDeleted(cases, 1, true);
+    day = provider.getCoachDay(solveType1, CubeMethod.CFOP, start, Collections.emptyList());
+    assertEquals(1, day.getDrillReps());
+    assertEquals(-1, day.practiceAge("local-test", now, zone));
   }
 
   // The next plan is told of the last one only after enough solves, with the reps drilled since.

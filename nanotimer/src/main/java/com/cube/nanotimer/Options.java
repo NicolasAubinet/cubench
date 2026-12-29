@@ -621,6 +621,26 @@ public enum Options {
     return sharedPreferences.getBoolean(COACH_NOTIFICATIONS_ON_KEY, true);
   }
 
+  public boolean isCoachDotOn() {
+    return isCoachNotificationsOn() && sharedPreferences.getBoolean("coach_dot_on", true);
+  }
+
+  public long getCoachSeenPlan(int type) {
+    return sharedPreferences.getLong("coach_seen_plan_" + type, 0);
+  }
+
+  public int getCoachVisitDay(int type) {
+    return sharedPreferences.getInt("coach_visit_day_" + type, 0);
+  }
+
+  public void setCoachVisitDay(int type, int day) {
+    sharedPreferences.edit().putInt("coach_visit_day_" + type, day).apply();
+  }
+
+  public void setCoachSeenPlan(int type, long writtenAt) {
+    sharedPreferences.edit().putLong("coach_seen_plan_" + type, writtenAt).apply();
+  }
+
   /** Whether to say a new plan is ready. */
   public boolean isCoachPlanReadyOn() {
     return isCoachNotificationsOn()

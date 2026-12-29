@@ -222,10 +222,9 @@ public final class DrillSession {
         }
       }
     } else {
-      List<String> known = pairs ? F2LPairScrambles.cases() : LastLayerScrambles.cases();
+      List<String> pairCases = pairs ? F2LPairScrambles.cases() : Collections.emptyList();
       for (String code : spec.getCases()) {
-        boolean dealt = known.contains(code)
-            || (!pairs && LastLayerScrambles.cmllCases().contains(code));
+        boolean dealt = pairs ? pairCases.contains(code) : LastLayerScrambles.dealsCase(code);
         (dealt ? cases : unknownCases).add(code);
       }
     }

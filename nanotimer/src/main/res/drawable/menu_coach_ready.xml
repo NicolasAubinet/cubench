@@ -1,0 +1,9 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:drawable="@drawable/menu_coach"/>
+  <item android:left="14dp" android:bottom="14dp">
+    <shape android:shape="oval">
+      <solid android:color="@color/lightblue"/>
+      <stroke android:width="1.5dp" android:color="@color/graybg"/>
+    </shape>
+  </item>
+</layer-list>

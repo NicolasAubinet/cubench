@@ -40,6 +40,49 @@ public class DailyRunTest {
   }
 
   @Test
+  public void zeroRepsLeaveNoDailyDrill() {
+    Assert.assertTrue(DailyRun.parse("{\"blocks\":[]}").isEmpty());
+    Assert.assertTrue(DailyRun.parse("{\"blocks\":[{\"family\":\"pll\",\"cases\":["
+        + "{\"code\":\"pll_t\",\"reps\":0}]}]}").isEmpty());
+  }
+
+  @Test
+  public void unsupportedCasesDoNotAdvertiseUnplayableReps() {
+    String unknown = "{\"code\":\"pll_unknown\",\"reps\":3}";
+    String start = "{\"blocks\":[{\"family\":\"pll\",\"cases\":[";
+    Assert.assertTrue(DailyRun.parse(start + unknown + "]}]}").isEmpty());
+    String mixed = start + unknown + ",{\"code\":\"pll_t\",\"reps\":1}]}]}";
+    DailyRun run = new DailyRun(DailyRun.parse(mixed));
+    Assert.assertEquals(1, run.repsPlanned());
+    Assert.assertEquals("pll_t", run.next());
+    run.record(rep("pll_t", false));
+    Assert.assertTrue(run.isDone());
+  }
+
+  @Test
+  public void progressFromBeforeAnUpgradeCountsOnlyPlayableCases() {
+    DailyRun run = new DailyRun(DailyRun.parse("{\"blocks\":[{\"family\":\"pll\",\"cases\":["
+        + "{\"code\":\"pll_t\",\"reps\":0},{\"code\":\"pll_h\",\"reps\":2}]}]}"));
+    run.restore("{\"dealt\":{\"pll_t\":1,\"pll_h\":1},\"clean_run\":{\"pll_t\":1},"
+        + "\"clean\":{\"pll_t\":1,\"pll_h\":1},\"slipped\":[\"pll_t\"],"
+        + "\"grown\":[\"pll_t\"],\"last\":\"pll_t\",\"done\":false}");
+    Assert.assertEquals(1, run.repsPlanned() - run.getRepsDealt());
+    Assert.assertEquals(1, run.getCleanReps());
+    Assert.assertEquals("pll_h", run.next());
+    Assert.assertFalse(run.progressJson().contains("pll_t"));
+  }
+
+  @Test
+  public void onlyCasesWithRepsLeftCanKeepADrillOpen() {
+    DailyRun run = new DailyRun(DailyRun.parse("{\"blocks\":[{\"family\":\"pll\",\"cases\":["
+        + "{\"code\":\"pll_t\",\"reps\":0},{\"code\":\"pll_h\",\"reps\":1}]}]}"));
+    Assert.assertEquals(1, run.repsPlanned());
+    Assert.assertEquals("pll_h", run.next());
+    run.record(rep("pll_h", false));
+    Assert.assertTrue(run.isDone());
+  }
+
+  @Test
   public void dealsBlockByBlockAndAReviewCaseUntilThreeCleanRunning() {
     DailyRun run = new DailyRun(DailyRun.parse(REPLY));
     List<String> dealt = new ArrayList<String>();

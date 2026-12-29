@@ -36,6 +36,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.TimeZone;
 
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
@@ -68,6 +69,7 @@ import com.cube.nanotimer.smartcube.drill.PairWeights;
 import com.cube.nanotimer.smartcube.step.CaseAlgorithms;
 import com.cube.nanotimer.smartcube.step.LastLayerDiagram;
 import com.cube.nanotimer.util.FormatterService;
+import com.cube.nanotimer.session.CoachDay;
 import com.cube.nanotimer.util.coach.CoachDayText;
 import com.cube.nanotimer.util.coach.CoachPractice;
 import com.cube.nanotimer.util.coach.DrillWeeks;
@@ -135,6 +137,27 @@ public class CoachPlanView {
     List<FocusArea> focus = stored.getPlan().getFocus();
     for (int i = 0; i < focus.size(); i++) {
       container.addView(areaCard(i + 1, focus.get(i), stored.getPayload(), undealable));
+    }
+  }
+
+  public void showPracticeDates(CoachDay day) {
+    long now = System.currentTimeMillis();
+    TimeZone zone = TimeZone.getDefault();
+    for (int i = 0; i < container.getChildCount(); i++) {
+      TextView label = container.getChildAt(i).findViewById(R.id.tvCoachAreaPractised);
+      if (label == null || label.getTag() == null) {
+        continue;
+      }
+      int age = day.practiceAge((String) label.getTag(), now, zone);
+      label.setVisibility(age < 0 ? View.GONE : View.VISIBLE);
+      if (age >= 0) {
+        label.setText(age == 0 ? activity.getString(R.string.coach_practised_today)
+            : age == 1 ? activity.getString(R.string.coach_practised_yesterday)
+            : activity.getString(R.string.coach_practised_days,
+                activity.getResources().getQuantityString(R.plurals.coach_days, age, age)));
+        label.setTextColor(ContextCompat.getColor(activity,
+            age == 0 ? R.color.green_soft : R.color.secondary_text));
+      }
     }
   }
 
@@ -1210,6 +1233,7 @@ public class CoachPlanView {
       }
     }
     button.setVisibility(View.VISIBLE);
+    card.findViewById(R.id.tvCoachAreaPractised).setTag(spec.getId());
     // A cross drill is named by no case at all, so counting its case list would label it "these cases".
     button.setText(withPlay(button, spec.getType() == DrillSpec.Type.CROSS
         ? R.string.drill_cross_title

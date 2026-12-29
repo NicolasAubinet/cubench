@@ -142,9 +142,9 @@ public final class CoachBetaLook {
     return holds() ? R.string.coach_fb_stars_held : R.string.coach_fb_stars_free;
   }
 
-  /** The Beta tag on the plan's own card, so a plan that misses reads as a beta miss. */
+  /** The Coach tab follows the drawer, including for people who have not joined. */
   public boolean planTag() {
-    return running() && mode != CoachBeta.FeedbackMode.HIDDEN;
+    return running();
   }
 
   /** The once-only thanks, with the members' offer, at the top of the Plan tab. */

@@ -826,10 +826,9 @@ public class CoachPlanStatus {
     tab.findViewById(R.id.llAnalysisPlanPoints).setVisibility(points ? View.VISIBLE : View.GONE);
     tab.findViewById(R.id.tvAnalysisPlanPrivate).setVisibility(points ? View.VISIBLE : View.GONE);
     tab.findViewById(R.id.tvAnalysisPlanBody).setVisibility(points ? View.GONE : View.VISIBLE);
-    // The beta pitch or the paid one, as the last status says: tag, last point and privacy line.
+    // The last point and privacy line depend on the beta offer.
     CoachBetaLook look = CoachBetaLook.of(activity);
     boolean beta = points && look != null && look.pitchIsBeta();
-    tab.findViewById(R.id.tvAnalysisPlanBetaTag).setVisibility(beta ? View.VISIBLE : View.GONE);
     TextView support = tab.findViewById(R.id.tvAnalysisPlanPointSupport);
     int icon = beta ? look.pitchPointIcon() : R.drawable.ic_coach_point_support;
     support.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0);

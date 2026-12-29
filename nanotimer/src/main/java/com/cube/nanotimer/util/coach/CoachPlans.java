@@ -20,7 +20,7 @@ import java.util.List;
  * to read, so the solver's choice is kept.
  */
 public final class CoachPlans {
-  private static volatile int activeId = -1;
+  private static volatile SolveType active;
   private static int revision;
 
   private CoachPlans() {
@@ -47,15 +47,18 @@ public final class CoachPlans {
 
   /** Whether the weekly plans are on and written for some solve type, whichever is on screen. */
   public static boolean carriedByAny() {
-    int id = activeId;
-    return id != -1 && Options.INSTANCE.isCoachPlansOn()
-        && Options.INSTANCE.getCoachPlansSolveType() == id;
+    return activeType() != null;
+  }
+
+  public static SolveType activeType() {
+    SolveType type = active;
+    return type != null && carriedBy(type) ? type : null;
   }
 
   /** Keep the selection through a pause, but never count practice against an unchecked ID. */
   public static synchronized void pause() {
     revision++;
-    activeId = -1;
+    active = null;
   }
 
   /** Check the stored choice on return from editing solve types or changing the method. */
@@ -72,10 +75,14 @@ public final class CoachPlans {
             SolveType selected = flagged(types);
             int id = selected == null ? -1 : selected.getId();
             synchronized (CoachPlans.class) {
-              if (revision != requested || activeId == id) {
+              if (revision != requested) {
                 return;
               }
-              activeId = id;
+              int previous = active == null ? -1 : active.getId();
+              active = selected;
+              if (previous == id) {
+                return;
+              }
             }
             if (changed != null) {
               changed.run();
@@ -125,7 +132,7 @@ public final class CoachPlans {
   public static synchronized void moveTo(SolveType solveType) {
     revision++;
     Options.INSTANCE.setCoachPlansSolveType(solveType.getId());
-    activeId = eligible(solveType) ? solveType.getId() : -1;
+    active = eligible(solveType) ? solveType : null;
   }
 
   /**
