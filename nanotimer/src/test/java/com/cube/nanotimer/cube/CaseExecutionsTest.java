@@ -6,6 +6,8 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import com.cube.nanotimer.services.Service;
+import com.cube.nanotimer.services.db.DataCallback;
 import com.cube.nanotimer.smartcube.step.AlgorithmExecution;
 import com.cube.nanotimer.smartcube.step.LastLayerCaseAlgorithms;
 import com.cube.nanotimer.vo.CubeMethod;
@@ -13,8 +15,10 @@ import com.cube.nanotimer.vo.CubeType;
 import com.cube.nanotimer.vo.SolveTime;
 import com.cube.nanotimer.vo.SolveType;
 
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -32,6 +36,8 @@ public class CaseExecutionsTest {
   /** Written in quarter turns, since that is what a cube reports and what a stored stream holds. */
   private static final String SUNE = "R U R' U R U U R'";
   private static final String TPERM = "R U R' U' R' F R R U' R' U' R U R' F'";
+  private static final String TWO_LOOK_T = "R U R' F' R U R' U' R' F R R U' R' U' "
+      + "R' R' U R U R' U' R' U' R' U R'";
   /** F2L case 4 into each slot in turn, front right first. */
   private static final String PAIRS = "R U R' B U B' L U L' F U F'";
 
@@ -279,16 +285,88 @@ public class CaseExecutionsTest {
     assertFalse(CaseExecutions.readFrom(solves).containsKey("pair_4"));
   }
 
-  /** A pair is judged by its last 3 times, in any slot, as Analysis judges it. */
   @Test
-  public void judgesAPairByItsLastThreeTimes() {
-    CaseExecutions.Recent recent = CaseExecutions.recentOf(solves(PAIRS + " " + SUNE + " " + TPERM),
-        "pair_4");
+  public void countsEachPairOccurrenceAcrossSlots() {
+    SolveTime solve = solves(PAIRS + " " + SUNE + " " + TPERM).get(0);
+    CaseExecutions.Recent recent = CaseExecutions.recentOf(Arrays.asList(solve, solve), "pair_4");
 
-    assertEquals(3, recent.getOf());
-    assertEquals(3, recent.getUsual().getTimes());
+    assertEquals(5, recent.getOf());
+    assertEquals(5, recent.getUsual().getTimes());
     assertEquals("R U R'", recent.getUsual().getMoves());
     assertEquals(0, recent.getTwoLooks());
+  }
+
+  @Test
+  public void oneLookAndUsageShareTheActualSampleUpToFive() {
+    SolveTime one = solves(TPERM).get(0);
+    SolveTime two = solves(TWO_LOOK_T).get(0);
+    List<SolveTime> all = Arrays.asList(one, two, one, one, one, two);
+    for (int n = 0; n <= all.size(); n++) {
+      CaseExecutions.Recent recent = CaseExecutions.recentOf(all.subList(0, n), "pll_t");
+      int of = Math.min(5, n);
+      assertEquals(of, recent.getOf());
+      assertEquals(n < 2 ? 0 : 1, recent.getTwoLooks());
+      assertEquals(n < 2 ? n : of - 1, recent.getOneLooks());
+      if (n == 0) {
+        assertNull(recent.getUsual());
+      } else {
+        assertEquals(of, recent.getUsual().getOf());
+        assertEquals(recent.getOneLooks(), recent.getUsual().getTimes());
+      }
+    }
+  }
+
+  @Test
+  public void alternateAlgorithmsAreStillOneLook() {
+    String other = "y' R' U' R U' R' U2 R";
+    for (int times : new int[] {4, 3}) {
+      List<String> answers = new ArrayList<>(Collections.nCopies(5 - times, other));
+      answers.addAll(Collections.nCopies(times, SUNE));
+      CaseExecutions.Recent recent = CaseExecutions.recentOf("oll_27", answers);
+      assertEquals(5, recent.getOneLooks());
+      assertEquals(times, recent.getUsual().getTimes());
+      assertEquals(5, recent.getUsual().getOf());
+    }
+    CaseExecutions.Recent mixed = recent(other, SUNE, SUNE, other, null);
+    assertEquals(4, mixed.getOneLooks());
+    assertNull(mixed.getUsual());
+    assertNull(recent(other, SUNE, SUNE, other, "R U2 R' U' R U' R'").getUsual());
+    assertEquals(other, recent(other, SUNE, SUNE, other).getUsual().getExecuted());
+  }
+
+  @Test
+  public void substepsAndStoppedStepsDoNotUseUpTheWindow() {
+    SolveTime substep = solves("F R U R' U' F' " + SUNE + " " + TPERM).get(0);
+    SolveTime stopped = solves(SUNE + " " + TPERM).get(0);
+    stopped.setSmartcubeMoves(played("R U R'"));
+    List<SolveTime> history = new ArrayList<>(Arrays.asList(substep, stopped, stopped, stopped));
+    history.addAll(Collections.nCopies(5, solves(SUNE).get(0)));
+    assertEquals(0, CaseExecutions.recentOf(history.subList(0, 4), "oll_27").getOf());
+    Service service = (Service) Proxy.newProxyInstance(Service.class.getClassLoader(),
+        new Class<?>[] {Service.class}, (proxy, method, args) -> {
+          assertEquals("getCaseSolves", method.getName());
+          assertEquals(Collections.singletonList("oll_27"), args[0]);
+          int limit = (int) args[1];
+          @SuppressWarnings("unchecked")
+          DataCallback<List<SolveTime>> callback = (DataCallback<List<SolveTime>>) args[2];
+          callback.onData(history.subList(0, Math.min(limit, history.size())));
+          return null;
+        });
+    List<CaseExecutions.Recent> results = new ArrayList<>();
+    CaseExecutions.loadRecent(service, "oll_27", results::add);
+    assertEquals(1, results.size());
+    assertEquals(5, results.get(0).getOneLooks());
+  }
+
+  @Test
+  public void countsTwoLookCmllFromTheStartingCase() {
+    SolveTime solve = solves(SUNE + " " + TPERM).get(0);
+    solve.getSolveType().setMethod(CubeMethod.ROUX);
+    String code = CaseExecutions.replayAs(solve, CubeMethod.ROUX).getSteps().get(0).getName();
+    CaseExecutions.Recent recent = CaseExecutions.recentOf(Collections.singletonList(solve), code);
+    assertEquals(1, recent.getOf());
+    assertEquals(0, recent.getOneLooks());
+    assertNull(recent.getUsual());
   }
 
   @Test

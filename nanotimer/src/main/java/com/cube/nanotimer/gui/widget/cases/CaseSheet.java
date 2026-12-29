@@ -63,12 +63,10 @@ import com.cube.nanotimer.util.view.DrillSplitBarView;
 import com.cube.nanotimer.util.view.SmartCubeMarkLabel;
 import com.cube.nanotimer.util.view.StepPalette;
 import com.cube.nanotimer.vo.CaseHistory;
-import com.cube.nanotimer.vo.SolveTime;
 import com.cube.nanotimer.vo.StepStats;
 import com.cube.nanotimer.vo.drill.DrillCaseStats;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -98,7 +96,7 @@ import java.util.Objects;
  * answers it was where there is more than one. No execution time on a row: the In solves card has
  * it, and the drill's choose step compares algorithms. A lone execution waits for its second before
  * it is called theirs: once is how a misread case put right looks. A case is read over its last
- * {@link CaseExecutions#RECENT} answers, as Analysis reads it: "the one you use" is their majority,
+ * five completed answers: "the one you use" is their majority,
  * none where most took two looks, and two looks get a row of their own under "Yours", with no moves
  * since they are two algorithms.
  *
@@ -165,6 +163,7 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
   /** How many of those last answers took two looks, and how many answers there were. */
   private int twoLooks;
   private int answers;
+  private int historyRead;
   /** Every row text up on the sheet but the opened rest, in order; a turning's marks go to one. */
   private List<String> placed = new ArrayList<String>();
   private boolean moreOpen;
@@ -239,14 +238,12 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
       turned.add(new Turned(CaseAlgorithms.asAlgorithm(caseCode, used),
           CaseAlgorithms.keptWide(caseCode, used), CaseAlgorithms.read(caseCode, used), 1, 1));
       usual = turned.get(0);
-    } else {
-      readExecution();
     }
     emptyCard(root.findViewById(R.id.icCaseSolves), R.string.case_sheet_in_solves);
     emptyCard(root.findViewById(R.id.icCaseDrills), R.string.case_sheet_in_drills);
     refresh();
     loadFigures();
-    loadStanding();
+    loadHistory();
     return root;
   }
 
@@ -332,7 +329,8 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
         accent ? R.style.RowChipAccent : R.style.RowChip);
     chip.setText(text);
     chip.setTextSize(12);
-    chips.addView(chip);
+    chip.setSingleLine(false);
+    chips.addView(chip, 0);
   }
 
   /** Not inside a drill, where the drill's own Alg is the way and two drills would share a cube,
@@ -391,6 +389,7 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
     if (listingSolves) {
       listingSolves = false;
       loadFigures();
+      loadHistory();
     }
     // Back from practice, where an algorithm may have been kept
     String nowChosen = Options.INSTANCE.getCaseAlgorithm(caseCode);
@@ -420,41 +419,42 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
     super.onDestroyView();
   }
 
-  /**
-   * Reads the case out of its last solves, as Analysis judges it: the majority answer is the one
-   * they use, none where most took two looks or all differ. The marks arrive when it is done.
-   */
-  private void readExecution() {
-    // A last layer case by its own step alone: a solve turning its algorithm as a look of another
-    // case is no answer to it. A few spare, for a solve stopped inside the case.
-    List<String> codes = CaseAlgorithms.isPair(caseCode) ? CaseExecutions.codesFor(caseCode)
-        : Collections.singletonList(caseCode);
-    App.INSTANCE.getService().getCaseSolves(codes, CaseExecutions.RECENT + 2,
-        new DataCallback<List<SolveTime>>() {
-          @Override
-          public void onData(List<SolveTime> solves) {
-            CaseExecutions.Recent recent = CaseExecutions.recentOf(solves, caseCode);
-            List<Turned> read = new ArrayList<Turned>();
-            Turned found = null;
-            for (CaseExecutions.Shown one : recent.getShown()) {
-              Turned each = new Turned(one.getMoves(),
-                  CaseAlgorithms.keptWide(caseCode, one.getExecuted()),
-                  CaseAlgorithms.read(caseCode, one.getExecuted()), one.getTimes(), one.getOf());
-              read.add(each);
-              if (one == recent.getUsual()) {
-                found = each;
-              }
-            }
-            final Turned usualRead = found;
-            onUi(() -> {
-              turned = read;
-              usual = usualRead;
-              twoLooks = recent.getTwoLooks();
-              answers = recent.getOf();
-              refresh();
-            });
-          }
-        });
+  private void loadHistory() {
+    int request = ++historyRead;
+    loadStanding(request);
+    boolean reportLooks = CaseExecutions.caseOfStep(caseCode) != null;
+    if (used != null && !reportLooks) {
+      return;
+    }
+    CaseExecutions.loadRecent(App.INSTANCE.getService(), caseCode, recent -> {
+      List<Turned> read = new ArrayList<>();
+      if (used == null) {
+        for (CaseExecutions.Shown one : recent.getShown()) {
+          read.add(new Turned(one.getMoves(), CaseAlgorithms.keptWide(caseCode, one.getExecuted()),
+              CaseAlgorithms.read(caseCode, one.getExecuted()), one.getTimes(), one.getOf()));
+        }
+      }
+      onUi(() -> {
+        if (request != historyRead) {
+          return;
+        }
+        TextView looks = root.findViewById(R.id.tvCaseOneLook);
+        if (reportLooks && recent.getOf() > 0) {
+          String fraction = recent.getOneLooks() + "/" + recent.getOf();
+          looks.setText(whiteFigure(getString(R.string.case_sheet_one_look, fraction), fraction));
+          looks.setVisibility(View.VISIBLE);
+        } else {
+          looks.setVisibility(View.GONE);
+        }
+        if (used == null) { // A sheet opened from history keeps its "This solve" mark.
+          turned = read;
+          usual = recent.getUsual() == null ? null : read.get(0);
+          twoLooks = recent.getTwoLooks();
+          answers = recent.getOf();
+          refresh();
+        }
+      });
+    });
   }
 
   /** The two figures cards. Both are asked before deciding the sheet is a timer-only one. */
@@ -595,7 +595,7 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
   }
 
   /** Where the case stands, as a chip beside the group. */
-  private void loadStanding() {
+  private void loadStanding(int request) {
     App.INSTANCE.getService().getCaseHistory(0, new DataCallback<CaseHistory>() {
       @Override
       public void onData(CaseHistory history) {
@@ -607,6 +607,13 @@ public class CaseSheet extends NanoTimerBottomSheetFragment {
         }
         final CaseKnowledge.Status standing = status;
         onUi(() -> {
+          if (request != historyRead) {
+            return;
+          }
+          ViewGroup chips = root.findViewById(R.id.flCaseChips);
+          if (chips.getChildCount() > 1) {
+            chips.removeViewAt(0);
+          }
           if (standing == CaseKnowledge.Status.KNOWN) {
             addChip(getString(R.string.known_algorithms_status_known), true);
           } else if (standing == CaseKnowledge.Status.NEEDS_REVIEW) {

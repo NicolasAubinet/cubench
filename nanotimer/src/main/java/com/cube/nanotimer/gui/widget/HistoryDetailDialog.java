@@ -1507,23 +1507,19 @@ public class HistoryDetailDialog extends NanoTimerBottomSheetFragment {
         continue;
       }
       usualSpellings.put(code, ""); // asked once, whatever comes back
-      App.INSTANCE.getService().getCaseSolves(Collections.singletonList(code),
-          CaseExecutions.RECENT + 2, new DataCallback<List<SolveTime>>() {
-            @Override
-            public void onData(List<SolveTime> solves) {
-              CaseExecutions.Shown usual = CaseExecutions.recentOf(solves, code).getUsual();
-              Activity activity = getActivity();
-              if (usual == null || activity == null) {
-                return;
-              }
-              activity.runOnUiThread(() -> {
-                usualSpellings.put(code, usual.getMoves());
-                if (isAdded() && breakdownSolution != null) { // the sheet may have closed meanwhile
-                  respellTapes(); // whichever solve is shown by now
-                }
-              });
-            }
-          });
+      CaseExecutions.loadRecent(App.INSTANCE.getService(), code, recent -> {
+        CaseExecutions.Shown usual = recent.getUsual();
+        Activity activity = getActivity();
+        if (usual == null || activity == null) {
+          return;
+        }
+        activity.runOnUiThread(() -> {
+          usualSpellings.put(code, usual.getMoves());
+          if (isAdded() && breakdownSolution != null) {
+            respellTapes();
+          }
+        });
+      });
     }
   }
 

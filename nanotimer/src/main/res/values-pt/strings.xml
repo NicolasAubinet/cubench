@@ -1171,6 +1171,7 @@
   <string name="case_algorithm_unmute">Voltar a marcar este algoritmo</string>
   <string name="case_algorithm_of_last">%1$d das suas últimas %2$d</string>
   <string name="case_algorithm_two_looks">Em 2-look</string>
+  <string name="case_sheet_one_look">Em 1-look %1$s</string>
   <string name="case_algorithm_longer">%1$d movimentos, o habitual tem %2$d</string>
   <string name="case_algorithm_recommended">Recomendado</string>
   <string name="case_algorithm_yours">O seu</string>

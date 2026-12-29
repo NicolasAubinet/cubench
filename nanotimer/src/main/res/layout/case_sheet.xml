@@ -109,7 +109,19 @@
              android:id="@+id/flCaseChips"
              android:layout_width="match_parent"
              android:layout_height="wrap_content"
-             android:layout_marginTop="8dp"/>
+             android:layout_marginTop="8dp">
+
+            <TextView
+               android:id="@+id/tvCaseOneLook"
+               android:layout_width="wrap_content"
+               android:layout_height="wrap_content"
+               android:paddingLeft="4dp"
+               android:paddingTop="2dp"
+               android:paddingBottom="2dp"
+               android:textColor="@color/case_band_label"
+               android:textSize="12sp"
+               android:visibility="gone"/>
+          </com.cube.nanotimer.util.view.FlowLayout>
         </LinearLayout>
       </LinearLayout>
 

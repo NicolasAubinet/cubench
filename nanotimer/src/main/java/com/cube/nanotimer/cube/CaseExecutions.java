@@ -1,6 +1,7 @@
 package com.cube.nanotimer.cube;
 
-import com.cube.nanotimer.session.AlgorithmFigures;
+import com.cube.nanotimer.services.Service;
+import com.cube.nanotimer.services.db.DataCallback;
 import com.cube.nanotimer.session.MethodStatistics;
 import com.cube.nanotimer.smartcube.step.AlgorithmExecution;
 import com.cube.nanotimer.smartcube.step.AlgorithmForm;
@@ -17,6 +18,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * The moves the solver actually turns for a case, read back out of their solves.
@@ -43,9 +45,6 @@ public final class CaseExecutions {
 
   /** How many of a case's answers are looked at. Enough to see which is the usual one. */
   static final int PER_CASE = 5;
-
-  /** How many of a case's latest answers a screen judges it by, as Analysis does. */
-  public static final int RECENT = AlgorithmFigures.RECENT;
 
   /** A pair placed in a way no case is named for ({@code pair_other_rf}). */
   private static final String UNNAMED_PAIR = "other";
@@ -188,8 +187,29 @@ public final class CaseExecutions {
     return kept;
   }
 
+  /** Loads the same recent answers for the case sheet and the spelling in solve history. */
+  public static void loadRecent(Service service, String caseCode, Consumer<Recent> callback) {
+    List<String> codes = CaseAlgorithms.isPair(caseCode) ? codesFor(caseCode)
+        : Collections.singletonList(caseCode);
+    service.getCaseSolves(codes, PER_CASE, new DataCallback<List<SolveTime>>() {
+      private int limit = PER_CASE;
+
+      @Override
+      public void onData(List<SolveTime> solves) {
+        Recent recent = recentOf(solves, caseCode);
+        if (recent.getOf() < PER_CASE && solves.size() == limit) {
+          // Stopped or unreadable steps can push eligible answers out of the first batch.
+          limit *= 2;
+          service.getCaseSolves(codes, limit, this);
+        } else {
+          callback.accept(recent);
+        }
+      }
+    });
+  }
+
   /**
-   * A case's last {@link #RECENT} answers in solves, the way Analysis judges the case: an F2L pair
+   * A case's last {@link #PER_CASE} answers in solves: an F2L pair
    * each time it came up, in any slot, and a last layer case or a CMLL each solve it was handed in,
    * not one where only its algorithm was turned as a look of another case.
    *
@@ -199,35 +219,43 @@ public final class CaseExecutions {
     final List<String> answers = new ArrayList<String>();
     final boolean pair = CaseAlgorithms.isPair(caseCode);
     for (SolveTime solve : solves) {
+      if (answers.size() >= PER_CASE) {
+        break;
+      }
       boolean roux = CmllCases.isCase(caseCode)
           && SolveTypeMethod.of(solve.getSolveType()) == CubeMethod.ROUX;
       readSteps(roux ? replayAs(solve, CubeMethod.ROUX) : replay(solve), new StepReader() {
         @Override
         public void read(SolveStep step, SolveSolution.Step turned) {
+          if (!step.isComplete()) {
+            return;
+          }
           if (!pair) {
-            String answer = caseCode.equals(caseOfStep(step.getName()))
-                ? answerOf(step, turned) : "";
-            if (answer == null || !answer.trim().isEmpty()) {
-              answers.add(answer);
+            if (caseCode.equals(caseOfStep(step.getName()))) {
+              String answer = answerOf(step, turned);
+              if (answer == null || CaseAlgorithms.keyAsDrawn(caseCode, answer) != null) {
+                answers.add(answer);
+              }
             }
             return;
           }
           List<SolveStep> parts = step.getSubSteps();
-          for (int i = 0; i < parts.size() && i < turned.getGroups().size(); i++) {
+          for (int i = Math.min(parts.size(), turned.getGroups().size()) - 1; i >= 0; i--) {
             String moves = turned.getPartMoves(i);
-            if (caseCode.equals(caseOfPart(parts.get(i).getName())) && !moves.trim().isEmpty()) {
+            if (caseCode.equals(caseOfPart(parts.get(i).getName()))
+                && CaseAlgorithms.keyAsDrawn(caseCode, moves) != null) {
               answers.add(moves);
             }
           }
         }
       });
     }
-    return recentOf(caseCode, answers.subList(0, Math.min(RECENT, answers.size())));
+    return recentOf(caseCode, answers.subList(0, Math.min(PER_CASE, answers.size())));
   }
 
   /**
-   * The answers grouped by what they turn, most turned first and a tie to the later. The usual one
-   * is a majority, or the later of two; none where two looks have it or all three differ.
+   * The usual answer needs at least half the sample. Ties go to the most recent answer,
+   * including when one side of the tie took two looks.
    *
    * @param answers newest first, null for a two-look
    */
@@ -247,10 +275,9 @@ public final class CaseExecutions {
       }
     }
     Shown top = shown.isEmpty() ? null : shown.get(0);
-    // A group is spelled as its latest answer, so that answer's place is the group's latest
-    boolean twoLooksWin = top != null && (twoLooks > top.times
-        || twoLooks == top.times && answers.indexOf(null) < answers.indexOf(top.executed));
-    Shown usual = top != null && !twoLooksWin && top.times * 2 >= answers.size() ? top : null;
+    // In a half-and-half tie the newest answer wins, even if an older one supplied the spelling.
+    Shown usual = top != null && top.times * 2 >= answers.size()
+        && (twoLooks < top.times || answers.get(0) != null) ? top : null;
     return new Recent(Collections.unmodifiableList(shown), usual, twoLooks, answers.size());
   }
 
@@ -260,9 +287,12 @@ public final class CaseExecutions {
     if (parts.isEmpty()) {
       return turned.getPartMoves(0);
     }
+    if (turned.getGroups().size() < parts.size()) {
+      return "";
+    }
     String moves = null;
     int looks = 0;
-    for (int i = 0; i < parts.size() && i < turned.getGroups().size(); i++) {
+    for (int i = 0; i < parts.size(); i++) {
       if (!SolveReading.isRestart(parts.get(i))) {
         looks++;
         moves = turned.getPartMoves(i);
@@ -298,6 +328,10 @@ public final class CaseExecutions {
 
     public int getTwoLooks() {
       return twoLooks;
+    }
+
+    public int getOneLooks() {
+      return of - twoLooks;
     }
 
     public int getOf() {

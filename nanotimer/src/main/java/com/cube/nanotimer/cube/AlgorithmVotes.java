@@ -1,5 +1,6 @@
 package com.cube.nanotimer.cube;
 
+import com.cube.nanotimer.session.AlgorithmFigures;
 import com.cube.nanotimer.smartcube.step.CaseAlgorithms;
 import com.cube.nanotimer.vo.CubeMethod;
 import com.cube.nanotimer.vo.SolveStep;
@@ -17,9 +18,9 @@ import java.util.TreeSet;
 /**
  * The algorithm a solver uses for each case, as one vote per case for the shared usage counts.
  *
- * <p>Read the way the case popup reads "the one you use" ({@link CaseExecutions#recentOf}): the
- * case's last {@link CaseExecutions#RECENT} answers, the majority one spelled as the popup spells
- * it, so two solvers' spellings of one algorithm land on one row. A last layer case counts each
+ * <p>Votes keep Analysis's window of {@link AlgorithmFigures#RECENT} answers. The majority
+ * algorithm is spelled as the popup spells it, so two solvers' spellings of one algorithm
+ * land on one row. A last layer case counts each
  * solve it was handed in, a two-look as an answer of its own, so a case mostly two-looked casts no
  * vote; a false start ({@code ollrestart}) is not a look, as in {@link SolveReading}. One thing is
  * stricter than the popup: <b>turned at least twice</b>, since the popup marks a case answered once
@@ -193,7 +194,7 @@ public final class AlgorithmVotes {
       kept = new ArrayList<String>();
       answers.put(caseCode, kept);
     }
-    if (kept.size() < CaseExecutions.RECENT) {
+    if (kept.size() < AlgorithmFigures.RECENT) {
       kept.add(moves);
     }
   }
