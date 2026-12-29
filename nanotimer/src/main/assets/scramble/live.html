@@ -538,6 +538,8 @@
     player.hintFacelets = "none";
     player.tempoScale = CATCH_UP_MS / turnMs;
     host.appendChild(player);
+    // The gyro can be enabled while a drill is still computing its first scramble.
+    window.ntLiveGyro(gyroOn);
     return true;
   }
 
@@ -565,7 +567,6 @@
     for (var i = 0; i < moves.length; i++) {
       window.ntLiveMove(moves[i]);
     }
-    window.ntLiveGyro(gyroOn); // the pose loop stopped short of a player to draw at
     return true;
   }
 
@@ -718,6 +719,9 @@
 
   window.ntLiveGyro = function (on) {
     gyroOn = !!on;
+    if (!player) {
+      return;
+    }
     hookPose();
     setCamera();
     // Square on the instant there is a grip, since the pose is about to swing to it anyway and a
