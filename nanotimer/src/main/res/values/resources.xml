@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+  <!-- In short landscape windows, keep the solver actions beside each other where possible. -->
+  <style name="SmallCrossSolverTheme" parent="NanoTimerDialogTheme">
+    <item name="android:windowMinWidthMajor">92%</item>
+  </style>
+
   <integer name="inspection_time">15</integer>
   <bool name="inspection_sounds">true</bool>
   <bool name="show_time_when_running">true</bool>

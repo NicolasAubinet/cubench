@@ -150,7 +150,9 @@ public class CrossSolverDialog extends NanoTimerDialogFragment {
       }
     });
 
-    AlertDialog dialog = new AlertDialog.Builder(getActivity(), R.style.NanoTimerDialogTheme)
+    int theme = getResources().getConfiguration().smallestScreenWidthDp < 400
+        ? R.style.SmallCrossSolverTheme : R.style.NanoTimerDialogTheme;
+    AlertDialog dialog = new AlertDialog.Builder(getActivity(), theme)
         .setTitle(R.string.cross_solver)
         .setView(view)
         .setPositiveButton(R.string.close, null)
