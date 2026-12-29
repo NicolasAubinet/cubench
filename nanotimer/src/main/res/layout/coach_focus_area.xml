@@ -194,6 +194,32 @@
      android:textSize="13sp"
      android:visibility="gone"/>
 
+  <LinearLayout
+     android:id="@+id/llCoachCrossTarget"
+     android:layout_width="match_parent"
+     android:layout_height="wrap_content"
+     android:layout_marginTop="@dimen/space_m"
+     android:orientation="horizontal"
+     android:gravity="center_vertical"
+     android:visibility="gone">
+
+    <TextView
+       android:layout_width="wrap_content"
+       android:layout_height="wrap_content"
+       android:layout_marginEnd="14dp"
+       android:labelFor="@id/tvCoachCrossTarget"
+       android:text="@string/drill_targets_column_target"
+       android:textColor="@color/secondary_text"
+       android:textSize="14sp"/>
+
+    <include
+       android:id="@+id/tvCoachCrossTarget"
+       layout="@layout/cross_target_selector"
+       android:layout_width="0dp"
+       android:layout_weight="1"
+       android:layout_height="wrap_content"/>
+  </LinearLayout>
+
   <androidx.appcompat.widget.AppCompatButton
      android:id="@+id/buCoachAreaDrill"
      style="@style/AccentActionButton"

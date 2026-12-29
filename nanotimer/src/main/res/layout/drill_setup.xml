@@ -3,7 +3,6 @@
      The rows under it are the drill's settings, and Start stays pinned at the bottom. The card and
      the row icons take the practice's step colour, painted in code. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-   xmlns:app="http://schemas.android.com/apk/res-auto"
    xmlns:tools="http://schemas.android.com/tools"
    android:layout_width="match_parent"
    android:layout_height="match_parent"
@@ -157,24 +156,12 @@
                android:textSize="22sp"
                android:textStyle="bold"/>
 
-            <TextView
+            <include
                android:id="@+id/tvDrillCrossTarget"
+               layout="@layout/cross_target_selector"
                android:layout_width="match_parent"
                android:layout_height="wrap_content"
                android:layout_marginTop="4dp"
-               android:background="@drawable/hero_selector_pill"
-               android:minHeight="48dp"
-               android:gravity="center_vertical"
-               android:paddingStart="14dp"
-               android:paddingEnd="12dp"
-               android:paddingTop="6dp"
-               android:paddingBottom="6dp"
-               android:drawablePadding="4dp"
-               app:drawableEndCompat="@drawable/ic_chevron_down"
-               android:focusable="true"
-               android:textColor="@color/white"
-               android:textSize="17sp"
-               android:textStyle="bold"
                android:visibility="gone"/>
           </LinearLayout>
         </LinearLayout>

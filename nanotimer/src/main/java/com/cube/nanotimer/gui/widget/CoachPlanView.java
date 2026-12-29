@@ -1233,6 +1233,9 @@ public class CoachPlanView {
       }
     }
     button.setVisibility(View.VISIBLE);
+    if (spec.getType() == DrillSpec.Type.CROSS) {
+      card.findViewById(R.id.llCoachCrossTarget).setVisibility(View.VISIBLE);
+    }
     card.findViewById(R.id.tvCoachAreaPractised).setTag(spec.getId());
     // A cross drill is named by no case at all, so counting its case list would label it "these cases".
     button.setText(withPlay(button, spec.getType() == DrillSpec.Type.CROSS
@@ -1296,12 +1299,7 @@ public class CoachPlanView {
     }
   }
 
-  /**
-   * Straight into the runner rather than through the setup screen: the plan already chose the cases
-   * and the count, and the only thing left to ask is which way up the cube is held, which is the
-   * user's own standing answer. Recorded, since a prescribed drill's reps are what the next plan
-   * reads its solve-against-drill gap from.
-   */
+  // The plan sets the reps and cases. The solver chooses the face and cross target.
   private void launch(DrillSpec spec, DrillWeeks.Source source) {
     Intent intent;
     if (spec.getType() == DrillSpec.Type.CROSS) {
@@ -1309,7 +1307,7 @@ public class CoachPlanView {
       // Untimed whatever the plan says: planning the whole cross at all comes before planning it fast.
       String face = DrillSetupActivity.layerFace().opposite().name();
       intent = new Intent(activity, CrossDrillActivity.class);
-      intent.putExtra(CrossDrillActivity.EXTRA_TARGET_EDGES, DrillSetupActivity.crossTarget());
+      intent.putExtra(CrossDrillActivity.EXTRA_TARGET_EDGES, CrossTargetSelector.target());
       intent.putExtra(CrossDrillActivity.EXTRA_SPEC, DrillSpec.cross(spec.getId(), face,
           spec.getReps(), 0, spec.getLabel()).toJson());
     } else if (spec.getType() == DrillSpec.Type.F2L_FIRST_PAIR) {

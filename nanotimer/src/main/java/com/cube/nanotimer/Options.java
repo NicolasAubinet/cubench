@@ -353,8 +353,7 @@ public enum Options {
   }
 
   /**
-   * What the drill selection screen was left set to. Loose values rather than named settings: they
-   * are one screen's memory of the last drill picked, and nothing else reads them.
+   * Choices from Drill Setup. The cross target is also editable on Coach cards.
    */
   public int getDrillChoice(String key, int defaultValue) {
     return sharedPreferences.getInt(DRILL_CHOICE_KEY_PREFIX + key, defaultValue);
