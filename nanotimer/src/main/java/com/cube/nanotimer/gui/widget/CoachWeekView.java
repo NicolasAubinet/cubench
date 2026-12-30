@@ -27,6 +27,7 @@ public final class CoachWeekView extends ViewGroup {
   private final int compactPitch;
   private int spacing;
   private final int gap;
+  private boolean narrow;
   private DrillWeeks.Summary week;
   private int dotsLeft;
   private int dotsCenterY;
@@ -37,7 +38,7 @@ public final class CoachWeekView extends ViewGroup {
     super(context, attrs);
     float density = getResources().getDisplayMetrics().density;
     pitch = Math.round(14 * density);
-    compactPitch = Math.round(11 * density);
+    compactPitch = Math.round(9 * density);
     gap = Math.round(6 * density);
     paint.setStrokeWidth(1.25f * density);
     active = ContextCompat.getColor(context, R.color.lightblue);
@@ -81,12 +82,19 @@ public final class CoachWeekView extends ViewGroup {
   @Override
   protected void onMeasure(int widthSpec, int heightSpec) {
     int width = MeasureSpec.getSize(widthSpec);
+    float density = getResources().getDisplayMetrics().density;
+    boolean compact = width < 280 * density;
+    if (compact != narrow) {
+      narrow = compact;
+      title.setTextSize(narrow ? 12 : 13);
+      totals.setTextSize(narrow ? 12 : 13);
+    }
     measureChildren(widthSpec, heightSpec);
     int titleWidth = title.getMeasuredWidth();
     int titleHeight = title.getMeasuredHeight();
     int totalsHeight = totals.getMeasuredHeight();
     totalsLeft = width - totals.getMeasuredWidth();
-    int available = totalsLeft - titleWidth - 2 * gap;
+    int available = totalsLeft - titleWidth - 2 * (narrow ? Math.round(4 * density) : gap);
     spacing = pitch;
     if (available >= 7 * compactPitch) {
       spacing = Math.min(pitch, available / 7);
