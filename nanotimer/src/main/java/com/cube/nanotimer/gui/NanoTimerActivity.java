@@ -7,6 +7,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.ViewCompat;
 import android.view.MenuItem;
 import com.cube.nanotimer.App;
+import com.cube.nanotimer.cube.SmartCubeManager;
 import com.cube.nanotimer.util.helper.Utils;
 
 /**
@@ -22,8 +23,7 @@ public class NanoTimerActivity extends AppCompatActivity {
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
-    Utils.updateContextWithPrefsLocale(this);
-    App.INSTANCE.setContext(this);
+    activateScreen();
 
     ActionBar actionBar = getSupportActionBar();
     if (actionBar != null) {
@@ -34,8 +34,18 @@ public class NanoTimerActivity extends AppCompatActivity {
   @Override
   protected void onResume() {
     super.onResume();
+    activateScreen();
+  }
+
+  private void activateScreen() {
     Utils.updateContextWithPrefsLocale(this);
     App.INSTANCE.setContext(this);
+    // Apply before a drill takes its first heading. An interruption leaves the last policy in effect.
+    SmartCubeManager.INSTANCE.setYawCorrectionSuspended(suspendYawCorrection());
+  }
+
+  protected boolean suspendYawCorrection() {
+    return false;
   }
 
   /**

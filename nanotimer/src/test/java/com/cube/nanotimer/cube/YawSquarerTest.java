@@ -22,6 +22,28 @@ public class YawSquarerTest {
   }
 
   @Test
+  public void ordinaryScreenChangesKeepBothThePreviousGripAndPendingTurns() {
+    repeat(18, 1);
+    burst(reading(18));
+    squarer.setSuspended(false, now);
+    assertPose(yawInScene(12), squarer.nextCaseReference(null, now), reading(18));
+  }
+
+  @Test
+  public void crossEntryDropsPendingTurnsAndAnInterruptionKeepsTheSameHeading() {
+    repeat(24, 1);
+    burst(reading(24));
+    squarer.setSuspended(true, now);
+    assertSame(ANCHOR, squarer.nextCaseReference(null, now));
+    repeat(24, 4);
+    squarer.setSuspended(true, now);
+    assertSame(ANCHOR, squarer.reference());
+    squarer.setSuspended(false, now);
+    repeat(24, 2);
+    assertPose(yawInScene(18), squarer.reference(), reading(24));
+  }
+
+  @Test
   public void crossTurnsPreserveTheCorrectionAndOtherDrillsResumeWithFreshEvidence() {
     repeat(12, 3);
     CubeOrientation held = squarer.reference();

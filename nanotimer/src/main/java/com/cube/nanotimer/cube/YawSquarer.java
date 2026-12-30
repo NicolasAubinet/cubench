@@ -55,6 +55,9 @@ final class YawSquarer {
   }
 
   void setSuspended(boolean suspended, long nowMs) {
+    if (this.suspended == suspended) {
+      return;
+    }
     this.suspended = suspended;
     discardObservations(nowMs);
   }
