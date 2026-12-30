@@ -61,10 +61,14 @@ public final class CoachWeekView extends ViewGroup {
     this.week = week;
     int days = week.getDays();
     Integer reps = week.getReps();
-    String dayCount = getResources().getQuantityString(R.plurals.coach_days, days, days);
-    totals.setText(formatTotals(dayCount, reps, R.plurals.coach_week_reps));
+    totals.setText(reps == null ? null
+        : getResources().getQuantityString(R.plurals.coach_week_reps, reps, reps));
     StringJoiner description = new StringJoiner(", ");
-    description.add(title.getText()).add(formatTotals(dayCount, reps, R.plurals.drill_summary_reps));
+    description.add(title.getText());
+    description.add(getResources().getQuantityString(R.plurals.coach_days, days, days));
+    if (reps != null) {
+      description.add(getResources().getQuantityString(R.plurals.drill_summary_reps, reps, reps));
+    }
     for (int day = 0; day < 7; day++) {
       if (week.practiced(day)) {
         description.add(week.date(day).getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.getDefault()));
@@ -72,11 +76,6 @@ public final class CoachWeekView extends ViewGroup {
     }
     setContentDescription(description.toString());
     invalidate();
-  }
-
-  private String formatTotals(String days, Integer reps, int repLabel) {
-    return reps == null ? days : getResources().getString(R.string.drill_summary_subtitle,
-        days, getResources().getQuantityString(repLabel, reps, reps));
   }
 
   @Override
