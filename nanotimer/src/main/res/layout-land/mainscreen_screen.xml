@@ -43,9 +43,11 @@
            android:orientation="vertical">
 
           <ScrollView
+             android:id="@+id/homeCardScroll"
              android:layout_width="match_parent"
              android:layout_height="0dp"
              android:layout_weight="1"
+             android:fillViewport="@bool/home_land_expand"
              android:scrollbars="none">
 
             <LinearLayout
@@ -62,6 +64,7 @@
             <!-- The cube type is the title of the card, and its own tap target. -->
             <LinearLayout
                android:id="@+id/cubeTypeRow"
+               android:layout_weight="2"
                android:layout_width="match_parent"
                android:layout_height="wrap_content"
                android:orientation="horizontal"
@@ -113,6 +116,7 @@
                  puzzle above it. -->
             <LinearLayout
                android:id="@+id/solveTypeRow"
+               android:layout_weight="2"
                android:layout_width="match_parent"
                android:layout_height="wrap_content"
                android:orientation="horizontal"
@@ -172,7 +176,8 @@
                android:orientation="horizontal"
                android:gravity="center_vertical"
                android:layout_width="match_parent"
-               android:layout_height="wrap_content"
+               android:layout_height="@dimen/home_land_graph_height"
+               android:layout_weight="5"
                android:layout_marginTop="@dimen/home_land_gap"
                android:paddingLeft="@dimen/space_xs"
                android:paddingRight="@dimen/space_xs"
@@ -184,7 +189,7 @@
                  android:id="@+id/sparkline"
                  android:layout_width="0dp"
                  android:layout_weight="1"
-                 android:layout_height="@dimen/home_land_graph_height"/>
+                 android:layout_height="match_parent"/>
               <ImageView
                  android:layout_width="16dp"
                  android:layout_height="16dp"
@@ -198,6 +203,7 @@
                  one opens the picker; the choice is kept per kind of solve type. -->
             <LinearLayout
                android:id="@+id/heroStatsRow"
+               android:layout_weight="2"
                android:layout_width="match_parent"
                android:layout_height="wrap_content"
                android:orientation="horizontal"
@@ -206,7 +212,8 @@
               <LinearLayout
                  android:id="@+id/statCellOne"
                  android:layout_width="0dp"
-                 android:layout_height="wrap_content"
+                 android:layout_height="match_parent"
+                 android:gravity="center_vertical"
                  android:layout_weight="1"
                  android:layout_marginRight="3dp"
                  android:orientation="vertical"
@@ -222,7 +229,8 @@
               <LinearLayout
                  android:id="@+id/statCellTwo"
                  android:layout_width="0dp"
-                 android:layout_height="wrap_content"
+                 android:layout_height="match_parent"
+                 android:gravity="center_vertical"
                  android:layout_weight="1"
                  android:layout_marginLeft="3dp"
                  android:layout_marginRight="3dp"
@@ -237,7 +245,8 @@
               <LinearLayout
                  android:id="@+id/statCellThree"
                  android:layout_width="0dp"
-                 android:layout_height="wrap_content"
+                 android:layout_height="match_parent"
+                 android:gravity="center_vertical"
                  android:layout_weight="1"
                  android:layout_marginLeft="3dp"
                  android:orientation="vertical"
@@ -254,6 +263,7 @@
                  what says it can be. -->
             <LinearLayout
                android:id="@+id/stepBarBlock"
+               android:layout_weight="2"
                android:orientation="horizontal"
                android:gravity="center_vertical"
                android:layout_width="match_parent"

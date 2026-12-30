@@ -1,4 +1,5 @@
 <resources>
+  <bool name="home_land_expand">false</bool>
   <style name="LandscapeStatKey" parent="HeroStatKey">
     <item name="android:textSize">12sp</item>
   </style>

@@ -33,6 +33,7 @@ import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.ListView;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import com.cube.nanotimer.App;
@@ -796,7 +797,7 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     super.onConfigurationChanged(newConfig);
     // Resizing a landscape window can change the card dimensions without a rotation.
     boolean cardChanged = newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE
-        && sparkline.getLayoutParams().height != getResources().getDimensionPixelSize(R.dimen.home_land_graph_height);
+        && sparklineBlock.getLayoutParams().height != getResources().getDimensionPixelSize(R.dimen.home_land_graph_height);
     if (newConfig.orientation == currentOrientation && !cardChanged) {
       return;
     }
@@ -1231,6 +1232,10 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     boolean hasTrend = sparkline.hasEnoughTimes();
     sparklineBlock.setVisibility(hasTrend ? View.VISIBLE : View.GONE);
     heroStatsRow.setVisibility(hasTrend ? View.VISIBLE : View.GONE);
+    ScrollView cardScroll = findViewById(R.id.homeCardScroll);
+    if (cardScroll != null) {
+      cardScroll.setFillViewport(hasTrend && getResources().getBoolean(R.bool.home_land_expand));
+    }
   }
 
   private void onHistoryChanged() {

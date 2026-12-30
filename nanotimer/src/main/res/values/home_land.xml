@@ -1,4 +1,5 @@
 <resources>
+  <bool name="home_land_expand">true</bool>
   <style name="LandscapeStatKey" parent="HeroStatKey"/>
   <style name="LandscapeStatValue" parent="HeroStatValue"/>
   <dimen name="home_land_gap">1dp</dimen>
