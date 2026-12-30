@@ -12,8 +12,8 @@ import androidx.core.content.ContextCompat;
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.util.coach.DrillWeeks;
 
-import java.text.DateFormatSymbols;
-import java.util.Calendar;
+import java.time.format.TextStyle;
+import java.util.Locale;
 import java.util.StringJoiner;
 
 /** One row when it fits. On narrow screens the markers and totals move below the title. */
@@ -24,6 +24,8 @@ public final class CoachWeekView extends ViewGroup {
   private final int active;
   private final int inactive;
   private final int pitch;
+  private final int compactPitch;
+  private int spacing;
   private final int gap;
   private DrillWeeks.Summary week;
   private int dotsLeft;
@@ -35,6 +37,7 @@ public final class CoachWeekView extends ViewGroup {
     super(context, attrs);
     float density = getResources().getDisplayMetrics().density;
     pitch = Math.round(14 * density);
+    compactPitch = Math.round(11 * density);
     gap = Math.round(6 * density);
     paint.setStrokeWidth(1.25f * density);
     active = ContextCompat.getColor(context, R.color.lightblue);
@@ -57,20 +60,23 @@ public final class CoachWeekView extends ViewGroup {
   void show(DrillWeeks.Summary week) {
     this.week = week;
     int days = week.getDays();
-    int reps = week.getReps();
-    totals.setText(getResources().getString(R.string.drill_summary_subtitle,
-        getResources().getQuantityString(R.plurals.coach_days, days, days),
-        getResources().getQuantityString(R.plurals.drill_summary_reps, reps, reps)));
-    String[] names = DateFormatSymbols.getInstance().getWeekdays();
+    Integer reps = week.getReps();
+    String dayCount = getResources().getQuantityString(R.plurals.coach_days, days, days);
+    totals.setText(formatTotals(dayCount, reps, R.plurals.coach_week_reps));
     StringJoiner description = new StringJoiner(", ");
-    description.add(title.getText()).add(totals.getText());
+    description.add(title.getText()).add(formatTotals(dayCount, reps, R.plurals.drill_summary_reps));
     for (int day = 0; day < 7; day++) {
       if (week.practiced(day)) {
-        description.add(names[day == 6 ? Calendar.SUNDAY : Calendar.MONDAY + day]);
+        description.add(week.date(day).getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.getDefault()));
       }
     }
     setContentDescription(description.toString());
     invalidate();
+  }
+
+  private String formatTotals(String days, Integer reps, int repLabel) {
+    return reps == null ? days : getResources().getString(R.string.drill_summary_subtitle,
+        days, getResources().getQuantityString(repLabel, reps, reps));
   }
 
   @Override
@@ -80,13 +86,16 @@ public final class CoachWeekView extends ViewGroup {
     int titleWidth = title.getMeasuredWidth();
     int titleHeight = title.getMeasuredHeight();
     int totalsHeight = totals.getMeasuredHeight();
-    int dotsWidth = 7 * pitch;
     totalsLeft = width - totals.getMeasuredWidth();
-    if (totalsLeft - titleWidth >= dotsWidth + 2 * gap) {
+    int available = totalsLeft - titleWidth - 2 * gap;
+    spacing = pitch;
+    if (available >= 7 * compactPitch) {
+      spacing = Math.min(pitch, available / 7);
       totalsTop = 0;
-      dotsLeft = (titleWidth + totalsLeft - dotsWidth) / 2;
+      dotsLeft = (titleWidth + totalsLeft - 7 * spacing) / 2;
       dotsCenterY = titleHeight / 2;
-    } else if (totalsLeft >= dotsWidth + gap) {
+    } else if (totalsLeft >= 7 * compactPitch + gap) {
+      spacing = Math.min(pitch, (totalsLeft - gap) / 7);
       totalsTop = titleHeight + gap;
       dotsLeft = 0;
       dotsCenterY = totalsTop + totalsHeight / 2;
@@ -116,8 +125,8 @@ public final class CoachWeekView extends ViewGroup {
       boolean filled = week.practiced(day);
       paint.setColor(filled ? active : inactive);
       paint.setStyle(filled ? Paint.Style.FILL : Paint.Style.STROKE);
-      float radius = pitch * 0.31f - (filled ? 0 : paint.getStrokeWidth() / 2);
-      canvas.drawCircle(dotsLeft + (day + 0.5f) * pitch, dotsCenterY, radius, paint);
+      float radius = spacing * 0.31f - (filled ? 0 : paint.getStrokeWidth() / 2);
+      canvas.drawCircle(dotsLeft + (day + 0.5f) * spacing, dotsCenterY, radius, paint);
     }
   }
 }

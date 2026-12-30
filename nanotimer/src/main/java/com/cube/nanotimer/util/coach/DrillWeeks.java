@@ -11,7 +11,16 @@ import java.util.StringJoiner;
 public final class DrillWeeks {
   public enum Source { DAILY, PLAN, PRACTICE, MANUAL }
 
-  private final Map<String, int[]> rows = new LinkedHashMap<>();
+  private static final class Row {
+    int sets;
+    int reps;
+    int days;
+    int completed;
+    int legacyDays;
+    final int[] daily = new int[7];
+  }
+
+  private final Map<String, Row> rows = new LinkedHashMap<>();
   private final LocalDate today;
   private final LocalDate monday;
 
@@ -20,14 +29,22 @@ public final class DrillWeeks {
     monday = today.minusDays(today.getDayOfWeek().getValue() - 1);
     for (String line : saved.split(";")) {
       String[] fields = line.split(",");
-      if (fields.length != 6 || !(fields[0].equals(monday.toString())
+      if ((fields.length != 6 && fields.length != 14) || !(fields[0].equals(monday.toString())
           || fields[0].equals(monday.minusWeeks(1).toString()))) {
         continue;
       }
       try {
         Source source = Source.valueOf(fields[1]);
-        rows.put(fields[0] + "," + source, new int[] {Integer.parseInt(fields[2]),
-            Integer.parseInt(fields[3]), Integer.parseInt(fields[4]), Integer.parseInt(fields[5])});
+        Row row = new Row();
+        row.sets = Integer.parseInt(fields[2]);
+        row.reps = Integer.parseInt(fields[3]);
+        row.days = Integer.parseInt(fields[4]);
+        row.completed = Integer.parseInt(fields[5]);
+        row.legacyDays = fields.length == 6 ? row.days : Integer.parseInt(fields[6]);
+        for (int i = 7; i < fields.length; i++) {
+          row.daily[i - 7] = Integer.parseInt(fields[i]);
+        }
+        rows.put(fields[0] + "," + source, row);
       } catch (IllegalArgumentException ignored) {
         // Ignore an unreadable row without interrupting practice.
       }
@@ -37,46 +54,74 @@ public final class DrillWeeks {
   void add(Source source, boolean first, boolean completed) {
     int day = today.getDayOfWeek().getValue() - 1;
     String key = monday + "," + source;
-    int[] counts = rows.computeIfAbsent(key, k -> new int[4]);
+    Row row = rows.computeIfAbsent(key, k -> new Row());
     // A daily set can be resumed, even after pruning a rep from a completed set.
-    if (source == Source.DAILY ? (counts[2] & (1 << day)) == 0 : first || counts[1] == 0) {
-      counts[0]++;
+    if (source == Source.DAILY ? (row.days & (1 << day)) == 0 : first || row.reps == 0) {
+      row.sets++;
     }
-    counts[1]++;
-    counts[2] |= 1 << day;
+    row.reps++;
+    row.daily[day]++;
+    row.days |= 1 << day;
     if (completed) {
-      counts[3] |= 1 << day;
+      row.completed |= 1 << day;
     }
   }
 
-  /** This phone's current Monday to Sunday, across all drill sources. */
-  public static Summary thisWeek() {
+  /** Today and the preceding six local dates, across all drill sources. */
+  public static Summary lastSevenDays() {
     return current().summary();
   }
 
   Summary summary() {
     int mask = 0;
     int reps = 0;
-    for (Source source : Source.values()) {
-      int[] counts = rows.get(monday + "," + source);
-      if (counts != null && counts[1] > 0) {
-        mask |= counts[2];
-        reps += counts[1];
+    boolean exact = true;
+    LocalDate start = today.minusDays(6);
+    for (int week = 0; week <= 1; week++) {
+      LocalDate first = monday.minusWeeks(week);
+      int offset = (int) (first.toEpochDay() - start.toEpochDay());
+      for (Source source : Source.values()) {
+        Row row = rows.get(first + "," + source);
+        if (row == null) {
+          continue;
+        }
+        int legacyReps = row.reps;
+        int included = 0;
+        for (int day = 0; day < 7; day++) {
+          legacyReps -= row.daily[day];
+          int dot = offset + day;
+          if (dot >= 0 && dot < 7 && (row.days & (1 << day)) != 0) {
+            mask |= 1 << dot;
+            included |= 1 << day;
+            reps += row.daily[day];
+          }
+        }
+        // Older versions saved a single total for all marked days of a source.
+        if ((row.legacyDays & included) != 0) {
+          exact &= (row.legacyDays & included) == row.legacyDays;
+          reps += legacyReps;
+        }
       }
     }
-    return new Summary(mask & 0x7f, reps);
+    return new Summary(start, mask, exact ? reps : null);
   }
 
   public static final class Summary {
+    private final LocalDate start;
     private final int mask;
-    private final int reps;
+    private final Integer reps;
 
-    private Summary(int mask, int reps) {
+    private Summary(LocalDate start, int mask, Integer reps) {
+      this.start = start;
       this.mask = mask;
       this.reps = reps;
     }
 
-    /** Monday is day zero. */
+    public LocalDate date(int day) {
+      return start.plusDays(day);
+    }
+
+    /** Today is day six. */
     public boolean practiced(int day) {
       return (mask & (1 << day)) != 0;
     }
@@ -85,16 +130,27 @@ public final class DrillWeeks {
       return Integer.bitCount(mask);
     }
 
-    public int getReps() {
+    /** Null when a weekly total from an older version straddles the cutoff. */
+    public Integer getReps() {
       return reps;
     }
   }
 
   String encode(boolean sending) {
     StringJoiner joined = new StringJoiner(";");
-    rows.forEach((key, c) -> joined.add(key + "," + c[0] + "," + c[1] + ","
-        + (sending ? Integer.bitCount(c[2]) : c[2]) + ","
-        + (sending ? Integer.bitCount(c[3]) : c[3])));
+    rows.forEach((key, row) -> {
+      String prefix = key + "," + row.sets + "," + row.reps + ",";
+      if (sending) {
+        joined.add(prefix + Integer.bitCount(row.days) + "," + Integer.bitCount(row.completed));
+      } else {
+        StringJoiner local = new StringJoiner(",");
+        local.add(prefix + row.days + "," + row.completed + "," + row.legacyDays);
+        for (int reps : row.daily) {
+          local.add(Integer.toString(reps));
+        }
+        joined.add(local.toString());
+      }
+    });
     return joined.toString();
   }
 

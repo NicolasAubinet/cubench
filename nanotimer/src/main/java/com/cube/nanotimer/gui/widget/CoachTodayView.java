@@ -133,7 +133,7 @@ public final class CoachTodayView {
 
   private void showWeek() {
     CoachWeekView week = card.findViewById(R.id.vCoachWeek);
-    week.show(DrillWeeks.thisWeek());
+    week.show(DrillWeeks.lastSevenDays());
   }
 
   /** Today's drills and their reps in one line, any drill. */

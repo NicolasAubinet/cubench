@@ -1945,7 +1945,11 @@
   <string name="coach_day_no_drills">Aún no hay drills hoy.</string>
   <string name="coach_day_nothing_yet">Aún no hay resoluciones ni drills hoy.</string>
   <string name="coach_day_since">Desde el plan</string>
-  <string name="coach_week_drills">Drills de esta semana</string>
+  <string name="coach_week_drills">Drills · Últimos 7 días</string>
+  <plurals name="coach_week_reps">
+    <item quantity="one">%d rep.</item>
+    <item quantity="other">%d reps.</item>
+  </plurals>
   <plurals name="coach_day_since_solves">
     <item quantity="one">%d resolución</item>
     <item quantity="other">%d resoluciones</item>
