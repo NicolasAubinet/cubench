@@ -1,0 +1,12 @@
+<resources>
+  <style name="LandscapeStatKey" parent="HeroStatKey"/>
+  <style name="LandscapeStatValue" parent="HeroStatValue"/>
+  <dimen name="home_land_gap">4dp</dimen>
+  <dimen name="home_land_padding">8dp</dimen>
+  <dimen name="home_land_puzzle_height">46dp</dimen>
+  <dimen name="home_land_category_height">44dp</dimen>
+  <dimen name="home_land_graph_height">24dp</dimen>
+  <dimen name="home_land_stat_padding">5dp</dimen>
+  <dimen name="home_land_steps_height">11dp</dimen>
+  <dimen name="home_land_start_height">48dp</dimen>
+</resources>

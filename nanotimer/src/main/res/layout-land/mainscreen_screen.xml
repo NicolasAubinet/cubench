@@ -1,12 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<!-- Landscape puts the card and the history side by side rather than stacked: laid out as in
-     portrait the card alone is taller than the screen, and the list would have no room at all.
-     Every id here also exists in layout/mainscreen_screen.xml, since the activity finds them by
-     id whichever way the phone is held.
-
-     Its spacing is tighter than portrait's throughout, because even side by side the card came to
-     about 30dp more than the screen is tall and Start, being last, fell below the fold. -->
+<!-- Keep Start reachable even when the card needs to scroll on a short phone. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
    android:id="@+id/mainLayout"
    android:fitsSystemWindows="true"
@@ -42,28 +36,28 @@
          android:layout_weight="1"
          android:orientation="horizontal">
 
-        <ScrollView
+        <LinearLayout
            android:layout_width="0dp"
            android:layout_height="match_parent"
            android:layout_weight="1"
-           android:clipToPadding="false"
-           android:scrollbars="none">
+           android:orientation="vertical">
 
-        <FrameLayout
-           android:id="@+id/heroCard"
-           android:layout_width="match_parent"
-           android:layout_height="wrap_content"
-           android:layout_marginTop="@dimen/space_xs"
-           android:layout_marginBottom="@dimen/space_xs"
-           android:layout_marginLeft="@dimen/space_m"
-           android:layout_marginRight="@dimen/space_s"
-           android:background="@drawable/analysis_card">
-
-          <LinearLayout
+          <ScrollView
              android:layout_width="match_parent"
-             android:layout_height="wrap_content"
-             android:orientation="vertical"
-             android:padding="@dimen/space_s">
+             android:layout_height="0dp"
+             android:layout_weight="1"
+             android:scrollbars="none">
+
+            <LinearLayout
+               android:id="@+id/heroCard"
+               android:layout_width="match_parent"
+               android:layout_height="wrap_content"
+               android:layout_marginTop="@dimen/home_land_gap"
+               android:layout_marginLeft="@dimen/space_m"
+               android:layout_marginRight="@dimen/space_s"
+               android:background="@drawable/analysis_card"
+               android:orientation="vertical"
+               android:padding="@dimen/home_land_padding">
 
             <!-- The cube type is the title of the card, and its own tap target. -->
             <LinearLayout
@@ -72,7 +66,7 @@
                android:layout_height="wrap_content"
                android:orientation="horizontal"
                android:gravity="center_vertical"
-               android:minHeight="46dp"
+               android:minHeight="@dimen/home_land_puzzle_height"
                android:paddingLeft="@dimen/space_xs"
                android:paddingRight="@dimen/space_s"
                android:background="@drawable/hero_selector_row"
@@ -123,8 +117,8 @@
                android:layout_height="wrap_content"
                android:orientation="horizontal"
                android:gravity="center_vertical"
-               android:minHeight="44dp"
-               android:layout_marginTop="@dimen/space_xs"
+               android:minHeight="@dimen/home_land_category_height"
+               android:layout_marginTop="@dimen/home_land_gap"
                android:paddingLeft="@dimen/space_m"
                android:paddingRight="@dimen/space_m"
                android:background="@drawable/hero_selector_pill"
@@ -179,7 +173,7 @@
                android:gravity="center_vertical"
                android:layout_width="match_parent"
                android:layout_height="wrap_content"
-               android:layout_marginTop="@dimen/space_xs"
+               android:layout_marginTop="@dimen/home_land_gap"
                android:paddingLeft="@dimen/space_xs"
                android:paddingRight="@dimen/space_xs"
                android:background="@drawable/hero_sparkline"
@@ -190,7 +184,7 @@
                  android:id="@+id/sparkline"
                  android:layout_width="0dp"
                  android:layout_weight="1"
-                 android:layout_height="24dp"/>
+                 android:layout_height="@dimen/home_land_graph_height"/>
               <ImageView
                  android:layout_width="16dp"
                  android:layout_height="16dp"
@@ -207,7 +201,7 @@
                android:layout_width="match_parent"
                android:layout_height="wrap_content"
                android:orientation="horizontal"
-               android:layout_marginTop="@dimen/space_xs">
+               android:layout_marginTop="@dimen/home_land_gap">
 
               <LinearLayout
                  android:id="@+id/statCellOne"
@@ -217,12 +211,12 @@
                  android:layout_marginRight="3dp"
                  android:orientation="vertical"
                  android:background="@drawable/hero_stat_cell"
-                 android:paddingTop="5dp"
-                 android:paddingBottom="5dp">
+                 android:paddingTop="@dimen/home_land_stat_padding"
+                 android:paddingBottom="@dimen/home_land_stat_padding">
                 <!-- The key shrinks rather than clips: a third of the row is narrow enough that
                      "Personal best" in caps runs past it in some languages. -->
-                <com.cube.nanotimer.util.view.FontFitTextView android:id="@+id/tvStatKeyOne" style="@style/HeroStatKey"/>
-                <com.cube.nanotimer.util.view.FontFitTextView android:id="@+id/tvStatValueOne" style="@style/HeroStatValue"/>
+                <com.cube.nanotimer.util.view.FontFitTextView android:id="@+id/tvStatKeyOne" style="@style/LandscapeStatKey"/>
+                <com.cube.nanotimer.util.view.FontFitTextView android:id="@+id/tvStatValueOne" style="@style/LandscapeStatValue"/>
               </LinearLayout>
 
               <LinearLayout
@@ -234,10 +228,10 @@
                  android:layout_marginRight="3dp"
                  android:orientation="vertical"
                  android:background="@drawable/hero_stat_cell"
-                 android:paddingTop="5dp"
-                 android:paddingBottom="5dp">
-                <com.cube.nanotimer.util.view.FontFitTextView android:id="@+id/tvStatKeyTwo" style="@style/HeroStatKey"/>
-                <com.cube.nanotimer.util.view.FontFitTextView android:id="@+id/tvStatValueTwo" style="@style/HeroStatValue"/>
+                 android:paddingTop="@dimen/home_land_stat_padding"
+                 android:paddingBottom="@dimen/home_land_stat_padding">
+                <com.cube.nanotimer.util.view.FontFitTextView android:id="@+id/tvStatKeyTwo" style="@style/LandscapeStatKey"/>
+                <com.cube.nanotimer.util.view.FontFitTextView android:id="@+id/tvStatValueTwo" style="@style/LandscapeStatValue"/>
               </LinearLayout>
 
               <LinearLayout
@@ -248,10 +242,10 @@
                  android:layout_marginLeft="3dp"
                  android:orientation="vertical"
                  android:background="@drawable/hero_stat_cell"
-                 android:paddingTop="5dp"
-                 android:paddingBottom="5dp">
-                <com.cube.nanotimer.util.view.FontFitTextView android:id="@+id/tvStatKeyThree" style="@style/HeroStatKey"/>
-                <com.cube.nanotimer.util.view.FontFitTextView android:id="@+id/tvStatValueThree" style="@style/HeroStatValue"/>
+                 android:paddingTop="@dimen/home_land_stat_padding"
+                 android:paddingBottom="@dimen/home_land_stat_padding">
+                <com.cube.nanotimer.util.view.FontFitTextView android:id="@+id/tvStatKeyThree" style="@style/LandscapeStatKey"/>
+                <com.cube.nanotimer.util.view.FontFitTextView android:id="@+id/tvStatValueThree" style="@style/LandscapeStatValue"/>
               </LinearLayout>
             </LinearLayout>
 
@@ -264,7 +258,7 @@
                android:gravity="center_vertical"
                android:layout_width="match_parent"
                android:layout_height="wrap_content"
-               android:layout_marginTop="@dimen/space_xs"
+               android:layout_marginTop="@dimen/home_land_gap"
                android:paddingLeft="@dimen/space_xs"
                android:paddingRight="@dimen/space_xs"
                android:paddingTop="3dp"
@@ -278,7 +272,7 @@
                  android:id="@+id/heroStepBar"
                  android:layout_width="0dp"
                  android:layout_weight="1"
-                 android:layout_height="11dp"/>
+                 android:layout_height="@dimen/home_land_steps_height"/>
               <ImageView
                  android:layout_width="16dp"
                  android:layout_height="16dp"
@@ -288,19 +282,19 @@
                  android:contentDescription="@null"/>
             </LinearLayout>
 
-            <!-- Shorter than the style's 54dp: the one place landscape cannot afford it. -->
-            <androidx.appcompat.widget.AppCompatButton
-               android:id="@+id/buStart"
-               android:text="@string/start"
-               android:layout_height="48dp"
-               android:layout_marginTop="@dimen/space_xs"
-               style="@style/HeroStartButton"/>
+            </LinearLayout>
+          </ScrollView>
 
-          </LinearLayout>
-
-        </FrameLayout>
-
-        </ScrollView>
+          <androidx.appcompat.widget.AppCompatButton
+             android:id="@+id/buStart"
+             android:text="@string/start"
+             android:layout_height="@dimen/home_land_start_height"
+             android:layout_marginLeft="@dimen/space_m"
+             android:layout_marginRight="@dimen/space_s"
+             android:layout_marginTop="@dimen/home_land_gap"
+             android:layout_marginBottom="@dimen/home_land_gap"
+             style="@style/HeroStartButton"/>
+        </LinearLayout>
 
         <FrameLayout
            android:layout_width="0dp"
