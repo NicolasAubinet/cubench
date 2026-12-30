@@ -791,14 +791,13 @@ public class MainScreenActivity extends DrawerLayoutActivity implements Selectio
     }, TIME_AGO_TICK_MS);
   }
 
-  /**
-   * The activity keeps itself across a rotation, so the layout for the new orientation has to be
-   * put up by hand: laid out as in portrait, the card alone is taller than a landscape screen.
-   */
   @Override
   public void onConfigurationChanged(Configuration newConfig) {
     super.onConfigurationChanged(newConfig);
-    if (newConfig.orientation == currentOrientation) {
+    // Resizing a landscape window can change the card dimensions without a rotation.
+    boolean cardChanged = newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE
+        && sparkline.getLayoutParams().height != getResources().getDimensionPixelSize(R.dimen.home_land_graph_height);
+    if (newConfig.orientation == currentOrientation && !cardChanged) {
       return;
     }
     currentOrientation = newConfig.orientation;

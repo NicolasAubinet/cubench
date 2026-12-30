@@ -1,0 +1,9 @@
+<resources>
+  <dimen name="home_land_gap">2dp</dimen>
+  <dimen name="home_land_padding">4dp</dimen>
+  <dimen name="home_land_puzzle_height">40dp</dimen>
+  <dimen name="home_land_category_height">40dp</dimen>
+  <dimen name="home_land_graph_height">24dp</dimen>
+  <dimen name="home_land_stat_padding">3dp</dimen>
+  <dimen name="home_land_step_padding">2dp</dimen>
+</resources>

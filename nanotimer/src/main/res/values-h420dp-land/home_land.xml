@@ -1,5 +1,5 @@
 <resources>
-  <dimen name="home_land_gap">8dp</dimen>
+  <dimen name="home_land_gap">5dp</dimen>
   <dimen name="home_land_graph_height">46dp</dimen>
   <dimen name="home_land_steps_height">14dp</dimen>
   <dimen name="home_land_start_height">54dp</dimen>

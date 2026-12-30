@@ -5,7 +5,7 @@
   <style name="LandscapeStatValue" parent="HeroStatValue">
     <item name="android:textSize">24sp</item>
   </style>
-  <dimen name="home_land_gap">12dp</dimen>
+  <dimen name="home_land_gap">9dp</dimen>
   <dimen name="home_land_padding">16dp</dimen>
   <dimen name="home_land_puzzle_height">56dp</dimen>
   <dimen name="home_land_category_height">52dp</dimen>
