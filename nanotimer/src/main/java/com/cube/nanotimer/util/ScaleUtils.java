@@ -9,6 +9,7 @@ public class ScaleUtils {
 
   private static final int LAYOUT_WIDTH = 480;
   private static final int LAYOUT_HEIGHT = 762;
+  private static final int MAX_SCALED_WIDTH_DP = 480;
 
   // Asked of the caller's own context every time. Held on to, it would outlive the activity it came
   // from and keep reporting the bounds that activity was destroyed at -- so leaving a screen in
@@ -46,7 +47,13 @@ public class ScaleUtils {
 
   /** The factor the px-authored layouts are drawn at on this screen. */
   public static float getScale(Context c) {
-    return Math.min(getXScale(c), getYScale(c));
+    return layoutScale(getXScale(c), getYScale(c), c.getResources().getDisplayMetrics().density);
+  }
+
+  static float layoutScale(float xScale, float yScale, float density) {
+    // Leave extra tablet space for content, especially the cube below the scramble.
+    float maxScale = MAX_SCALED_WIDTH_DP * density / LAYOUT_WIDTH;
+    return Math.min(Math.min(xScale, yScale), maxScale);
   }
 
   public static float getYScale(Context c) {
