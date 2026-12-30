@@ -22,6 +22,40 @@ public class YawSquarerTest {
   }
 
   @Test
+  public void crossTurnsPreserveTheCorrectionAndOtherDrillsResumeWithFreshEvidence() {
+    repeat(12, 3);
+    CubeOrientation held = squarer.reference();
+    assertPose(yawInScene(0), held, reading(12));
+    burst(reading(18));
+    squarer.setSuspended(true, now);
+    assertSame(held, squarer.nextCaseReference(null, now));
+    repeat(-25, 5);
+    burst(reading(-25));
+    assertSame(held, squarer.reference());
+
+    squarer.setSuspended(false, now + 600);
+    repeat(18, 1); // queued before leaving the drill
+    repeat(18, 1);
+    assertSame(held, squarer.reference());
+    repeat(18, 1);
+    assertPose(yawInScene(0), squarer.reference(), reading(18));
+  }
+
+  @Test
+  public void straighteningAndReconnectingStillWorkWhileCrossTurnsAreIgnored() {
+    squarer.setSuspended(true, now);
+    CubeOrientation straightened = reading(15);
+    squarer.reset(straightened, now);
+    repeat(30, 4);
+    assertSame(straightened, squarer.reference());
+    squarer.reset(null, now);
+    assertNull(squarer.reference());
+    squarer.reset(ANCHOR, now);
+    repeat(25, 4);
+    assertSame(ANCHOR, squarer.reference());
+  }
+
+  @Test
   public void aPauseCannotEraseARealQuarterTurnTakenInSmallSteps() {
     CubeOrientation held = squarer.nextCaseReference(null, now);
     for (int angle = 9; angle <= 90; angle += 9) {

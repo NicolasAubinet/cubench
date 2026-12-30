@@ -21,6 +21,7 @@ import androidx.core.content.ContextCompat;
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.cube.CubePatternFormat;
 import com.cube.nanotimer.cube.CubeStickering;
+import com.cube.nanotimer.cube.SmartCubeManager;
 import com.cube.nanotimer.gui.widget.CrossSolutionPanel;
 import com.cube.nanotimer.gui.widget.DrillOutcomeStrip;
 import com.cube.nanotimer.scrambler.ScramblerService;
@@ -312,6 +313,19 @@ public class CrossDrillActivity extends DrillScreenActivity {
   }
 
   @Override
+  protected void onResume() {
+    // Cross turns often use an angled grip, even across several consecutive reps.
+    SmartCubeManager.INSTANCE.setYawCorrectionSuspended(true);
+    super.onResume();
+  }
+
+  @Override
+  protected void onPause() {
+    super.onPause();
+    SmartCubeManager.INSTANCE.setYawCorrectionSuspended(false);
+  }
+
+  @Override
   protected void onDestroy() {
     super.onDestroy();
     handler.removeCallbacksAndMessages(null);
@@ -420,7 +434,6 @@ public class CrossDrillActivity extends DrillScreenActivity {
   }
 
   private void onRepFinished(CrossDrillRep rep) {
-    updateHeadingBetweenReps();
     recorder.record(rep);
     countAttempt(false);
     handler.removeCallbacks(planningRanOut);

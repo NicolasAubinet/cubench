@@ -41,18 +41,28 @@ final class YawSquarer {
   private Double previous;
   private long previousMs;
   private long lastHostMs;
+  private boolean suspended;
 
   YawSquarer(History history) {
     this.history = history;
   }
 
   void reset(CubeOrientation reference, long nowMs) {
-    turns.clear();
-    previous = null;
-    lastHostMs = nowMs; // a buffered packet from before Straighten belongs to the old anchor
+    discardObservations(nowMs);
     correction = 0;
     anchor = reference;
     display = reference;
+  }
+
+  void setSuspended(boolean suspended, long nowMs) {
+    this.suspended = suspended;
+    discardObservations(nowMs);
+  }
+
+  private void discardObservations(long nowMs) {
+    turns.clear();
+    previous = null;
+    lastHostMs = nowMs; // Ignore queued deliveries from before the change.
   }
 
   CubeOrientation reference() {
@@ -76,7 +86,7 @@ final class YawSquarer {
 
   /** One timestamp per delivery, on the same clock as the gyro, even for a packet of old turns. */
   void onTurn(long hostMs) {
-    if (anchor == null || hostMs <= lastHostMs) {
+    if (suspended || anchor == null || hostMs <= lastHostMs) {
       return;
     }
     if (!turns.isEmpty() && hostMs - turns.get(0) >= WINDOW_MS) {

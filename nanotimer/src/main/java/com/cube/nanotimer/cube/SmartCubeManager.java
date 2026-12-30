@@ -298,6 +298,11 @@ public enum SmartCubeManager {
     return yaw.reference();
   }
 
+  /** Main thread. Keep the current correction while the user's turning grip is unreliable. */
+  public void setYawCorrectionSuspended(boolean suspended) {
+    yaw.setSuspended(suspended, System.currentTimeMillis());
+  }
+
   /** Include even a short rep's last turns in the heading for the next case. */
   CubeOrientation nextCaseReference(CubeOrientation held) {
     return yaw.nextCaseReference(held, System.currentTimeMillis());
