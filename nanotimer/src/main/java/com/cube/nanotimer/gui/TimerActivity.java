@@ -526,6 +526,14 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     identityRow = findViewById(R.id.identityRow);
     identityStrip = findViewById(R.id.identityStrip);
     timerBox = findViewById(R.id.timerBox);
+    if (currentOrientation == Configuration.ORIENTATION_LANDSCAPE) {
+      // Clearing the previous result can move the resting digits after the solve has started.
+      timerBox.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+        if (timerFocused && t != ot && v == timerBox) {
+          centreNow(true);
+        }
+      });
+    }
     scrambleBox = findViewById(R.id.scrambleBox);
     sessionLayout = findViewById(R.id.sessionLayout);
     if (focusDot != null) { // a rotation leaves the old one animating a view that is gone
@@ -541,7 +549,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     solveStepBar = (SolveStepBar) findViewById(R.id.solveStepBar);
     stepBreakdown = findViewById(R.id.stepBreakdown);
     stepSplits = (StepSplitsView) findViewById(R.id.stepSplits);
-    tvSolveStats = (TextView) findViewById(R.id.tvSolveStats); // absent in landscape, so always null-check
+    tvSolveStats = (TextView) findViewById(R.id.tvSolveStats);
     followedScramble = new FollowedScramble(tvScramble, this::renderScramble);
 
     if (currentOrientation == Configuration.ORIENTATION_PORTRAIT && cubeType == CubeType.SEVEN_BY_SEVEN
@@ -2148,17 +2156,13 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
   }
 
   // Reveals the solve's move count and turn rate under the bar; hidden when the solve carries no moves.
-  // Read even in landscape, where there is no line to show it in, so rotating into portrait finds
-  // this solve's stats there rather than the last portrait one's.
   private void showSolveStats(SolveSolution solution) {
     shownStats = solution.isEmpty() ? null : solveStats(solution);
     if (tvSolveStats == null) {
       return;
     }
     if (shownStats == null) {
-      // The rule the resting screen reserves this line by. INVISIBLE whatever the solve type, one
-      // no cube ever counts gained a blank line the moment a solve landed, shifting the block.
-      tvSolveStats.setVisibility(canBreakDownSolves() ? View.INVISIBLE : View.GONE);
+      tvSolveStats.setVisibility(canBreakDownSolves() ? hiddenResultVisibility() : View.GONE);
       return;
     }
     tvSolveStats.setText(shownStats);
@@ -2219,7 +2223,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     solveStepBar.setSteps(shownSteps, shownStepNames, shownDoneCount, shownPauses);
     solveStepBar.setVisibility(View.VISIBLE);
     refreshTimePlinth();
-    if (tvSolveStats != null && shownStats != null) { // absent in landscape
+    if (tvSolveStats != null && shownStats != null) {
       tvSolveStats.setText(shownStats);
       tvSolveStats.setVisibility(View.VISIBLE);
     }
@@ -2230,13 +2234,13 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     shownStepNames = null;
     shownPauses = Collections.emptyList();
     shownStats = null;
-    solveStepBar.setVisibility(breakdownRidesInGap() ? View.INVISIBLE : View.GONE);
+    solveStepBar.setVisibility(breakdownRidesInGap() ? hiddenResultVisibility() : View.GONE);
     refreshTimePlinth();
     if (tvSolveStats != null) {
       tvSolveStats.animate().cancel();
       // Only a cube ever fills this line, so only a cube's solve type keeps room for it: a solve
       // type timed by tapping would hold a blank line out of the diagram's share for nothing.
-      int visibility = canBreakDownSolves() ? View.INVISIBLE : View.GONE;
+      int visibility = canBreakDownSolves() ? hiddenResultVisibility() : View.GONE;
       if (visibility == View.INVISIBLE && tvSolveStats.length() == 0) {
         tvSolveStats.setText(" "); // reserve one line so a finished solve never nudges the bar
       }
@@ -2244,7 +2248,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     }
   }
 
-  /** Keep the bar's height reserved where it rides in the gap, so a solve never shifts the layout. */
+  /** Reserve space for the breakdown in portrait only. */
   private void reserveStepBreakdownSpace() {
     if (solveStepBar.getVisibility() != View.VISIBLE) { // never hide the solve just finished
       hideStepBreakdown();
@@ -2262,12 +2266,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     timePlinth.setShown(!timerFocused && solveStepBar.getVisibility() != View.VISIBLE);
   }
 
-  /**
-   * Whether this solve type puts a breakdown in the gap under the scramble at all: a cube counting
-   * the steps, or the user tapping them. The bar then holds its place whether or not there is a
-   * solve behind it, so the picture above it is drawn at one size and a finished solve moves
-   * nothing.
-   */
+  /** Either the cube counts the steps or the user taps them. */
   private boolean breakdownRidesInGap() {
     return canBreakDownSolves() || solveType.hasSteps();
   }
@@ -2282,8 +2281,12 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     skipRecordPanel = true;
   }
 
+  private int hiddenResultVisibility() {
+    return currentOrientation == Configuration.ORIENTATION_LANDSCAPE ? View.GONE : View.INVISIBLE;
+  }
+
   private void clearVerdict() {
-    tvVerdictChip.setVisibility(View.INVISIBLE);
+    tvVerdictChip.setVisibility(hiddenResultVisibility());
     clearRecordCells();
   }
 
@@ -2560,7 +2563,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
     // The timer itself reads DNF, so a chip saying it again is the same word twice. It returns
     // rather than falling through: a DNF is the session's worst, and that is not the news.
     if (lastSolveTime != null && lastSolveTime.isDNF()) {
-      tvVerdictChip.setVisibility(View.INVISIBLE);
+      tvVerdictChip.setVisibility(hiddenResultVisibility());
       return;
     }
     if (isWindowExtreme(true)) {
@@ -2571,7 +2574,7 @@ public class TimerActivity extends NanoTimerActivity implements ResultListener, 
       showVerdictChip(getString(R.string.verdict_window_worst, windowSize()) + againstAverage(), R.color.danger_text);
       return;
     }
-    tvVerdictChip.setVisibility(View.INVISIBLE);
+    tvVerdictChip.setVisibility(hiddenResultVisibility());
   }
 
   private String recordBeat(RecordInfo record) {

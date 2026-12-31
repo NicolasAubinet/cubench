@@ -132,6 +132,7 @@ public class ScrambleStatePreview {
 
   private ViewStub stub;
   private View cell;
+  private View landscapeSlot;
   private View head;
   private View foot;
   private View previewLayout;
@@ -192,6 +193,8 @@ public class ScrambleStatePreview {
     }
     this.stub = stub;
     this.cell = cell;
+    View parent = (View) cell.getParent();
+    landscapeSlot = parent.getId() == R.id.statePreviewSlot ? parent : null;
     this.head = head;
     this.foot = foot;
     measured = false;
@@ -314,7 +317,7 @@ public class ScrambleStatePreview {
    * How much of the picture the screen can pay for, read off the two spacers plus whatever the box
    * is already holding.
    *
-   * <p>⚠️ <b>A rung once given is never taken back</b> until {@link #bind} or a new puzzle asks the
+   * <p>In portrait, <b>a rung once given is never taken back</b> until {@link #bind} or a new puzzle asks the
    * question again: only a larger answer than the one standing is acted on. The sum of the three
    * was meant to hold whatever the box takes out of the spacers, so that granting the box could not
    * change the answer to the question that granted it. It does not: the band holds the step bar
@@ -330,15 +333,22 @@ public class ScrambleStatePreview {
     if (cell == null || head == null || foot == null) {
       return false;
     }
-    if (measured && grantedPx == maxPicturePx()) {
+    if (landscapeSlot == null && measured && grantedPx == maxPicturePx()) {
       return false;
     }
     int spare = head.getHeight() + foot.getHeight() + cell.getHeight();
-    if (spare == 0) {
+    if (landscapeSlot != null) {
+      // The old cell may extend past the column after a result appears. Ignore its height.
+      View column = (View) landscapeSlot.getParent();
+      if (column.getHeight() == 0) {
+        return false;
+      }
+      spare = head.getHeight() + column.getHeight() - landscapeSlot.getTop();
+    } else if (spare == 0) {
       return false; // not laid out yet, and reading that as an answer would settle for nothing
     }
     int rung = affordable(spare);
-    if (measured && rung <= grantedPx) {
+    if (measured && (landscapeSlot == null ? rung <= grantedPx : rung == grantedPx)) {
       return false;
     }
     measured = true;
@@ -358,11 +368,15 @@ public class ScrambleStatePreview {
    */
   private int affordable(int spare) {
     float scale = ScaleUtils.getScale(context);
-    int air = replaced ? 0 : (int) (MIN_AIR_PX * scale);
-    int floor = replaced ? 0 : minPicture();
-    for (int px = maxPicturePx(); px >= MIN_PICTURE_PX; px -= PICTURE_STEP_PX) {
+    return pictureSize(spare, scale, maxPicturePx(), landscapeSlot != null, replaced, minPicture());
+  }
+
+  static int pictureSize(int spare, float scale, int max, boolean landscape, boolean live, int floor) {
+    int minimum = landscape ? MIN_PICTURE_PX - 3 * PICTURE_STEP_PX : MIN_PICTURE_PX;
+    int air = (int) ((landscape ? 10 : live ? 0 : MIN_AIR_PX) * scale);
+    for (int px = max; px >= minimum; px -= PICTURE_STEP_PX) {
       int height = (int) (px * scale);
-      if (spare >= height + air && height >= floor) {
+      if (height + air <= spare && (live || height >= floor)) {
         return px;
       }
     }
@@ -486,6 +500,7 @@ public class ScrambleStatePreview {
     unwatch(head);
     unwatch(foot);
     cell = null;
+    landscapeSlot = null;
     head = null;
     foot = null;
     if (webView != null) {
