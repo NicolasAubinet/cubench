@@ -900,6 +900,10 @@
   <string name="smart_cube_bluetooth_off_body">Cubench necesita el Bluetooth encendido para encontrar tu cubo.</string>
   <string name="smart_cube_bluetooth_on_action">Activar el Bluetooth</string>
   <string name="smart_cube_permission_title">Permiso necesario</string>
+  <string name="smart_cube_location_permission_body">Android exige permiso de ubicación para detectar tu cubo. Cubench nunca consulta tu posición.</string>
+  <string name="smart_cube_location_settings_body">En los ajustes de Cubench, abre Permisos y permite el acceso a la ubicación.</string>
+  <string name="smart_cube_location_off_title">Ubicación desactivada</string>
+  <string name="smart_cube_location_off_body">Activa la ubicación para que Android pueda detectar tu cubo Bluetooth.</string>
   <string name="smart_cube_permission_body">Cubench necesita permiso para detectar dispositivos cercanos. Solo busca cubos, y nada sale de tu teléfono.</string>
   <string name="smart_cube_permission_action">Conceder permiso</string>
   <string name="smart_cube_permission_settings_body">Cubench ya no puede pedir este permiso desde aquí. Abre los ajustes de la aplicación y permite los dispositivos cercanos.</string>

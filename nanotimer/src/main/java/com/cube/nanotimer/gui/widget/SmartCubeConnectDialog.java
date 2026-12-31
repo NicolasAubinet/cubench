@@ -5,7 +5,9 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
+import android.location.LocationManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.LayoutInflater;
@@ -22,6 +24,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
+import androidx.core.location.LocationManagerCompat;
 import androidx.core.view.ViewCompat;
 import com.cube.nanotimer.Options;
 import com.cube.nanotimer.R;
@@ -81,7 +84,7 @@ public class SmartCubeConnectDialog extends NanoTimerBottomSheetFragment {
   private boolean btPromptLaunched;
 
   private ActivityResultLauncher<String[]> permissionLauncher;
-  private ActivityResultLauncher<Intent> enableBluetoothLauncher;
+  private ActivityResultLauncher<Intent> settingsLauncher;
 
   private final CubeConnectionListener connectionListener = connection -> updateUi();
   private final CubeBatteryListener batteryListener = level -> updateUi();
@@ -92,25 +95,9 @@ public class SmartCubeConnectDialog extends NanoTimerBottomSheetFragment {
   public void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
     permissionLauncher = registerForActivityResult(
-        new ActivityResultContracts.RequestMultiplePermissions(), result -> {
-          boolean granted = !result.isEmpty();
-          for (Boolean g : result.values()) {
-            granted = granted && Boolean.TRUE.equals(g);
-          }
-          if (granted) {
-            maybeScan();
-          } else {
-            showPermissionNeeded();
-          }
-        });
-    enableBluetoothLauncher = registerForActivityResult(
-        new ActivityResultContracts.StartActivityForResult(), result -> {
-          if (SmartCubeManager.INSTANCE.isBluetoothEnabled()) {
-            startScan();
-          } else {
-            showBluetoothOff();
-          }
-        });
+        new ActivityResultContracts.RequestMultiplePermissions(), result -> maybeScan());
+    settingsLauncher = registerForActivityResult(
+        new ActivityResultContracts.StartActivityForResult(), result -> maybeScan());
   }
 
   @Override
@@ -242,10 +229,17 @@ public class SmartCubeConnectDialog extends NanoTimerBottomSheetFragment {
     return introPanel.getVisibility() == View.VISIBLE;
   }
 
+  private boolean needsLocation() {
+    return Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && Build.VERSION.SDK_INT < Build.VERSION_CODES.S;
+  }
+
   private void maybeScan() {
+    if (scanning || SmartCubeManager.INSTANCE.isConnected()) {
+      return;
+    }
     if (missingPermissions().length > 0) {
       showPermissionNeeded(); // rendered first: the sheet must not be blank behind the system prompt
-      if (!permissionBlocked()) {
+      if (!permissionAsked) {
         requestPermissions();
       }
     } else if (!SmartCubeManager.INSTANCE.isBluetoothEnabled()) {
@@ -254,8 +248,13 @@ public class SmartCubeConnectDialog extends NanoTimerBottomSheetFragment {
       // activity would otherwise re-fire this from onStart every time the user declines.
       if (!btPromptLaunched) {
         btPromptLaunched = true;
-        enableBluetoothLauncher.launch(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE));
+        settingsLauncher.launch(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE));
       }
+    } else if (needsLocation() && !LocationManagerCompat.isLocationEnabled(
+        ContextCompat.getSystemService(requireContext(), LocationManager.class))) {
+      showProblem(getString(R.string.smart_cube_location_off_title),
+          getString(R.string.smart_cube_location_off_body), R.string.smart_cube_permission_settings_action,
+          view -> settingsLauncher.launch(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)));
     } else {
       startScan();
     }
@@ -269,7 +268,11 @@ public class SmartCubeConnectDialog extends NanoTimerBottomSheetFragment {
       scanning = true;
       showSearching();
     } catch (SecurityException e) {
-      showPermissionNeeded(); // the permission was revoked from under us — not an adapter problem
+      if (missingPermissions().length > 0) {
+        showPermissionNeeded();
+      } else {
+        showConnectFailed(e);
+      }
     } catch (Exception e) {
       // The adapter can be switched off between the check above and the scan starting.
       showBluetoothOff();
@@ -498,25 +501,32 @@ public class SmartCubeConnectDialog extends NanoTimerBottomSheetFragment {
     showProblem(getString(R.string.smart_cube_bluetooth_off_title),
         getString(R.string.smart_cube_bluetooth_off_body),
         R.string.smart_cube_bluetooth_on_action,
-        view -> enableBluetoothLauncher.launch(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)));
+        view -> settingsLauncher.launch(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)));
   }
 
   /** Asking again is pointless once the system has stopped prompting, so the button changes target. */
   private void showPermissionNeeded() {
     if (permissionBlocked()) {
       showProblem(getString(R.string.smart_cube_permission_title),
-          getString(R.string.smart_cube_permission_settings_body),
+          getString(needsLocation() ? R.string.smart_cube_location_settings_body
+              : R.string.smart_cube_permission_settings_body),
           R.string.smart_cube_permission_settings_action, view -> openAppSettings());
     } else {
       showProblem(getString(R.string.smart_cube_permission_title),
-          getString(R.string.smart_cube_permission_body),
+          getString(needsLocation() ? R.string.smart_cube_location_permission_body
+              : R.string.smart_cube_permission_body),
           R.string.smart_cube_permission_action, view -> requestPermissions());
     }
   }
 
   private void requestPermissions() {
+    String[] missing = missingPermissions();
+    if (missing.length == 0) {
+      maybeScan();
+      return;
+    }
     permissionAsked = true;
-    permissionLauncher.launch(missingPermissions());
+    permissionLauncher.launch(missing);
   }
 
   /**
@@ -537,7 +547,7 @@ public class SmartCubeConnectDialog extends NanoTimerBottomSheetFragment {
   }
 
   private void openAppSettings() {
-    startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+    settingsLauncher.launch(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
         Uri.fromParts("package", requireContext().getPackageName(), null)));
   }
 

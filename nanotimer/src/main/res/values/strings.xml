@@ -920,10 +920,14 @@
   <string name="smart_cube_bluetooth_off_body">Cubench needs Bluetooth switched on to find your cube.</string>
   <string name="smart_cube_bluetooth_on_action">Turn on Bluetooth</string>
   <string name="smart_cube_permission_title">Permission needed</string>
+  <string name="smart_cube_location_permission_body">Android requires location permission to find your cube. Cubench never checks your position.</string>
+  <string name="smart_cube_location_settings_body">In Cubench’s settings, open Permissions and allow Location.</string>
+  <string name="smart_cube_location_off_title">Location is off</string>
+  <string name="smart_cube_location_off_body">Turn on Location so Android can find your Bluetooth cube.</string>
   <string name="smart_cube_permission_body">Cubench needs permission to find nearby devices. It only ever looks for cubes, and nothing leaves your phone.</string>
   <string name="smart_cube_permission_action">Grant permission</string>
   <string name="smart_cube_permission_settings_body">Cubench can no longer ask for this permission from here. Open the app settings and allow nearby devices.</string>
-  <string name="smart_cube_permission_settings_action">Open app settings</string>
+  <string name="smart_cube_permission_settings_action">Open settings</string>
   <string name="smart_cube_failed_title">Could not connect</string>
   <string name="smart_cube_scan_again">Scan again</string>
 
