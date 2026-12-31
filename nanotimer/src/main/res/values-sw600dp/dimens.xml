@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Match the tallest tablet mirror in ScrambleStatePreview. -->
+  <dimen name="timer_land_live_cube_width">294px</dimen>
+</resources>

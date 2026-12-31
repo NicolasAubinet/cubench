@@ -330,7 +330,7 @@ public class ScrambleStatePreview {
     if (cell == null || head == null || foot == null) {
       return false;
     }
-    if (measured && grantedPx == PICTURE_PX) {
+    if (measured && grantedPx == maxPicturePx()) {
       return false;
     }
     int spare = head.getHeight() + foot.getHeight() + cell.getHeight();
@@ -346,6 +346,11 @@ public class ScrambleStatePreview {
     return true;
   }
 
+  private int maxPicturePx() {
+    boolean tablet = context.getResources().getConfiguration().smallestScreenWidthDp >= 600;
+    return replaced && tablet ? PICTURE_PX + 3 * PICTURE_STEP_PX : PICTURE_PX;
+  }
+
   /**
    * The tallest rung this much air pays for, in authored px, or 0 for none of them. The mirror is
    * asked for on its own terms: it carries its own margin where the net is drawn edge to edge, and
@@ -355,7 +360,7 @@ public class ScrambleStatePreview {
     float scale = ScaleUtils.getScale(context);
     int air = replaced ? 0 : (int) (MIN_AIR_PX * scale);
     int floor = replaced ? 0 : minPicture();
-    for (int px = PICTURE_PX; px >= MIN_PICTURE_PX; px -= PICTURE_STEP_PX) {
+    for (int px = maxPicturePx(); px >= MIN_PICTURE_PX; px -= PICTURE_STEP_PX) {
       int height = (int) (px * scale);
       if (spare >= height + air && height >= floor) {
         return px;
@@ -447,8 +452,7 @@ public class ScrambleStatePreview {
    * ever one of them is up. A cube enforces the scramble move by move, so the picture of it has
    * nothing left to say — and side by side neither was large enough to read.
    *
-   * <p>The box keeps its size either way, so connecting a cube swaps what is in it without moving
-   * anything around it.
+   * <p>On tablets the live cube can use three extra rungs of spare height.
    */
   public void setReplaced(boolean replaced) {
     if (this.replaced == replaced) {
