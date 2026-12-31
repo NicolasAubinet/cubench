@@ -51,11 +51,11 @@
         android:contentDescription="@string/close"/>
   </FrameLayout>
 
-  <!-- Preferred size. ReplayLayout gives the controls first claim on the available height. -->
+  <!-- ReplayLayout sizes the stage after measuring the controls. -->
   <FrameLayout
       android:id="@+id/replayStage"
       android:layout_width="match_parent"
-      android:layout_height="240dp"
+      android:layout_height="0dp"
       android:background="@drawable/cube_stage">
 
     <WebView

@@ -41,7 +41,7 @@ public class ReplayLayout extends ViewGroup {
     int content = width - getPaddingLeft() - getPaddingRight();
     int padding = getPaddingTop() + getPaddingBottom();
     int available = MeasureSpec.getSize(heightSpec) - padding;
-    int preferred = stage.getLayoutParams().height;
+    int preferred = dp(new CubeDialogSize(getResources().getConfiguration()).replayHeightDp());
     sideBySide = controls.getVisibility() == VISIBLE
         && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
 

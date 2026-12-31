@@ -4,6 +4,7 @@ import android.bluetooth.BluetoothAdapter;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
@@ -37,6 +38,7 @@ import com.cube.nanotimer.smartcube.model.CubeState;
 import com.cube.nanotimer.smartcube.model.CubeStateListener;
 import com.cube.nanotimer.smartcube.model.DiscoveredCube;
 import com.cube.nanotimer.util.helper.DialogUtils;
+import com.cube.nanotimer.util.view.CubeDialogSize;
 import com.cube.nanotimer.util.view.ScrollHint;
 import com.cube.nanotimer.util.view.SmartCubeRadarView;
 import java.util.ArrayList;
@@ -114,6 +116,7 @@ public class SmartCubeConnectDialog extends NanoTimerBottomSheetFragment {
   @Override
   public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle state) {
     View v = inflater.inflate(R.layout.smart_cube_connect_dialog, container, false);
+    new CubeDialogSize(getResources().getConfiguration()).sizeConnection(v.findViewById(R.id.wvSmartCubeState));
 
     introPanel = v.findViewById(R.id.smartCubeIntroPanel);
     SmartCubeFeatures.fill(introPanel, inflater, getChildFragmentManager());
@@ -166,6 +169,14 @@ public class SmartCubeConnectDialog extends NanoTimerBottomSheetFragment {
     v.findViewById(R.id.buSmartCubeDone).setOnClickListener(view -> dismiss());
 
     return v;
+  }
+
+  @Override
+  public void onConfigurationChanged(Configuration config) {
+    super.onConfigurationChanged(config);
+    if (getView() != null) {
+      new CubeDialogSize(config).sizeConnection(getView().findViewById(R.id.wvSmartCubeState));
+    }
   }
 
   @Override

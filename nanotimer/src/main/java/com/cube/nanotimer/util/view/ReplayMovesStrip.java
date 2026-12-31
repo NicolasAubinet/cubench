@@ -22,9 +22,8 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * A replay's reconstruction, two lines of it: the moves being turned, each one lit as it comes up
- * the way the scramble is followed on the timer ({@link ScrambleFollowAnimator}), and the line after
- * it, dimmed. As a line is finished the strip slides up one, and a line too long for the width keeps
+ * A replay's reconstruction, with the current move lit as on the timer and surrounding lines
+ * dimmed. As a line is finished the strip slides up one, and a line too long for the width keeps
  * its current move in sight by scrolling along.
  *
  * <p>Driven entirely by {@link #setPosition}, a moment of the solve, so playing, pausing and seeking
@@ -132,7 +131,7 @@ public class ReplayMovesStrip extends ViewGroup {
     shownDone = -1;
     rows.get(at).animator.reset();
     for (int i = 0; i < rows.size(); i++) {
-      float alpha = i == at ? 1f : i == at + 1 ? NEXT_ALPHA : 0f;
+      float alpha = i == at ? 1f : NEXT_ALPHA;
       View root = rows.get(i).root;
       if (animate) {
         root.animate().alpha(alpha).setDuration(SLIDE_MS).start();
@@ -140,7 +139,7 @@ public class ReplayMovesStrip extends ViewGroup {
         root.setAlpha(alpha);
       }
     }
-    float y = -at * lineHeight;
+    float y = columnOffset();
     if (animate) {
       column.animate().translationY(y).setDuration(SLIDE_MS).start();
     } else {
@@ -234,16 +233,26 @@ public class ReplayMovesStrip extends ViewGroup {
   @Override
   protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
     int width = MeasureSpec.getSize(widthMeasureSpec);
-    // Always show the current line. Only show the preview if it fits in full.
-    int height = resolveSize(2 * lineHeight, heightMeasureSpec);
-    setMeasuredDimension(width, height < 2 * lineHeight ? lineHeight : height);
+    int limit = new CubeDialogSize(getResources().getConfiguration()).moveLines();
+    int wanted = Math.min(limit, rows.size()) * lineHeight;
+    int count = Math.max(1, resolveSize(wanted, heightMeasureSpec) / lineHeight);
+    setMeasuredDimension(width, count * lineHeight);
     column.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
         MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+  }
+
+  private int columnOffset() {
+    int lastStart = Math.max(0, rows.size() - getHeight() / lineHeight);
+    return -Math.min(current, lastStart) * lineHeight;
   }
 
   @Override
   protected void onSizeChanged(int w, int h, int oldw, int oldh) {
     super.onSizeChanged(w, h, oldw, oldh);
+    if (h != oldh && current >= 0) {
+      column.animate().cancel();
+      column.setTranslationY(columnOffset());
+    }
     if (w != oldw && current >= 0) {
       // A paused replay gets no new position update to recenter the move after rotation.
       Row row = rows.get(current);

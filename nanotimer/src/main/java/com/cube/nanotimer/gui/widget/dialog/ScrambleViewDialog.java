@@ -8,7 +8,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -23,6 +22,7 @@ import androidx.webkit.WebViewClientCompat;
 import com.cube.nanotimer.Options;
 import com.cube.nanotimer.R;
 import com.cube.nanotimer.gui.widget.NanoTimerDialogFragment;
+import com.cube.nanotimer.util.view.CubeDialogSize;
 import com.cube.nanotimer.util.view.ViewSegments;
 
 import org.json.JSONObject;
@@ -119,6 +119,7 @@ public class ScrambleViewDialog extends NanoTimerDialogFragment {
 
     View view = LayoutInflater.from(getActivity()).inflate(R.layout.scrambleview_dialog, null);
     webView = view.findViewById(R.id.wvScramble);
+    new CubeDialogSize(getResources().getConfiguration()).sizeScramble(webView);
     progressBar = view.findViewById(R.id.pbScramble);
     final TextView fallback = view.findViewById(R.id.tvScrambleFallback);
 
@@ -151,12 +152,7 @@ public class ScrambleViewDialog extends NanoTimerDialogFragment {
     if (webView == null) {
       return;
     }
-    ViewGroup.LayoutParams params = webView.getLayoutParams();
-    int height = getResources().getDimensionPixelSize(R.dimen.scramble_dialog_diagram_height);
-    if (params.height != height) {
-      params.height = height;
-      webView.setLayoutParams(params);
-    }
+    new CubeDialogSize(newConfig).sizeScramble(webView);
   }
 
   /** Shown only when there are two views to choose between, and something to draw in them. */

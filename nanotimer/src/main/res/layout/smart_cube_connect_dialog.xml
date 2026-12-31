@@ -153,12 +153,7 @@
              android:background="@drawable/cross_section_card"
              android:padding="10dp"
              android:visibility="gone">
-            <!-- The state the app currently reads off the cube, held up against the one in the hand
-                 to see whether it needs "My cube is solved". It follows the cube's own orientation.
-
-                 Kept deliberately short: the well sits at the bottom of a sheet that also carries
-                 the halo, the title and three buttons, and every dp here is one that pushes the last
-                 of them off the screen. -->
+            <!-- CubeDialogSize expands the state preview when the window has room. -->
             <WebView
                android:id="@+id/wvSmartCubeState"
                android:layout_width="match_parent"
