@@ -493,7 +493,27 @@
 
   <string name="release_notes_features_html">
     <![CDATA[
-    <u><b>v2.2.3 <i>(Nova versão)</i></b></u><br/>
+    <u><b>v2.3.0 <i>(Nova versão)</i></b></u><br/>
+    <b>Geral</b>
+    <ul>
+      <li>O solucionador de cruz agora também resolve a X-cross</li>
+      <li>Interface melhorada em tablets e no modo horizontal</li>
+      <li>Maior compatibilidade com versões antigas do Android</li>
+    </ul>
+    <b>Smart cubes</b>
+    <ul>
+      <li>O treino de cruz agora permite praticar com 2, 3 ou 4 arestas ou com a X-cross</li>
+      <li>Compare as etapas das suas resoluções com as médias da comunidade</li>
+      <li>Veja nos detalhes de cada caso com que frequência o resolve em 1-look</li>
+    </ul>
+    <b>Coach</b>
+    <ul>
+      <li>Acesso mais fácil ao Coach pela barra superior</li>
+      <li>Acompanhe os dias de treino e as repetições dos últimos 7 dias</li>
+      <li>Conselhos mais precisos sobre as rotações em F2L</li>
+      <li>Os conselhos correspondem melhor aos exercícios propostos</li>
+    </ul>
+    <u><b>v2.2.3</b></u><br/>
     <b>Smart cubes</b>
     <ul>
       <li>Um novo algoritmo reduz a deriva para estabilizar a orientação do cubo 3D durante as resoluções e os treinos</li>

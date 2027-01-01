@@ -510,7 +510,27 @@
 
   <string name="release_notes_features_html">
     <![CDATA[
-    <u><b>v2.2.3 <i>(New version)</i></b></u><br/>
+    <u><b>v2.3.0 <i>(New version)</i></b></u><br/>
+    <b>General</b>
+    <ul>
+      <li>Cross Solver now supports X-cross</li>
+      <li>Improved tablet and landscape layouts</li>
+      <li>Better compatibility with older Android versions</li>
+    </ul>
+    <b>Smart cubes</b>
+    <ul>
+      <li>Cross drill now supports 2, 3, 4 edges and X-cross</li>
+      <li>Compare your solve steps with community averages</li>
+      <li>See how often you solve cases in one look (in case details)</li>
+    </ul>
+    <b>Coach</b>
+    <ul>
+      <li>Easier access to the Coach via the top bar</li>
+      <li>Track practice days and reps over the last 7 days</li>
+      <li>More accurate F2L rotation advice</li>
+      <li>Better alignment between advice and drills</li>
+    </ul>
+    <u><b>v2.2.3</b></u><br/>
     <b>Smart cubes</b>
     <ul>
       <li>New drift reduction algorithm for a more stable 3D cube orientation during solves and drills</li>

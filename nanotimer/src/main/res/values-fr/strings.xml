@@ -491,7 +491,27 @@
 
   <string name="release_notes_features_html">
     <![CDATA[
-    <u><b>v2.2.3 <i>(Nouvelle version)</i></b></u><br/>
+    <u><b>v2.3.0 <i>(Nouvelle version)</i></b></u><br/>
+    <b>Général</b>
+    <ul>
+      <li>Le solveur de croix prend désormais en charge la X-cross</li>
+      <li>Affichage amélioré sur tablette et en mode paysage</li>
+      <li>Meilleure compatibilité avec les anciennes versions d’Android</li>
+    </ul>
+    <b>Smart cubes</b>
+    <ul>
+      <li>Le drill de croix permet désormais de travailler 2, 3 ou 4 arêtes ou la X-cross</li>
+      <li>Comparez les étapes de vos résolutions aux moyennes de la communauté</li>
+      <li>Consultez la fréquence de vos résolutions en 1-look dans les détails de chaque cas</li>
+    </ul>
+    <b>Coach</b>
+    <ul>
+      <li>Accès simplifié au Coach depuis la barre du haut</li>
+      <li>Suivez vos jours d’entraînement et vos répétitions sur les 7 derniers jours</li>
+      <li>Conseils plus précis sur les rotations en F2L</li>
+      <li>Les conseils correspondent mieux aux drills proposés</li>
+    </ul>
+    <u><b>v2.2.3</b></u><br/>
     <b>Smart cubes</b>
     <ul>
       <li>Un nouvel algorithme réduit la dérive pour stabiliser l’orientation du cube 3D pendant les résolutions et les drills</li>
