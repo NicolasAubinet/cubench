@@ -1,0 +1,1808 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">Cubench</string>
+  <string name="app_formerly_name">前身为 Nano Timer</string>
+  <string name="app_name_copyright">&#169; 2014–2026 Cubench\n免费开源（GPL v3）\ngithub.com/NicolasAubinet/cubench</string>
+  <string name="app_description">Android 魔方计时器</string>
+  <string name="app_license">本应用使用采用 Apache 2.0 许可证的 drag-sort-listview 和 MPAndroidChart 库。打乱图示由 cubing.js 和 scramble-display（GPL-3.0）以及 three.js（MIT）绘制。</string>
+  <string name="feedback_message">如果遇到问题，或有任何建议和意见，欢迎发送邮件到下方地址。</string>
+  <string name="dev_name">Nicolas Aubinet</string>
+  <string name="email">contact@cubench.app</string>
+  <string name="about">关于</string>
+  <string name="backspace_exit">再按一次返回键退出</string>
+
+  <string name="cube_type">魔方类型</string>
+  <string name="solve_type">计时类型</string>
+  <string name="history">历史记录</string>
+  <string name="solves">次复原</string>
+  <string name="scramble">打乱</string>
+  <string name="scrambleC">打乱：</string>
+  <string name="scramble_copied">已复制打乱公式！</string>
+  <string name="copy_details">复制</string>
+  <string name="details_copied">已复制详情！</string>
+  <string name="start">开始</string>
+
+  <string name="add">添加</string>
+  <string name="add_solvetype">添加计时类型</string>
+  <string name="save">保存</string>
+  <string name="action">操作</string>
+  <string name="rename">重命名</string>
+  <string name="edit">编辑</string>
+  <string name="cancel">取消</string>
+  <string name="confirm">确认</string>
+  <string name="solve_type_already_exists">已存在同名计时类型</string>
+  <string name="step_already_exists">该计时类型中已存在同名分段</string>
+  <string name="name_contains_forbidden_char">名称中包含无效字符：“%1$s”</string>
+  <string name="delete_solve_type_confirmation">确定要删除计时类型“%1$s”及其全部成绩吗？</string>
+  <string name="new_session_confirmation">确定要开始新一轮吗？\n\n每一轮会单独统计成绩（复原次数、去尾平均、最佳成绩）。开始新一轮后，界面上的成绩会清空并从零统计，历史记录不会受影响。</string>
+  <string name="solvetype_has_times_addsteps">该计时类型已有成绩。添加分段会删除这些成绩，确定要继续吗？</string>
+  <string name="min_steps_count_not_reached">至少需要创建两个分段</string>
+  <string name="max_steps_count_reached">分段数量已达上限</string>
+  <string name="add_step">添加分段</string>
+  <string name="add_steps">添加分段</string>
+  <string name="step_name">分段名称</string>
+  <string name="solve_type_name_reserved">此计时类型名称为保留名称，\n请换一个名称。</string>
+
+  <string name="last_avg_of">最近去尾平均</string>
+  <string name="best_avg_of">最佳去尾平均</string>
+  <string name="success_avg">成功复原去尾平均</string>
+  <string name="accuracy">成功率</string>
+  <string name="life">全部</string>
+
+  <string name="lifetime_best">历史最佳：</string>
+  <string name="last_mean_of_three">最近三次平均：</string>
+  <string name="best_mean_of_three">最佳三次平均：</string>
+  <string name="solves_count">复原次数：</string>
+  <string name="mean_of_three">三次平均：</string>
+
+  <string name="plus_two">+2</string>
+  <string name="add_penalty">添加罚时</string>
+  <string name="DNF">DNF</string>
+  <string name="undo_dnf">撤销 DNF</string>
+  <string name="delete">删除</string>
+  <string name="session_details">本轮详情</string>
+  <string name="new_session">开始新一轮</string>
+  <string name="session_title">本轮</string>
+  <string name="date">日期：</string>
+  <string name="time">用时：</string>
+  <string name="averages">平均成绩</string>
+  <string name="steps">分段</string>
+  <string name="NA">无</string>
+  <string name="no_scramble">无打乱\n（手动录入成绩）</string>
+
+  <string name="session_avg">去尾平均</string>
+  <string name="session_solves">复原次数</string>
+  <string name="session_best">最佳</string>
+  <string name="session_deviation">标准差</string>
+  <string name="total_solves">复原总数：</string>
+  <string name="more">更多</string>
+  <string name="best_averages">最佳平均成绩</string>
+  <string name="times">成绩</string>
+  <string name="session_best_mean_of_three">最佳三次平均</string>
+  <string name="session_success_average">成功复原去尾平均</string>
+  <string name="session_accuracy">成功率</string>
+  <string name="sessiondetail_help_title">这些数字的含义</string>
+  <string name="sessiondetail_help_body">这里的数据均统计上方显示的这一轮。</string>
+  <string name="sessiondetail_help_average" formatted="false">去掉最快和最慢的各 5% 成绩（两边至少各去掉一次），再对剩余成绩取平均。DNF 视为最慢成绩，因此会优先被去掉。</string>
+  <string name="sessiondetail_help_success_average">只统计未 DNF 的复原，采用同样的去尾平均算法。</string>
+  <string name="sessiondetail_help_deviation">这一轮成绩围绕平均值的离散程度，不含 DNF。数值越小，发挥越稳定。</string>
+  <string name="sessiondetail_help_best_mo3">连续三次成绩的普通平均值：不去掉任何成绩，所以三次中有一次 DNF 即为 DNF。</string>
+  <string name="sessiondetail_help_accuracy">本轮中未 DNF 的复原所占百分比。</string>
+  <string name="sessiondetail_help_best_averages">本轮中最佳的 Ao5、Ao12、Ao50 和 Ao100，不限于最近几组。</string>
+
+  <string name="clear_history">清空历史记录</string>
+  <string name="clear_history_title">清空此历史记录？</string>
+  <string name="delete_solve_type_title">删除此计时类型？</string>
+  <string name="clear_all_history_confirmation">确定要删除全部历史记录吗？</string>
+
+  <string name="language">语言</string>
+  <string name="settings">设置</string>
+  <string name="look_and_feel">外观</string>
+  <string name="timer_screen">计时界面</string>
+  <string name="inspection_mode">观察模式</string>
+  <string name="inspection_mode_summary">选择如何开始观察，以及观察结束后如何开始计时</string>
+  <string name="hold_and_release_inspection_mode">按住再松开：<i>按下并松开一次开始观察</i></string>
+  <string name="automatic_inspection_mode">自动：<i>观察结束后自动开始计时</i></string>
+  <string name="official_inspection_mode">官方：<i>按住 0.5 秒开始观察，采用官方观察 +2/DNF 规则</i></string>
+  <string name="inspection_time">观察时间</string>
+  <string name="inspection_time_summary">观察倒计时的时长</string>
+  <string name="inspection_sounds">观察提示音</string>
+  <string name="inspection_sounds_summary">观察时间快结束时播放提示音</string>
+  <string name="inspection_sounds_type">观察提示音类型</string>
+  <string name="classic_inspection_sound_type">经典（结束前 3 秒提醒）</string>
+  <string name="official_inspection_sound_type">官方（第 8 秒和第 12 秒提醒）</string>
+  <string name="show_time_when_running">计时过程中显示用时</string>
+  <string name="show_time_when_running_summary">关闭后，计时结束前不显示用时</string>
+  <string name="keep_screen_on">保持屏幕常亮</string>
+  <string name="keep_screen_on_summary">计时器未运行时也保持常亮</string>
+  <string name="high_precision_timer">使用高精度计时器</string>
+  <string name="high_precision_timer_summary">显示毫秒</string>
+  <string name="color_sample_size">颜色样本数量</string>
+  <string name="color_sample_size_summary">用最近多少次复原作为成绩颜色的比较样本</string>
+  <string name="timer_font">计时器字体</string>
+  <string name="timer_font_modern">现代</string>
+  <string name="timer_font_classic">经典</string>
+  <string name="timer_font_mono">等宽</string>
+  <string name="timer_font_light">细体</string>
+  <string name="timer_font_condensed">窄体</string>
+  <string name="timer_font_size">计时器字号</string>
+  <string name="timer_font_size_small">小</string>
+  <string name="timer_font_size_medium">中</string>
+  <string name="timer_font_size_big">大</string>
+  <string name="session_times_display">最近成绩显示方式</string>
+  <string name="session_times_display_summary">在计时界面显示最近 12 次成绩的柱状图或用时</string>
+  <string name="session_display_bars">柱状图</string>
+  <string name="session_display_times">用时</string>
+  <string name="state_preview">打乱状态预览</string>
+  <string name="state_preview_summary">计时界面打乱公式下方的图示</string>
+  <string name="state_preview_cube">3D 魔方</string>
+  <string name="state_preview_net">平面展开图</string>
+  <string name="state_preview_none">不显示</string>
+  <string name="solve_types">计时类型</string>
+  <string name="edit_solve_types">编辑计时类型</string>
+  <string name="edit_solve_types_summary">编辑、创建和删除计时类型</string>
+  <string name="solvetypes_help_title">关于计时类型</string>
+  <string name="solvetypes_help_body">每种计时类型都会为当前魔方单独保存历史记录。计时界面的选择器会按此处显示的顺序列出它们。</string>
+  <string name="solvetypes_help_reorder">调整顺序</string>
+  <string name="solvetypes_help_edit_body">点按一行即可编辑名称和设置、添加分段或删除该计时类型。</string>
+  <string name="solvetypes_help_reorder_body">按住右侧的拖动手柄上下拖动，即可调整顺序。</string>
+  <string name="solvetypes_help_add_body">点按顶栏的 + 可新建一个空白的计时类型。</string>
+  <string name="solvetypes_steps_count">%1$d 个分段</string>
+  <string name="solvetypes_no_inspection">无观察</string>
+  <string name="solvetypes_empty_title">暂无计时类型</string>
+  <string name="solvetypes_empty_summary">点按 + 新建一个，为当前魔方单独记录成绩。</string>
+  <string name="clear_all_history">删除全部成绩</string>
+  <string name="yes">是</string>
+  <string name="no">否</string>
+  <string name="choose_cube_type">选择魔方类型</string>
+  <string name="scrambles">打乱</string>
+  <string name="big_cubes_notation">高阶魔方记法</string>
+  <string name="big_cubes_notation_summary">选择高阶魔方的转法记法</string>
+  <string name="clock_notation">魔表记法</string>
+  <string name="clock_notation_summary">选择魔表的记法</string>
+  <string name="last_layer_colour">顶层颜色</string>
+  <string name="last_layer_colour_summary">用于顶层、PLL、F2L 等打乱类型</string>
+  <string name="r_u_f">r u f</string>
+  <string name="rw_uw_fw">Rw Uw Fw</string>
+  <string name="clock_UUdU_x_x">(UUdU, 2, -4)</string>
+  <string name="clock_UUdd_ux_dx">UUdd u=-3,d=2</string>
+  <string name="clock_URx_DRx_DLx">UR1+ DR6+ DL5- UL3+</string>
+  <string name="ads">广告</string>
+  <string name="ads_style">广告样式</string>
+  <string name="ads_style_summary">在横幅、插页或混合样式之间选择</string>
+  <string name="banner">横幅</string>
+  <string name="interstitial">插页</string>
+  <string name="mixed">混合</string>
+
+  <string name="scrambles_count">打乱数量：</string>
+  <string name="scrambles_count_label">打乱数量</string>
+  <string name="generate">生成</string>
+  <string name="stop_generation">停止生成</string>
+  <string name="preparing_generation">正在准备生成…</string>
+  <string name="scrambles_being_generated">正在生成%1$s打乱</string>
+  <string name="generating_scramble">正在生成第 %1$d / %2$d 个打乱</string>
+  <string name="generating_cube_scramble">正在生成%1$s打乱…\n%2$d / %3$d</string>
+  <string name="stopping_generation">正在停止生成…</string>
+  <string name="record_label_lifetime">个人最佳</string>
+  <string name="record_label_average">%s 个人最佳</string>
+  <string name="verdict_personal_best">个人最佳，比 %2$s 快 %1$s</string>
+  <string name="verdict_record">最佳 %1$s，比 %3$s 快 %2$s</string>
+  <string name="verdict_window_best">最近 %1$d 次最佳</string>
+  <string name="verdict_window_worst">最近 %1$d 次最差</string>
+  <string name="verdict_auto_plus_two">+2：魔方距离复原只差一步</string>
+  <string name="verdict_auto_dnf">DNF：魔方未复原</string>
+  <string name="verdict_under_average">比你的 Ao12 快 %1$s</string>
+  <string name="verdict_over_average">比你的 Ao12 慢 %1$s</string>
+  <string name="record_notification_mode">新纪录提示</string>
+  <string name="record_notif_any">所有纪录</string>
+  <string name="record_notif_pb_only">仅新个人最佳</string>
+  <string name="record_notif_never">从不提示</string>
+  <string name="inspection">观察</string>
+  <string name="ready">准备</string>
+
+  <string name="rate_app">给 Cubench 评分</string>
+  <string name="could_not_find_market">找不到应用商店</string>
+  <string name="could_not_launch_market">无法打开应用商店</string>
+  <string name="release_notes">更新日志</string>
+  <string name="release_notes_hide_on_update">更新后不再显示</string>
+  <string name="close">关闭</string>
+
+  <string name="edit_solve_types_dots">编辑计时类型…</string>
+  <string name="solve_types_shortcut">计时类型快捷入口</string>
+  <string name="solve_types_shortcut_summary">在列表中显示“编辑更多计时类型”</string>
+  <string name="blind">盲拧</string>
+  <string name="blind_mode">盲拧模式</string>
+  <string name="blind_mode_summary">统计成功率和三次平均</string>
+  <string name="inspection_summary">计时开始前进行倒计时</string>
+  <string name="inspection_summary_blind">盲拧时不使用</string>
+  <string name="edit_solvetype">编辑计时类型</string>
+
+  <string name="import_export">导入 / 导出</string>
+  <string name="export_times">导出</string>
+  <string name="export_summary">导出历史成绩</string>
+  <string name="select_all">全选</string>
+  <string name="export_selected">已选</string>
+  <string name="export_nothing_selected">未选择</string>
+  <string name="export_csv_title">导出成绩为 CSV</string>
+  <string name="export_csv_caption">仅含成绩，可用电子表格打开。</string>
+  <string name="backup_everything">备份全部数据</string>
+  <string name="backup_everything_caption">包含成绩、各轮记录和设置，可在另一部手机上恢复。</string>
+  <string name="backup_contents_line">%1$s，%2$s</string>
+  <string name="backup_save">保存</string>
+  <string name="backup_creating">正在准备备份…</string>
+  <string name="backup_saved">备份已保存</string>
+  <string name="backup_failed">无法创建备份</string>
+  <plurals name="backup_drills_count"><item quantity="other">%d 个专项练习</item></plurals>
+  <plurals name="export_solves_count"><item quantity="other">%d 次复原</item></plurals>
+  <plurals name="export_types_count"><item quantity="other">%d 个计时类型</item></plurals>
+  <string name="export_selection">%1$s · %2$s</string>
+  <string name="export_clear">清空</string>
+  <string name="export_partial_count">已选 %1$d / 共 %2$d</string>
+  <plurals name="export_show_empty_puzzles"><item quantity="other">显示 %d 个尚无成绩的魔方</item></plurals>
+  <string name="export_hide_empty_puzzles">隐藏尚无成绩的魔方</string>
+  <string name="backup_mail_subject">Cubench 备份</string>
+  <string name="backup_mail_body">来自 %1$s 的 Cubench 备份</string>
+  <string name="export_mail_subject">Cubench 历史记录导出</string>
+  <string name="export_mail_body">来自 %1$s 的历史记录导出</string>
+  <string name="send_via">发送方式：</string>
+  <string name="export_share">分享</string>
+  <string name="export_save_to_file">保存到文件</string>
+  <string name="export_saved">历史记录已保存</string>
+  <string name="export_saved_to">历史记录已保存至 %1$s</string>
+  <string name="export_save_failed">无法保存历史记录文件</string>
+  <string name="no_app_to_share">此设备上没有可用于分享的应用。请改用“保存到文件”。</string>
+  <string name="no_data_to_export">找不到可导出的数据</string>
+  <string name="select_at_least_one_solve_type">请至少选择一个要导出的计时类型</string>
+  <string name="exporting_history">正在导出历史记录…</string>
+
+  <string name="import_times">导入</string>
+  <string name="export_help_title">关于导出</string>
+  <string name="export_help_body">此界面可生成两类文件，请在顶部选择。CSV 只包含下方勾选的复原成绩。</string>
+  <string name="export_help_backup_body">一个文件包含应用保存的全部内容：每次复原、每一轮记录和所有设置。只有 Cubench 能读取此文件，恢复时会替换手机上的现有数据。</string>
+  <string name="export_help_share">将文件发送到其他应用，例如邮件、聊天软件或云盘。</string>
+  <string name="export_help_save">将文件保存到本机所选文件夹。</string>
+  <string name="export_help_columns">每行包含的内容</string>
+  <string name="export_help_columns_body">魔方类型、计时类型、用时及其日期、打乱公式，以及罚时或备注。</string>
+  <string name="export_help_reading_back">重新导入</string>
+  <string name="export_help_reading_back_body">导入功能可读取此文件，或列结构相同的其他计时器 CSV，并将成绩追加到历史记录中，不会删除已有内容。</string>
+  <string name="line">行</string>
+  <string name="error_in_line">第 %1$d 行出错</string>
+  <string name="import_invalid_columns_count">列数无效。请检查导入文件格式，或尝试重新导出。</string>
+  <string name="import_invalid_time_before_dnf">无法恢复无效用时：%s</string>
+  <string name="import_error">导入出错</string>
+  <string name="could_not_convert_time">无法转换用时“%1$s”</string>
+  <string name="could_not_convert_date">无法转换日期“%1$s”</string>
+  <string name="could_not_find_cube_type">无法识别魔方类型“%1$s”。\n请检查输入文件，或尝试更新应用。</string>
+  <string name="could_not_find_scramble_type">无法识别魔方类型“%2$s”下的打乱类型“%1$s”。\n请检查输入文件，或尝试更新应用。</string>
+  <string name="solve_type_conflict">魔方类型“%2$s”的计时类型“%1$s”存在不一致。\n请检查输入文件，或通过 %3$s 联系支持。</string>
+  <string name="invalid_step_format">分段“%1$s”的格式无效</string>
+  <string name="could_not_convert_step_time">无法转换分段用时“%1$s”</string>
+  <string name="error_reading_import_file">无法读取导入文件：%1$s</string>
+  <string name="reading_import_file">正在读取导入文件…\n（根据文件大小，这可能需要几分钟）</string>
+  <string name="solve_types_do_not_exist">以下计时类型不存在：\n%1$s\n要创建它们吗？</string>
+  <string name="fetching_solve_types">正在获取计时类型…</string>
+  <string name="inserting_solve_types">正在写入计时类型…</string>
+  <string name="inserting_times">正在将成绩写入数据库…</string>
+  <string name="times_imported_successfully">成绩导入成功！\n已写入 %1$d 条新成绩。</string>
+  <string name="no_new_times_inserted">没有写入新成绩，因为数据库中已存在这些成绩。</string>
+  <string name="no_import_data_found">文件中没有找到可导入的数据。</string>
+  <string name="invalid_import_file_format">导入文件格式无效。请选择有效的导入文件，或尝试重新导出。</string>
+  <string name="ok">确定</string>
+
+  <string name="graphs">图表</string>
+  <string name="progression">成绩走势</string>
+  <string name="smooth">平滑</string>
+  <string name="day">日</string>
+  <string name="week">周</string>
+  <string name="month">月</string>
+  <string name="year">年</string>
+  <string name="graph_period_last_50">最近 50 次</string>
+  <string name="all">全部</string>
+  <string name="no_data_found">暂无数据</string>
+  <string name="ao5">Ao5</string>
+  <string name="ao12">Ao12</string>
+  <string name="chart_type_progression">成绩走势</string>
+  <string name="chart_type_frequency">练习频率</string>
+  <string name="chart_type_distribution">用时分布</string>
+  <string name="graph_help_title">这些图表的含义</string>
+  <string name="graph_help_body">在右侧选择图表，并在旁边选择时间范围。“平滑”会减弱尖峰，让趋势更清楚。</string>
+  <string name="graph_help_progression">按顺序显示每次复原，并叠加 Ao5 和 Ao12 走势。</string>
+  <string name="graph_help_frequency">每天完成的复原次数。</string>
+  <string name="graph_help_distribution">各用时区间的复原次数。柱子下方的数字是该区间的起点。</string>
+
+  <string name="best_times">最佳成绩</string>
+  <string name="sort_by_date">按日期</string>
+  <string name="sort_by">排序方式</string>
+  <string name="sort_best_average">最佳 %s</string>
+
+  <string name="add_time">添加成绩</string>
+  <string name="select_time_to_add">选择要添加的成绩：</string>
+  <string name="time_unit_min">分</string>
+  <string name="time_unit_sec">秒</string>
+  <string name="time_unit_ms">毫秒</string>
+
+  <string name="cross_solver">十字求解器</string>
+  <string name="cross_neutrality">底色选择</string>
+  <string name="cross_face">底色</string>
+  <string name="cross_neutrality_specific">固定底色</string>
+  <string name="cross_neutrality_dual">双底色</string>
+  <string name="cross_neutrality_full">六色底</string>
+  <string name="cross_help_title">关于十字求解器</string>
+  <string name="cross_help_body">为当前打乱给出最短的十字解法。每种底色显示的解法，都是做该色十字的最短步骤。</string>
+  <string name="cross_help_specific">仅求解下方选定的颜色。</string>
+  <string name="cross_help_dual">求解该颜色及其对面颜色，按步数从少到多排列。</string>
+  <string name="cross_help_full">求解全部六种底色，按步数从少到多排列，最短步数标有星号。</string>
+  <string name="cross_solving">正在求解…</string>
+  <string name="cross_no_scramble">暂无可用的打乱</string>
+
+  <string name="scramble_view">查看打乱</string>
+  <string name="scramble_view_no_scramble">暂无可用的打乱</string>
+  <string name="scramble_view_2d">2D</string>
+  <string name="scramble_view_3d">3D</string>
+  <string name="no_solve_for_action">暂无可应用此操作的复原</string>
+  <string name="last_solve">最近一次复原</string>
+  <string name="last_solve_hint">智能魔方记录了这次复原。点按此处查看分段、复原过程和 3D 回放。</string>
+
+  <string name="breakdown">分段</string>
+  <string name="breakdown_step">阶段</string>
+  <string name="breakdown_recognition">观察</string>
+  <string name="breakdown_execution">转动</string>
+  <string name="breakdown_total">总计</string>
+  <string name="breakdown_moves">步数</string>
+  <string name="solve_replay">回放</string>
+  <string name="solve_replay_unavailable">这次复原没有可回放的转动记录。</string>
+  <string name="replay_play">播放</string>
+  <string name="replay_pause">暂停</string>
+  <string name="replay_speed">%1$s 倍</string>
+  <string name="gyro">陀螺仪</string>
+  <string name="replay_gyro_summary">显示魔方的握持姿态</string>
+  <string name="breakdown_moves_count">%d 步</string>
+  <string name="breakdown_tape_moves">%d 步</string>
+  <string name="breakdown_case_skip">跳步</string>
+  <string name="breakdown_case_chip">情况 %s</string>
+  <string name="breakdown_tps">%s TPS</string>
+  <string name="breakdown_algs">%d 条公式</string>
+  <string name="smartcube_step_cross">十字</string>
+  <string name="smartcube_step_f2l">F2L</string>
+  <string name="smartcube_step_oll">OLL</string>
+  <string name="smartcube_step_pll">PLL</string>
+  <string name="smartcube_step_edges">棱块</string>
+  <string name="smartcube_step_corners">角块</string>
+  <string name="smartcube_step_pair">第 %d 组棱角对</string>
+  <string name="smartcube_step_alg">公式 %s</string>
+  <string name="smartcube_step_oll_alg">OLL %s</string>
+  <string name="smartcube_step_restart">重新开始</string>
+  <string name="smartcube_step_unfinished">未完成</string>
+  <string name="smartcube_step_unfinished_in">未完成 %s</string>
+  <string name="smartcube_step_partial">%s（部分完成）</string>
+  <string name="smartcube_step_case">（情况 %s）</string>
+  <string name="smartcube_case_skip">（跳步）</string>
+  <string name="smartcube_step_fb">FB</string>
+  <string name="smartcube_step_sb">SB</string>
+  <string name="smartcube_step_cmll">CMLL</string>
+  <string name="smartcube_step_lse">LSE</string>
+  <string name="smartcube_step_cmll_orient">翻色</string>
+  <string name="smartcube_step_cmll_permute">归位</string>
+  <string name="smartcube_step_lse_eo">EO</string>
+  <string name="smartcube_step_lse_ulur">UL/UR</string>
+  <string name="smartcube_step_lse_l4e">L4E</string>
+  <string name="smartcube_step_layer1">第一层</string>
+  <string name="smartcube_step_layer2">第二层</string>
+  <string name="smartcube_step_ll">顶层</string>
+  <string name="smartcube_step_corner">第 %d 个角块</string>
+  <string name="smartcube_step_edge">第 %d 个棱块</string>
+  <string name="smartcube_step_lleo">翻棱</string>
+  <string name="smartcube_step_llco">翻角</string>
+  <string name="smartcube_step_llcp">角块归位</string>
+  <string name="smartcube_step_llep">棱块归位</string>
+  <string name="smartcube_step_memo">记忆</string>
+  <string name="smartcube_step_execution">复原执行</string>
+  <string name="smartcube_step_parity">奇偶校验</string>
+  <string name="smartcube_step_undo">撤销</string>
+  <string name="smartcube_step_flip">%s（翻转）</string>
+  <string name="smartcube_step_twist">%s（扭转）</string>
+  <string name="smartcube_wanted_break_in">%s + 切入</string>
+  <string name="smartcube_step_gap">停顿</string>
+  <string name="blind_left_edge_cycle">结束时剩一组棱块三循环：%s</string>
+  <string name="blind_left_corner_cycle">结束时剩一组角块三循环：%s</string>
+  <string name="blind_left_parity">结束时存在奇偶校验：%s</string>
+  <string name="blind_left_swaps">结束时有两组块互换：%s</string>
+  <string name="blind_left_flipped">结束时仍有棱块翻转：%s</string>
+  <string name="blind_left_twisted">结束时仍有角块扭转：%s</string>
+  <string name="blind_left_turned">结束时仍有块在原位被扭转：%s</string>
+  <string name="blind_left_pieces">结束时仍有块不在原位：%s</string>
+  <string name="blind_left_also_turned">在原位发生扭转的还有：%s</string>
+  <string name="blind_parity_skipped">该打乱需要做奇偶校验，但没有做</string>
+  <string name="blind_parity_needless">做了奇偶校验，但该打乱并不需要</string>
+  <string name="blind_left_scattered">结束时共有 %d 个块未归位</string>
+  <string name="blind_reading_lost">只能识别到 %1$s：还有 %2$d 步无法识别</string>
+  <string name="blind_wanted">应为：%s</string>
+  <string name="scramble_view_clock_notation_hint">此图示不支持当前的魔表记法。请在设置中改用 UR/DR/DL 记法查看。</string>
+  <string name="cross_section_title">%1$s 色十字 · %2$d 步</string>
+  <string name="cross_solutions_count">%1$d 个最优解</string>
+  <string name="cross_subtext_solved">已经完成</string>
+  <string name="cross_show_all">显示全部 %1$d 个</string>
+  <string name="cross_show_fewer">收起</string>
+  <string name="cross_yours_title">你的十字 · %1$d 步</string>
+  <string name="cross_yours_extra">比最短解多 %1$d 步</string>
+  <string name="cross_shorter_open">这里存在更短的十字解法</string>
+  <string name="cross_view_on_cube">在魔方上查看</string>
+  <string name="invalid_integer_value">数值无效，请输入整数。</string>
+  <string name="invalid_value_for_field">%1$s的数值无效</string>
+  <string name="please_set_a_value">请指定一个值</string>
+  <string name="minutes">分钟</string>
+  <string name="seconds">秒</string>
+  <string name="hundreds">百分之一秒</string>
+
+  <string name="share_time">分享成绩</string>
+  <string name="share_time_subject">新的复原成绩：%1$s</string>
+  <string name="share_time_text">我刚刚以 %2$s 复原了%1$s魔方！\n\n打乱：\n%3$s\n\n使用 Cubench Android 应用在 %4$s 计时：\n%5$s</string>
+  <string name="share_time_steps_text">我刚刚以 %2$s 复原了%1$s魔方，各分段用时如下：\n%3$s\n打乱：\n%4$s\n\n使用 Cubench Android 应用在 %5$s 计时：\n%6$s</string>
+  <string name="smart_cube_mac">MAC：%s</string>
+  <string name="share_smartcube_data">智能魔方数据：</string>
+  <string name="share_send_report">发送报告</string>
+  <string name="report_reconstruction">还原过程有误？</string>
+  <string name="report_reconstruction_body">这会将本次复原和你的说明发送给应用开发者，以便排查识别问题。</string>
+  <string name="report_reconstruction_hint">哪里识别错了？</string>
+  <string name="report_reconstruction_email_hint">你的邮箱（选填，仅用于回复）</string>
+  <string name="report_reconstruction_email_invalid">邮箱地址格式无效</string>
+  <string name="report_reconstruction_sent">报告已发送，谢谢</string>
+  <string name="report_reconstruction_not_kept">无法保存报告，请重试。</string>
+  <string name="report_reconstruction_intro">还原过程哪里出错了？请在这里说明后发送。复原数据附在下方。</string>
+  <string name="report_reconstruction_environment">Cubench %1$s，Android %2$s，%3$s</string>
+  <string name="comment">备注</string>
+  <string name="comment_label">备注</string>
+
+  <string name="scramble_typeC">打乱类型：</string>
+  <string name="scramble_type">打乱类型</string>
+  <string name="name">名称</string>
+  <string name="scramble_type_default">随机打乱</string>
+  <string name="scramble_type_f2l">F2L</string>
+  <string name="scramble_type_last_layer">顶层</string>
+  <string name="scramble_type_pll">PLL</string>
+  <string name="scramble_type_corners">仅角块</string>
+  <string name="scramble_type_edges">仅棱块</string>
+  <string name="scramble_type_roux_second_block">Roux 第二块</string>
+  <string name="scramble_type_roux_last_10_pieces">Roux 最后 10 个块</string>
+  <string name="scramble_type_roux_last_6_edges">Roux 最后 6 个棱</string>
+  <string name="scramble_type_parity">奇偶校验</string>
+
+  <string name="scramble_generating">正在生成打乱</string>
+  <string name="can_not_add_time_while_generating">没有可用的打乱时无法添加成绩</string>
+
+  <string name="release_notes_features_html" formatted="false"><![CDATA[
+    <u><b>v2.2.2 <i>（新版本）</i></b></u><br/>
+    <b>智能魔方</b>
+    <ul>
+      <li>支持更多奇艺智能魔方型号</li>
+      <li>更准确地识别顶层公式</li>
+      <li>教练：“第一组 F2L”专项练习会将你的成绩与目标进行比较</li>
+      <li>如果复原的十字分段存在更短解法，该分段会显示灯泡；点按即可在魔方上查看最短解</li>
+    </ul>
+    <b>其他改动</b>
+    <ul>
+      <li>菜单内购买魔方：在 SpeedCubeShop 享受 95 折，每笔订单都会支持 Cubench</li>
+      <li>语言设置移至“设置”，清空历史记录移至各计时类型的菜单</li>
+    </ul>
+    <u><b>v2.2.1</b></u><br/>
+    <b>智能魔方</b>
+    <ul>
+      <li>3D 回放现在会在魔方下方显示转动步骤，并在播放时高亮当前步骤</li>
+      <li>更准确地识别智能魔方转动</li>
+      <li>因换手而中断的一次转动现在只计为一步，因此步数和 TPS 可能略有降低</li>
+      <li>用两条公式完成 CMLL 时，现在计为两步 CMLL</li>
+      <li>在 OLL 或 PLL 阶段停止的复原现在会标出对应情况</li>
+      <li>教练：新增“第一组 F2L”专项练习</li>
+      <li>修复情况页面中的若干小问题</li>
+    </ul>
+    <b>其他改动</b>
+    <ul>
+      <li>修复历史记录和各轮记录中的若干小问题</li>
+    </ul>
+    <u><b>v2.2.0</b></u><br/>
+    <b>智能魔方</b>
+    <ul>
+      <li>Cubench 现在可连接 GAN、魔域和奇艺蓝牙智能魔方</li>
+      <li>转动第一下时自动开始计时，复原魔方时自动停止</li>
+      <li>打乱会跟随你的转动推进，走错时会识别并纠正</li>
+      <li>每次复原都会拆分为各个阶段，给出观察与转动用时和完整还原过程，支持 CFOP、Roux、层先法和盲拧</li>
+      <li>任意一次复原都可以进行 3D 回放</li>
+      <li>新增“分析”页：找出最慢的阶段和情况，并查看你使用的公式</li>
+      <li>新增“公式”页：提供 OLL、PLL、F2L 和 CMLL 情况、魔友最常用的公式以及你已掌握的公式</li>
+      <li>新增专项练习，可在自己的魔方上练习 OLL、PLL、F2L、CMLL 和十字情况</li>
+      <li>新增订阅制教练：根据你的复原生成每周训练计划，每天提供一项短练习</li>
+      <li>打开应用时，可自动重新连接上次使用的魔方</li>
+    </ul>
+    <b>其他新增</b>
+    <ul>
+      <li>复原结束后，计时界面现在会像详情页一样说明此次成绩在全部复原中的排名</li>
+    </ul>
+    <u><b>v2.1.3</b></u><br/>
+    <ul>
+      <li>修复 Android 5 上从历史记录打开成绩时崩溃的问题</li>
+      <li>修复 Android 5.0 上开始复原时崩溃的问题</li>
+    </ul>
+    <u><b>v2.1.2</b></u><br/>
+    <ul>
+      <li>修复计时界面上的崩溃，平板设备上较常出现</li>
+      <li>修复复原过程中离开应用后，计时器在后台耗电、占用内存或点按无响应的问题</li>
+      <li>修复从详情中编辑或删除成绩时偶尔崩溃的问题</li>
+      <li>改进了法语、西班牙语和葡萄牙语的部分措辞</li>
+    </ul>
+    <u><b>v2.1.1</b></u><br/>
+    <ul>
+      <li>2x2 打乱现在与官方一致，只使用 R、U、F，共 11 步</li>
+      <li>历史记录现在可按最佳 Ao5、Ao12、Ao50 或 Ao100 排序</li>
+      <li>在成绩详情中点按平均成绩，可查看组成该平均成绩的复原</li>
+      <li>可复制一轮或一组平均成绩及其每次复原的打乱公式，方便粘贴到其他地方</li>
+      <li>如果成绩快于个人最佳的半程，保存为纪录前会先确认，以免计时器误停</li>
+      <li>新增“顶层颜色”设置，用于顶层、PLL 或 F2L 等打乱类型</li>
+      <li>现在可以选择在更新后不再显示更新日志</li>
+    </ul>
+    <u><b>v2.1.0</b></u><br/>
+    <ul>
+      <li>Cubench 现在可将全部数据备份到一个文件，并恢复到另一部手机</li>
+      <li>+2 现在显示在原成绩旁，DNF 会显示被替换的原成绩</li>
+      <li>新增打乱类型：Roux 第二块</li>
+      <li>多个设置项已重新命名，表达更清楚</li>
+      <li>修复 Android 在后台关闭应用后，页面退回主界面的问题</li>
+      <li>在本轮成绩柱状图中，DNF 会按被替换的原成绩长度绘制</li>
+    </ul>
+    <u><b>v2.0.0</b></u><br/>
+    <b>Cubench 全面重新设计。</b>
+    <b>计时器</b>
+    <ul>
+      <li>打乱现在直接显示在计时界面，可选择 3D 魔方或平面图示（可在设置中隐藏）</li>
+      <li>复原过程中，屏幕上只保留用时</li>
+      <li>最近 12 次成绩以柱状图显示（仍可在设置中改回用时列表）</li>
+      <li>新纪录现在以一行文字提示，不再弹窗；最近 12 次的最佳和最差成绩也同样提示</li>
+      <li>现在可按计时类型单独开启或关闭观察</li>
+    </ul>
+    <b>历史记录与成绩</b>
+    <ul>
+      <li>可自定义历史记录页面显示的统计项</li>
+      <li>历史记录以用时为主，并按日期分组</li>
+      <li>成绩详情以底部面板打开，可滑动切换上一条或下一条，也可向下拖动关闭</li>
+      <li>打乱图示和十字求解器现在也可从成绩详情中打开</li>
+      <li>可以撤销 DNF，恢复被替换的原成绩（不追溯旧成绩）</li>
+    </ul>
+    <b>图表</b>
+    <ul>
+      <li>新增“用时分布”图，统计各用时区间内的复原次数</li>
+      <li>最近 50 次复原现在会显示在历史记录页的图表中，点按可进入图表页</li>
+    </ul>
+    <b>其他</b>
+    <ul>
+      <li>多个页面增加帮助按钮，说明页面内容</li>
+      <li>“Cube type”改称“Puzzle type”（中文均译为“魔方类型”）</li>
+      <li>每种魔方类型现在都有专属颜色，并在应用各页面中保持一致</li>
+      <li>导出页面现在按魔方分组，显示每组成绩数和已选数量</li>
+      <li>随机状态打乱现在始终启用，因此相关开关及其设置页已移除</li>
+      <li>设置改用开关，数字设置提供预设值，不再使用滚轮</li>
+      <li>全应用还有多项细节修正和调整</li>
+    </ul>
+    <u><b>v1.4.3</b></u><br/>
+    <ul>
+      <li>新的纪录面板不再遮挡打乱</li>
+      <li>新增设置，可选择何时显示纪录面板：所有纪录、仅新个人最佳，或从不显示</li>
+      <li>计时界面菜单新增“最近一次复原”，点击可打开成绩详情；备注和分享功能已移至详情页</li>
+      <li>修复部分设备在计时时数字位置跳动的问题</li>
+      <li>五魔方打乱不再以空行结尾</li>
+      <li>现在可直接将历史记录导出到文件，并支持分享到更多应用</li>
+      <li>更新弹窗和下拉菜单，使其风格与应用其他部分一致</li>
+    </ul>
+    <u><b>v1.4.2</b></u><br/>
+    <ul>
+      <li>新增葡萄牙语翻译</li>
+      <li>现在可直接在菜单中为 Cubench 评分，无需离开应用</li>
+    </ul>
+    <u><b>v1.4.1</b></u><br/>
+    <ul>
+      <li>新增纪录提示层，显示进步幅度和之前的成绩</li>
+      <li>新增计时器字体与字号设置</li>
+      <li>手动录入成绩时可填写打乱公式</li>
+      <li>现在可从成绩详情中复制打乱公式</li>
+      <li>现在可以完整编辑计时类型（打乱类型、盲拧标记等），不只是重命名</li>
+    </ul>
+    <u><b>v1.4.0</b></u><br/>
+    <b>Nano Timer 现已更名为 Cubench！（同一个应用，全新名称。）</b><br/>
+    <b>新增功能</b>
+    <ul>
+      <li>支持所有魔方类型的打乱图示</li>
+      <li>新增 FTO 魔方类型，支持随机状态打乱</li>
+      <li>3x3 十字求解器：可求解任意底色，并支持不同底色方案的最优十字</li>
+      <li>“添加成绩”对话框现在支持毫秒和 DNF</li>
+    </ul>
+    <b>改进</b>
+    <ul>
+      <li>全应用界面更新并现代化</li>
+      <li>新的应用图标和横幅</li>
+      <li>历史记录中的成绩带颜色标识（绿色代表较好，红色代表较差），并新增“外观”设置</li>
+      <li>盲拧类型在最近 12 次中有 2 次成功时即可显示最佳/最差成绩（原为 5 次）</li>
+    </ul>
+    <b>修复</b>
+    <ul>
+      <li>修复从设置打开计时类型时崩溃的问题</li>
+      <li>修复导出成绩时毫秒被截断的问题</li>
+    </ul>
+    <u><b>v1.3.16</b></u>
+    <ul>
+      <li>允许为“盲拧”计时类型添加分段</li>
+      <li>升级多个库和依赖项</li>
+      <li>更新目标 Android 版本，以满足应用商店的新要求</li>
+    </ul>
+    <u><b>v1.3.15</b></u>
+    <ul>
+      <li>修复备注包含逗号或换行符时的导入/导出问题</li>
+      <li>成绩详情窗口新增日期和时间</li>
+      <li>放大成绩详情窗口中的打乱字体</li>
+      <li>更新目标 Android 版本，以满足应用商店的新要求</li>
+    </ul>
+    <u><b>v1.3.14</b></u>
+    <ul>
+      <li>修复较新 Android 版本上的导入功能</li>
+    </ul>
+    <u><b>v1.3.13</b></u>
+    <ul>
+      <li>修复部分用户遇到的崩溃</li>
+    </ul>
+    <u><b>v1.3.12</b></u>
+    <ul>
+      <li>更新目标 Android 版本和依赖项</li>
+      <li>再次点按 +2 即可撤销</li>
+    </ul>
+    <u><b>v1.3.11</b></u>
+    <ul>
+      <li>修复成绩导入时可能导致导入用时错误的问题</li>
+    </ul>
+    <u><b>v1.3.10</b></u>
+    <ul>
+      <li>修复为计时类型添加分段时发生的崩溃</li>
+    </ul>
+    <u><b>v1.3.9</b></u>
+    <ul>
+      <li>向所有人开放全部功能（不再需要购买 Pro 版）</li>
+      <li>Cubench 从此免费并开源！</li>
+    </ul>
+    <u><b>v1.3.8</b></u>
+    <ul>
+      <li>修复部分设备上文字过小的问题</li>
+    </ul>
+    <u><b>v1.3.7</b></u>
+    <ul>
+      <li>移除广告</li>
+      <li>修复五魔方打乱的起始转动</li>
+    </ul>
+    <u><b>v1.3.6</b></u>
+    <ul>
+      <li>支持为复原添加备注</li>
+      <li>在成绩走势图中加入 Ao5 和 Ao12</li>
+      <li>修复成绩用时舍入问题</li>
+      <li>升级目标 Android 版本</li>
+      <li>更换广告服务商</li>
+    </ul>
+    <u><b>v1.3.5</b></u>
+    <ul>
+      <li>新增“高精度计时器”选项</li>
+    </ul>
+    <u><b>v1.3.4</b></u>
+    <ul>
+      <li>修复低分辨率设备上计时器布局显示异常的问题</li>
+    </ul>
+    <u><b>v1.3.3</b></u>
+    <ul>
+      <li>使应用兼容 Android 2.3.3 及以上版本</li>
+      <li>修复应用偶尔崩溃的问题</li>
+    </ul>
+    <u><b>v1.3.2</b></u>
+    <ul>
+      <li>生成打乱时保留一个 CPU 核心空闲，避免计时卡顿</li>
+      <li>修复部分设备上语言切换不正常的问题</li>
+      <li>改进从设置编辑计时类型时的魔方类型选择界面</li>
+      <li>修复更改打乱质量时对话框偶尔重复出现的问题</li>
+      <li>删除默认计时类型后，可以重新添加</li>
+      <li>更新日志增加关闭按钮</li>
+      <li>修复应用偶尔崩溃的问题</li>
+    </ul>
+    <u><b>v1.3.1</b></u>
+    <ul>
+      <li>修复部分设备启动时崩溃的问题</li>
+      <li>修复导出大量成绩时可能崩溃的问题</li>
+    </ul>
+    <u><b>v1.3.0</b></u>
+    <ul>
+      <li>重新设计用户界面</li>
+      <li>新增法语和西班牙语支持</li>
+      <li>新增特殊 3x3x3 打乱类型，可单独练习 F2L、顶层、PLL、棱块等</li>
+      <li>支持 Square-1 和金字塔的随机状态打乱</li>
+      <li>利用多核处理器生成打乱</li>
+      <li>合并普通与高质量打乱设置</li>
+      <li>适配 Android KitKat 及以上的导入权限</li>
+      <li>适配 Android Lollipop 及以上的打乱生成通知图标</li>
+    </ul>
+    <u><b>v1.2.1</b></u>
+    <ul>
+      <li>支持 3 种不同的魔表打乱样式（可在设置中选择）</li>
+      <li>观察结果为 DNF 时生成新的打乱</li>
+      <li>允许在无观察时间时使用官方观察模式</li>
+      <li>修复观察结果为 DNF 时的官方观察问题</li>
+    </ul>
+    <u><b>v1.2.0</b></u>
+    <ul>
+      <li>在“分享成绩”的内容中加入打乱公式</li>
+      <li>新增“官方”观察模式（按住 0.5 秒开始，采用官方观察 +2/DNF 规则）</li>
+      <li>支持新的魔表打乱记法（可在设置中启用）</li>
+      <li>Ao50 和 Ao100 只取中间 90% 的成绩</li>
+      <li>修复观察时间设置</li>
+    </ul>
+    <u><b>v1.1.9</b></u>
+    <ul>
+      <li>修复部分设备上平均成绩表格显示异常的问题</li>
+      <li>修复导入旧成绩后最近平均成绩不正确的问题</li>
+      <li>其他细节修正和改进</li>
+    </ul>
+    <u><b>v1.1.8</b></u>
+    <ul>
+      <li>计时时隐藏操作栏菜单按钮</li>
+      <li>修复导入时个人最佳标记不正确的问题</li>
+      <li>修复删除成绩后个人最佳标记未重新计算的问题</li>
+      <li>修复更改选项时偶尔崩溃的问题</li>
+    </ul>
+    <u><b>v1.1.7</b></u>
+    <ul>
+      <li>新增“分享成绩”功能，可与好友分享成绩</li>
+      <li>将“添加成绩”菜单移到计时界面，以便保留当前打乱；输入方式由滚轮改为文本</li>
+      <li>细节修正和改进</li>
+    </ul>
+    <u><b>v1.1.6</b></u>
+    <ul>
+      <li>Pro：从 CSV 导入成绩（会自动处理重复项）。需要使用新版重新导出的文件。</li>
+      <li>Pro：手动录入成绩</li>
+      <li>Pro：新增练习频率图（按时间统计复原次数）</li>
+      <li>Pro：可一次导出含分段和不含分段的全部成绩</li>
+      <li>将导出/导入按钮移至主菜单</li>
+      <li>改进图表平滑效果</li>
+      <li>多项修正和改进</li>
+    </ul>
+    <u><b>v1.1.5</b></u>
+    <ul>
+      <li>显示最佳成绩（可从历史记录页面菜单进入）</li>
+      <li>在本轮详情中显示本轮开始时间</li>
+      <li>Pro：可查看之前各轮的详情（不追溯旧记录）</li>
+      <li>Pro 版更新检查</li>
+      <li>改进 Android 5.0 界面</li>
+    </ul>
+    <u><b>v1.1.4</b></u>
+    <ul>
+      <li>在历史记录中的最佳成绩旁显示图标</li>
+      <li>新增计时过程中隐藏用时的设置</li>
+      <li>新增官方观察提示音及对应设置</li>
+      <li>自动观察模式改为松开时开始计时</li>
+      <li>本轮详情中新增标准差和最佳成绩</li>
+      <li>接通电源时生成打乱现在默认开启</li>
+      <li>盲拧计时类型禁用观察</li>
+      <li>更新应用主题</li>
+    </ul>
+    <u><b>v1.1.3</b></u>
+    <ul>
+      <li>Pro：新增成绩走势图</li>
+      <li>修复设备接通或断开电源时偶尔崩溃的问题</li>
+      <li>移除未使用的权限</li>
+    </ul>
+    <u><b>v1.1.2</b></u>
+    <ul>
+      <li>新增随机状态打乱自定义选项</li>
+      <li>可选择在设备充电时自动生成打乱</li>
+      <li>新增 Pro 版</li>
+      <li>Pro：通过邮件导出历史记录为 CSV</li>
+    </ul>
+    <u><b>v1.1.1</b></u>
+    <ul>
+      <li>新增 3x3x3 和 2x2x2 随机状态打乱</li>
+      <li>打乱预生成</li>
+      <li>调整计时界面的统计字段（平均值改为去尾平均）</li>
+      <li>新增盲拧模式及专属统计项</li>
+      <li>改进本轮详情窗口</li>
+    </ul>
+    <u><b>v1.1.0</b></u>
+    <ul>
+      <li>改进图形界面</li>
+      <li>新增“本轮详情”计时窗口</li>
+      <li>现在会显示复原总次数</li>
+    </ul>
+    <u><b>v1.0.2</b></u>
+    <ul>
+      <li>支持 Square-1 和魔表打乱</li>
+      <li>新增 Ao50</li>
+      <li>可从计时类型列表进入编辑页面</li>
+      <li>根据类型和朝向改进打乱格式</li>
+      <li>在历史详情中显示平均成绩</li>
+      <li>可选择高阶魔方记法</li>
+      <li>将斜转和金字塔打乱步数设为 15</li>
+    </ul>
+    <u><b>v1.0.1</b></u>
+    <ul>
+      <li>调整本轮成绩表格的顺序（最新成绩现在位于左上角）</li>
+      <li>将金字塔和斜转打乱长度从 25 步缩短为 20 步</li>
+      <li>金字塔的角块转动现在位于打乱末尾</li>
+      <li>界面细节改进</li>
+    </ul>
+  ]]></string>
+
+  <string name="smart_cube_title">智能魔方</string>
+  <string name="smart_cube_disconnect">断开连接</string>
+  <string name="smart_cube_scanning">正在搜索…</string>
+  <string name="smart_cube_connecting">正在连接 %s…</string>
+  <string name="smart_cube_connected">已连接</string>
+  <string name="smart_cube_connect_failed">连接失败：%s</string>
+  <string name="smart_cube_done">完成</string>
+  <string name="smart_cube_auto_connect">打开应用时连接此魔方</string>
+  <string name="smart_cube_resync">我的魔方已复原</string>
+  <string name="smart_cube_resynced">已重新校准魔方状态</string>
+  <string name="smart_cube_straighten">重置朝向</string>
+  <string name="smart_cube_straightened">已重新校准魔方朝向</string>
+  <string name="smart_cube_solve_first">先复原魔方再开始</string>
+  <string name="smart_cube_ready_to_solve">可以开始复原</string>
+  <string name="smart_cube_ready_to_memo">点按开始记忆</string>
+  <string name="smart_cube_solving">正在复原</string>
+  <string name="smart_cube_undo">撤销走错的转动</string>
+
+  <string name="smart_cube_intro_title">智能魔方有哪些功能</string>
+  <string name="smart_cube_intro_continue">配对魔方</string>
+  <string name="smart_cube_help">智能魔方有哪些功能</string>
+
+  <string name="smart_cube_searching_title">正在寻找你的魔方</string>
+  <string name="smart_cube_searching_body">转动魔方四分之一圈将其唤醒，并让魔方靠近手机。</string>
+  <string name="smart_cube_none_yet">暂未发现魔方</string>
+  <plurals name="smart_cube_found_count"><item quantity="other">附近有 %d 个魔方 · 点按连接</item></plurals>
+  <string name="smart_cube_connected_battery">已连接 · 电量 %1$d%%</string>
+  <string name="smart_cube_bluetooth_off_title">蓝牙已关闭</string>
+  <string name="smart_cube_bluetooth_off_body">Cubench 需要开启蓝牙才能查找魔方。</string>
+  <string name="smart_cube_bluetooth_on_action">开启蓝牙</string>
+  <string name="smart_cube_permission_title">需要授予权限</string>
+  <string name="smart_cube_permission_body">Cubench 需要“附近的设备”权限来查找魔方。应用只会搜索魔方，数据不会离开手机。</string>
+  <string name="smart_cube_permission_action">授予权限</string>
+  <string name="smart_cube_permission_settings_body">Cubench 无法在此处再次申请该权限。请打开系统设置，允许应用使用“附近的设备”。</string>
+  <string name="smart_cube_permission_settings_action">打开应用设置</string>
+  <string name="smart_cube_failed_title">无法连接</string>
+  <string name="smart_cube_scan_again">重新搜索</string>
+
+  <string name="method">复原方法</string>
+  <string name="method_cfop">CFOP</string>
+  <string name="method_roux">Roux</string>
+  <string name="method_lbl">层先法</string>
+  <string name="method_blind">盲拧</string>
+  <string name="blind_method_3style">3-style</string>
+  <string name="blind_method_op_m2">OP/M2</string>
+  <string name="method_default">默认（%1$s）</string>
+  <string name="method_info">关于复原方法</string>
+  <string name="method_info_message">连接智能魔方后，用于还原你的复原过程，告诉应用应拆分为哪些阶段。保持“默认”会跟随设置中的首选方法；也可以设为该计时类型实际使用的方法。</string>
+  <string name="reread_solves_title">重新识别过去的成绩？</string>
+  <string name="reread_solves_message">此计时类型有 %1$d 次复原按 %2$s 识别。可以改按 %3$s 重新识别；历史记录较长时可能需要一些时间。数据不会丢失，将方法改回后再次识别即可恢复原结果。</string>
+  <string name="reread_solves_confirm">重新识别</string>
+  <string name="reread_solves_cancel">暂不</string>
+  <string name="reread_solves_progress">正在重新识别复原过程…</string>
+  <string name="reread_solves_running">已有识别任务正在运行</string>
+  <string name="reread_solves_done">已重新识别 %1$d 次复原</string>
+  <string name="preferred_method">首选方法</string>
+  <string name="preferred_method_summary">计时类型未单独设置方法时，按此方法识别复原过程</string>
+  <string name="smart_cube_auto_stop">自动停止</string>
+  <string name="smart_cube_auto_stop_summary">魔方检测到已复原时立即停止计时，无需点按</string>
+  <string name="smart_cube_auto_penalty">自动判 +2 和 DNF</string>
+  <string name="smart_cube_auto_penalty_summary">距复原只差一步时停止计为 +2，差得更多则判为 DNF</string>
+  <string name="usage_sharing">分享我使用的公式</string>
+  <string name="usage_sharing_summary">使用随机 ID 发送你针对每种情况所使用的公式，用于统计魔友常用的公式。</string>
+  <string name="drill_pause_setting">专项练习间隔</string>
+  <string name="drill_pause_off">关闭</string>
+  <string name="drill_pause_seconds">%1$s 秒</string>
+  <string name="preferred_method_prompt">你使用哪种复原方法？应用会按该方法将复原拆分为阶段。这里设置默认方法，各计时类型也可单独设置。</string>
+
+  <string name="quick_action">快捷操作</string>
+  <string name="quick_action_none">无</string>
+  <string name="discard_solve_title">放弃这次复原？</string>
+  <string name="discard_solve_confirmation">计时器已停止并保存了用时。放弃会删除这条成绩。</string>
+  <string name="discard_solve">放弃</string>
+  <string name="keep_solve">保留</string>
+  <string name="fast_solve_confirmation">用时不到个人最佳 %1$s 的一半。</string>
+  <string name="timer_session">本轮</string>
+  <string name="personal_best_label">个人最佳</string>
+  <string name="timer_best_value">最佳 %1$s</string>
+  <string name="ao5_label">Ao5</string>
+  <string name="ao12_label">Ao12</string>
+  <string name="ao50_label">Ao50</string>
+  <string name="ao100_label">Ao100</string>
+  <string name="mo3_label">Mo3</string>
+  <string name="mean_label">总平均</string>
+
+  <string name="history_empty">还没有复原记录。点按“开始”计时。</string>
+  <string name="window_last_n">最近 %1$d 次</string>
+  <string name="today">今天</string>
+  <string name="yesterday">昨天</string>
+  <string name="acc_label">总成功率</string>
+  <string name="acc12_label">成功率 12 次</string>
+  <string name="acc50_label">成功率 50 次</string>
+  <string name="acc100_label">成功率 100 次</string>
+  <string name="stat_to_show">统计项</string>
+  <string name="history_help_title">关于这些统计</string>
+  <string name="history_help_body">三个数据格都可以显示下列任意统计项。</string>
+  <string name="history_help_rolling">滑动统计</string>
+  <string name="history_help_rolling_body">名称中带有数字的统计项只计算最近的相应次数，因此每次完成复原后都会随之更新。</string>
+  <string name="history_help_all">总平均和总成功率</string>
+  <string name="history_help_all_body">总平均是不含 DNF 的普通平均值。盲拧类型的总成功率是成功复原所占比例。两者都统计该计时类型最近 1000 次复原。</string>
+  <string name="history_help_pb_body">该计时类型有史以来最快的成绩，无论隔了多久。</string>
+  <string name="history_help_average">去尾平均与普通平均</string>
+  <string name="history_help_average_body">去尾平均会去掉最快和最慢的成绩，再对其余成绩取平均。普通平均不去掉任何成绩，因此只要其中有一次 DNF，结果就是 DNF。</string>
+  <string name="history_help_blind">盲拧类型</string>
+  <string name="history_help_blind_body">盲拧按三次一组统计，因此不提供 Ao5。成功率表示成功的比例；平均成绩会跳过 DNF，只计算成功复原。</string>
+  <string name="blind_averages_note">这里的平均成绩只计算成功复原：Ao12 是最近 12 次成功复原的平均，遇到 DNF 会继续向前取成绩，而不计入 DNF。</string>
+  <string name="time_just_now">刚刚</string>
+  <string name="time_minutes_ago">%1$d 分钟前</string>
+
+  <string name="verdict_best_ever">个人最佳</string>
+  <string name="verdict_best_ever_by">个人最佳，快了 %1$s</string>
+  <string-array name="verdict_ranks">
+    <item>历史第 2 佳</item>
+    <item>历史第 3 佳</item>
+    <item>历史第 4 佳</item>
+    <item>历史第 5 佳</item>
+    <item>历史第 6 佳</item>
+    <item>历史第 7 佳</item>
+    <item>历史第 8 佳</item>
+    <item>历史第 9 佳</item>
+    <item>历史第 10 佳</item>
+  </string-array>
+  <string name="verdict_faster">比你的 %2$s 快 %1$s</string>
+  <string name="verdict_slower">比你的 %2$s 慢 %1$s</string>
+
+  <string name="smartcube_case_headline">%1$s %2$s</string>
+  <string name="drill_title">专项练习</string>
+  <string name="drill_progress">第 %1$d / %2$d 次</string>
+  <string name="drill_reset">重置</string>
+  <string name="drill_skip">跳过</string>
+  <string name="drill_done">完成</string>
+  <string name="drill_again">再来一次</string>
+  <string name="drill_finished">专项练习完成</string>
+  <string name="drill_rep_skipped">已跳过</string>
+  <string name="drill_summary_nothing_timed">没有计时记录</string>
+  <string name="drill_summary_cell_reps">次数</string>
+  <string name="drill_summary_cell_of">共 %d 次</string>
+  <string name="drill_summary_cell_mean">平均</string>
+  <string name="drill_summary_cell_best">最佳</string>
+  <string name="drill_lookahead_before">前一组</string>
+  <string name="drill_lookahead_pair">棱角对</string>
+  <string name="drill_lookahead_pause">停顿</string>
+  <string name="drill_summary_cell_mean_pause">平均停顿</string>
+  <string name="drill_summary_cell_best_pause">最短停顿</string>
+  <string name="drill_summary_mean_pause">平均停顿</string>
+  <string name="drill_rep_under">快 %s</string>
+  <string name="drill_rep_over">慢 %s</string>
+  <string name="drill_rep_not_counted">未计入</string>
+  <string name="drill_rep_unaided">未看公式</string>
+  <string name="drill_practice_offer">练习这种情况</string>
+  <string name="drill_wrong_angle">朝向不对：先撤销这些转动，再转动魔方，使其与图示一致</string>
+  <string name="drill_show_alg">显示公式</string>
+  <string name="drill_choose_title">%1$s 的公式</string>
+  <string name="drill_choose_use">使用这条</string>
+  <string name="drill_choose_yours">你在用的</string>
+  <string name="drill_choose_more">全部公式与情况详情…</string>
+  <plurals name="drill_choose_last"><item quantity="other">最近 %d 次</item></plurals>
+  <string name="drill_choose_not_counted_moves">未计入：转错</string>
+  <string name="drill_choose_not_counted_reset">未计入：重新开始</string>
+  <string name="drill_cases_cleared">已通过 %1$d / %2$d 种情况</string>
+  <string name="drill_summary_cases_cleared">种情况已通过</string>
+  <string name="drill_summary_pairs">棱角对</string>
+  <string name="drill_summary_rep_number">第 %d 次</string>
+  <plurals name="drill_summary_reps"><item quantity="other">%d 次</item></plurals>
+  <string name="drill_summary_ceiling">达到 %d 次后停止。</string>
+  <string name="drill_summary_over_target">仍慢于目标：%s</string>
+  <string name="drill_summary_still_learning">还不能不看公式完成：%s</string>
+  <string name="drill_summary_all_learned">这项专项练习中的全部情况都已掌握。请持续复习到下一次训练计划。</string>
+  <string name="drill_rep_other_alg">使用了另一条公式</string>
+  <string name="drill_rep_rotated">包含转体</string>
+  <string name="group_learned_label">形状组已掌握</string>
+  <string name="group_learned_progress">已掌握 %1$d / %2$d 个 OLL</string>
+  <string name="group_learned_groups">已完成 %1$d / %2$d 个形状组</string>
+  <string name="group_learned_continue">继续练习</string>
+  <string name="set_learned_label">里程碑</string>
+  <string name="set_learned_title_oll">全 OLL</string>
+  <string name="set_learned_title_pll">全 PLL</string>
+  <string name="set_learned_count">全部 %d 种情况，各掌握一条公式</string>
+  <string name="set_learned_cheer">做得很好，继续加油！</string>
+  <string name="set_learned_both">全 OLL 和全 PLL 已达成：你已经掌握了 CFOP 的整套顶层。</string>
+  <plurals name="group_learned_body"><item quantity="other">已掌握全部 %1$d 个 %2$s 形 OLL。看到这种形状，就知道该用哪条公式。</item></plurals>
+  <string name="drill_targets_column_case">情况</string>
+  <string name="drill_targets_column_reps">次数</string>
+  <string name="drill_targets_column_wins">达标</string>
+  <string name="drill_targets_column_target">目标</string>
+  <string name="drill_summary_cell_extra">多余步数</string>
+  <string name="drill_summary_cell_planning">规划</string>
+  <string name="drill_summary_cell_average">平均</string>
+  <string name="drill_summary_cases">情况</string>
+  <string name="drill_summary_column_recognition">观察</string>
+  <string name="drill_summary_column_execution">转动</string>
+  <string name="drill_summary_column_total">总计</string>
+  <string name="drill_case_revealed">查看过公式</string>
+  <string name="drill_case_remove_title">移除这一次？</string>
+  <string name="drill_case_remove_message">%1$s（第 %2$d 次），%3$s。它仍会留在列表中并加上删除线，但不计入任何统计。</string>
+  <string name="drill_case_seconds">%1$s 秒</string>
+  <string name="drill_case_remove">移除</string>
+  <string name="drill_case_removed">已移除，点按可恢复</string>
+  <string name="drill_stats_title">专项练习统计</string>
+  <string name="drill_stats_column_spread">波动</string>
+  <plurals name="drill_stats_cell_cases"><item quantity="other">%d 种情况</item></plurals>
+  <string name="drill_stats_empty">还没有记录。在专注模式下进行的专项练习会按情况显示在这里。</string>
+  <string name="drill_stats_empty_window">这段时间内没有专项练习记录。</string>
+  <string name="drill_stats_window_today">今天</string>
+  <string name="drill_stats_window_week">本周</string>
+  <string name="drill_stats_window_month">本月</string>
+  <string name="drill_stats_window_all">全部</string>
+  <string name="drill_stats_window_today_long">今天</string>
+  <string name="drill_stats_window_week_long">最近 7 天</string>
+  <string name="drill_stats_window_month_long">最近 30 天</string>
+  <string name="drill_stats_window_all_long">全部时间</string>
+  <string name="drill_case_stats_attempts">尝试记录</string>
+  <string name="drill_case_stats_hint">向左滑动一条记录即可将其移除。</string>
+  <string name="drill_case_stats_removed">已移除该次记录</string>
+  <string name="drill_case_stats_empty">这段时间内没有尝试记录。</string>
+  <string name="drill_case_stats_cell_worst">最慢 %s</string>
+  <plurals name="drill_case_stats_resets"><item quantity="other">重新开始 %d 次</item></plurals>
+  <string name="drill_case_stats_when">%1$s · 第 %2$d 次</string>
+  <string name="drill_needs_cube">连接智能魔方后才能进行专项练习。</string>
+  <string name="drill_cube_away">魔方已断开连接，请重新连接后继续。</string>
+  <string name="drill_no_known_cases">这项专项练习中没有本应用会生成打乱的情况。</string>
+  <string name="drill_no_cube_view">此设备无法绘制专项练习所用的魔方。</string>
+  <string name="drill_straighten">摆正魔方</string>
+  <string name="drill_straightened">已摆正：%1$s 朝上，%2$s 朝前</string>
+  <string name="drill_straighten_wrong">尚未摆正：请让 %1$s 朝上</string>
+  <string name="drill_spec_unreadable">当前版本的应用无法读取这项专项练习。</string>
+
+  <string name="drill_setup_title">新建专项练习</string>
+  <string name="drill_practice_pll">PLL</string>
+  <string name="drill_practice_oll">OLL</string>
+  <string name="case_group_pll_edges">仅棱块</string>
+  <string name="case_group_pll_corners">仅角块</string>
+  <string name="case_group_pll_adjacent">相邻交换</string>
+  <string name="case_group_pll_diagonal">对角交换</string>
+  <string name="case_group_f2l_top">都在顶层</string>
+  <string name="case_group_f2l_corner">角块已在槽位</string>
+  <string name="case_group_f2l_edge">棱块已在槽位</string>
+  <string name="case_group_f2l_both">都在槽位</string>
+  <string name="case_group_f2l_stuck_corner">角块卡在其他槽位</string>
+  <string name="case_group_f2l_stuck_edge">棱块卡在其他槽位</string>
+  <string name="case_group_f2l_stuck_both">都在其他槽位</string>
+  <string name="drill_practice_cross">十字</string>
+  <string name="drill_practice_cmll">CMLL</string>
+  <string name="drill_practice_hint_pll">PLL练习</string>
+  <string name="drill_practice_hint_oll">OLL练习</string>
+  <string name="drill_practice_hint_cmll">CMLL练习</string>
+  <string name="drill_practice_hint_cross">找出最短十字解</string>
+  <string name="drill_practice_f2l">F2L</string>
+  <string name="drill_practice_hint_f2l">逐个练习 F2L 棱角对，常见情况出现得更多。</string>
+  <string name="drill_layer_colour_shared">同时用于顶层、PLL 和 F2L 打乱</string>
+  <string name="drill_cases_choose">选择</string>
+  <string name="drill_cases_count">已选 %1$d / %2$d</string>
+  <string name="drill_cases_title_oll">OLL 情况</string>
+  <string name="drill_cases_title_pll">PLL 情况</string>
+  <string name="drill_cases_title_cmll">CMLL 情况</string>
+  <string name="drill_cases_all">全部</string>
+  <string name="drill_cases_none">全不选</string>
+  <string name="drill_cases_empty">请至少选择一种要练习的情况。</string>
+  <string name="drill_cases_hint">长按一种情况可查看其公式。</string>
+  <string name="drill_cases_all_count">全部 %d 种情况</string>
+  <string name="drill_cases_count_preset">%1$d / %2$d · %3$s</string>
+  <plurals name="drill_preset_and_count"><item quantity="other">%1$s · %2$d 种情况</item></plurals>
+  <string name="drill_presets">预设</string>
+  <plurals name="drill_presets_save"><item quantity="other">保存这 %d 种情况</item></plurals>
+  <string name="drill_presets_empty">把常用的选择保存为预设，下次点按即可应用。</string>
+  <string name="drill_presets_hint">长按预设可更新、重命名或删除。</string>
+  <string name="drill_presets_update">用当前选择更新</string>
+  <string name="drill_presets_name">预设名称</string>
+  <string name="drill_presets_replace_confirm">已存在名为“%1$s”的预设，要替换吗？</string>
+  <string name="drill_presets_delete_confirm">确定要删除预设“%1$s”吗？</string>
+  <string name="case_title_pll">PLL %s</string>
+  <string name="case_title_oll">OLL %s</string>
+  <string name="case_title_cmll">CMLL %s</string>
+  <string name="case_algorithms">公式</string>
+  <string name="case_algorithm_mine">你使用的公式</string>
+  <string name="case_algorithm_unusual">不常见</string>
+  <string name="case_algorithm_used">本次复原所用</string>
+  <string name="case_algorithm_mute">不再标记此公式</string>
+  <string name="case_algorithm_unmute">重新标记此公式</string>
+  <string name="case_algorithm_of_last">最近 %2$d 次中有 %1$d 次</string>
+  <string name="case_algorithm_two_looks">分两步完成</string>
+  <string name="case_algorithm_longer">%1$d 步，常用公式为 %2$d 步</string>
+  <string name="case_algorithm_recommended">推荐</string>
+  <string name="case_algorithm_yours">你使用的</string>
+  <string name="case_algorithm_add">使用自己的公式</string>
+  <string name="case_sheet_in_solves">复原中</string>
+  <string name="case_sheet_in_drills">专项练习中</string>
+  <string name="case_solves_label">复原</string>
+  <string name="case_solves_empty">暂无该情况的计时记录</string>
+  <string name="case_solves_cell_count">次数</string>
+  <string name="case_solves_note">复原 %s</string>
+  <string name="case_solves_note_type">复原 %1$s · %2$s</string>
+  <string name="case_solves_stopped">中途停止</string>
+  <plurals name="case_solves_window_types"><item quantity="other">来自 %d 个计时类型</item></plurals>
+  <string name="case_sheet_best">最佳 %s</string>
+  <string name="case_sheet_show_fewer">收起</string>
+  <string name="case_algorithm_your_pick">你的选择</string>
+  <string name="case_sheet_setup">摆放步骤</string>
+  <string name="case_sheet_setup_hint">从顶层朝上的复原状态开始，用这些步骤摆出该情况。</string>
+  <plurals name="case_sheet_show_more"><item quantity="other">再显示 %d 项</item></plurals>
+  <string name="case_algorithms_practice">练习这种情况</string>
+  <string name="case_algorithm_wrong">这条公式无法还原该情况。请检查后重试。</string>
+  <string name="case_title_f2l">F2L 棱角对</string>
+  <string name="case_title_f2l_back_right">F2L 棱角对，右后槽位</string>
+  <string name="case_title_f2l_back_left">F2L 棱角对，左后槽位</string>
+  <string name="case_title_f2l_front_right">F2L 棱角对，右前槽位</string>
+  <string name="case_title_f2l_front_left">F2L 棱角对，左前槽位</string>
+  <string name="case_slot_back_right">右后</string>
+  <string name="case_slot_back_left">左后</string>
+  <string name="case_slot_front_right">右前</string>
+  <string name="case_slot_front_left">左前</string>
+  <string name="case_algorithms_order">按推荐顺序排列。点按你使用的那条公式。</string>
+  <string name="case_algorithms_order_usage">按使用人数从多到少排列：比例为使用各公式的 Cubench 智能魔方用户占比。点按你使用的那条公式。</string>
+  <string name="case_algorithm_share">%1$d%%</string>
+  <string name="case_algorithm_share_small" formatted="false">&lt;1%</string>
+  <string name="case_algorithm_share_users">%s 的用户</string>
+  <string name="case_algorithm_empty_fl">需要左前槽位为空</string>
+  <string name="case_algorithm_empty_br">需要右后槽位为空</string>
+  <string name="case_algorithms_pair_open">这组棱角对的公式</string>
+  <string name="case_algorithms_case_open">这种情况的公式</string>
+  <string name="drill_case_algorithm">公式</string>
+  <string name="drill_reps">次数</string>
+  <string name="drill_f2l_basic">基础</string>
+  <string name="drill_f2l_advanced">进阶</string>
+  <string name="drill_f2l_both">全部</string>
+  <string name="drill_reps_all">全部</string>
+  <string name="drill_record">记录成绩</string>
+  <string name="drill_f2l_front_slots">前侧槽位</string>
+  <string name="drill_f2l_back_slots">后侧槽位</string>
+  <string name="drill_summary_recorded">已记录</string>
+  <string name="drill_summary_not_recorded">未记录</string>
+  <string name="drill_help_title">关于这项专项练习</string>
+  <string name="drill_help_body">这项专项练习的设置。</string>
+  <string name="drill_help_record">开启后，每次练习都会保存用时，以及你是否查看了公式。已保存的练习会计入专项练习统计，也会影响情况的掌握状态。关闭后练习不会改变这些统计。</string>
+  <string name="drill_planning_limit">规划限时</string>
+  <string name="drill_planning_seconds">秒</string>
+  <string name="drill_planning_hint">默认关闭：完整规划十字所需时间通常超过官方的 15 秒。</string>
+  <string name="drill_start">专项练习</string>
+  <string name="drill_connect_cube">连接魔方</string>
+  <string name="drill_cases_family">%1$s 情况</string>
+  <string name="drill_title_f2l">棱角对</string>
+  <string name="drill_title_cross">最短十字</string>
+
+  <string name="drill_cross_title">十字专项练习</string>
+  <string name="drill_cross_done">完成</string>
+  <string name="drill_cross_next">下一个</string>
+  <string name="drill_cross_dealing">正在生成打乱</string>
+  <string name="drill_cross_plan_it">先规划十字，再开始转动</string>
+  <string name="drill_cross_planning_left">还剩 %d 秒规划</string>
+  <string name="drill_cross_planning_over">时间到，请凭记忆完成</string>
+  <string name="drill_cross_moves">%d 步</string>
+  <string name="drill_cross_not_yet">已走 %d 步，还没有做出十字</string>
+  <string name="drill_cross_rep_moves">%d 步</string>
+  <string name="drill_cross_verdict_optimal">最优</string>
+  <string name="drill_cross_verdict_extra">多 %d 步</string>
+  <string name="drill_cross_review_yours">你在那次复原中的十字</string>
+  <string name="drill_cross_badge_optimal">最优十字</string>
+  <string name="drill_cross_rep_missed">这还不是十字</string>
+  <string name="drill_cross_summary_found">次找到了最短解</string>
+  <string name="drill_cross_row_missed">未完成十字</string>
+  <string name="drill_cross_column_moves">步数</string>
+  <string name="drill_cross_summary_none_built">没有做出十字</string>
+  <string name="drill_cross_start_position">起始状态</string>
+  <string name="drill_cross_other_ways">其他解法</string>
+  <string name="drill_cross_panel_you">你的步骤</string>
+  <string name="drill_cross_panel_shortest">%d 步最短解</string>
+  <string name="drill_cross_way_of">%1$d/%2$d</string>
+  <string name="drill_cross_all_solutions">全部解法</string>
+  <string name="drill_cross_starts_with">起始步骤</string>
+  <string name="drill_cross_all_count">%2$d 步解共 %1$d 个</string>
+  <plurals name="drill_cross_group_solutions"><item quantity="other">%d 个解法</item></plurals>
+  <string name="drill_cross_step_back">上一步</string>
+  <string name="drill_cross_step_forward">下一步</string>
+
+  <string name="export_segment_backup">备份</string>
+  <string name="export_segment_csv">导出CSV成绩</string>
+  <string name="backup_holds_everything">备份包含所有魔方、每次复原和全部设置。这里没有可勾选项，因为不会遗漏任何内容。</string>
+  <string name="restore_restarts_the_app">恢复完成后，Cubench 会关闭并重新打开。</string>
+  <string name="import_no_file_picker">此设备上没有可用于选择文件的应用。</string>
+  <string name="restore_reading">正在读取备份…</string>
+  <string name="restore_running">正在恢复…</string>
+  <string name="restore_confirm_title">恢复此备份？</string>
+  <string name="restore_in_the_file">文件中的数据</string>
+  <string name="restore_on_this_phone">本机数据</string>
+  <string name="restore_made_on">创建于 %1$s</string>
+  <string name="restore_replaces_everything">本机上的全部数据会被文件中的内容替换。Cubench 会保留一份被替换数据的副本，以便你返回恢复前的状态。</string>
+  <string name="undo_last_restore">撤销上次恢复</string>
+  <string name="restore_confirm">恢复</string>
+  <string name="restore_failed">无法恢复备份</string>
+  <string name="restore_failed_body">读取或写入文件时出错。请确认手机有足够的剩余空间，然后重试。</string>
+  <string name="restore_rejected_not_a_backup">此文件不是 Cubench 备份。</string>
+  <string name="restore_rejected_damaged">此备份已损坏，无法读取。</string>
+  <string name="restore_rejected_newer_format">此备份由更新版本的 Cubench 创建。请更新应用后重试。</string>
+  <string name="restore_rejected_newer_db_version">此备份包含更新版本 Cubench 的数据。请更新应用后重试。</string>
+  <string name="restore_rejected_wrong_app">此备份属于其他应用。</string>
+  <string name="restore_rejected_corrupt_database">此备份中的数据已损坏，无法恢复。</string>
+  <plurals name="backup_solve_types_count"><item quantity="other">%d 个计时类型</item></plurals>
+  <string name="known_algorithms_status_known">已掌握</string>
+  <string name="known_algorithms_status_review">待复习</string>
+  <string name="known_algorithms_status_to_learn">待学习</string>
+  <string name="known_algorithms_status_count">%1$s（%2$d）</string>
+  <string name="blind_setup_summary">%2$s，%1$s，缓冲块 %3$s 和 %4$s</string>
+  <string name="blind_setup">盲拧复原</string>
+  <string name="blind_setup_why">应用会根据这些信息还原你的盲拧过程。</string>
+  <string name="blind_setup_hold">你的握持朝向</string>
+  <string name="blind_setup_method">你使用哪种盲拧方法？</string>
+  <string name="blind_setup_shoot">起始缓冲块</string>
+  <string name="blind_orientation_up">顶面</string>
+  <string name="blind_orientation_front">前面</string>
+  <string name="blind_orientation_summary">魔方 %1$s 朝上，%2$s 朝前</string>
+  <string name="blind_read_with">按 %1$s 朝上、%2$s 朝前识别</string>
+  <string name="colour_white">白色</string>
+  <string name="colour_yellow">黄色</string>
+  <string name="colour_red">红色</string>
+  <string name="colour_orange">橙色</string>
+  <string name="colour_green">绿色</string>
+  <string name="colour_blue">蓝色</string>
+  <string name="blind_setup_changeable">以后可以在设置中更改。</string>
+
+  <string name="analysis_title">分析</string>
+  <string name="menu_section_smartcube">智能魔方</string>
+  <string name="menu_section_app">应用</string>
+  <string name="shop_cubes">购买魔方</string>
+  <string name="shop_drawer_sub">SpeedCubeShop · 支持 Cubench</string>
+  <string name="shop_no_smart_cube" formatted="false">还没有智能魔方？SpeedCubeShop 享 95 折</string>
+  <string name="clear_history_named_confirmation">删除“%1$s”的全部成绩？计时类型本身会保留。</string>
+  <string name="menu_drills">专项练习</string>
+  <string name="menu_coaching">教练</string>
+  <string name="menu_premium_tag">高级版</string>
+  <string name="menu_hub_unavailable">仅支持普通 3x3 复原</string>
+  <string name="menu_coach_unavailable">仅支持普通 3x3 CFOP 复原</string>
+  <string name="analysis_context">%1$s，%2$s</string>
+  <string name="analysis_tab_solve">复原</string>
+  <string name="analysis_tab_cases">情况</string>
+  <string name="analysis_tab_plan">计划</string>
+  <string name="analysis_recommended_drills">推荐专项练习</string>
+  <string name="analysis_empty">连接智能魔方并完成几次复原后，各阶段用时就会显示在这里。</string>
+  <string name="analysis_empty_scramble">此计时类型只练习单个阶段，而不是完整复原，因此没有可拆解的完整过程。</string>
+  <string name="analysis_empty_puzzle">智能魔方仅支持 3x3 复原分析，此魔方没有可拆解的过程。</string>
+  <string name="analysis_empty_steps">此计时类型自行记录各分段，分段结果就是计时时点按的那些数据。</string>
+  <plurals name="analysis_hero_caption"><item quantity="other">%1$d 次复原的平均</item></plurals>
+  <string name="analysis_turning_moves">步数</string>
+  <string name="analysis_turning_tps">TPS</string>
+  <string name="analysis_turning_paused">停顿</string>
+  <string name="analysis_column_step">阶段</string>
+  <string name="analysis_delta_label">与通常的 %s 复原相比</string>
+  <string name="analysis_delta_zero_sum">（各阶段用时占比互有增减）</string>
+  <string name="analysis_delta_over">+%s</string>
+  <string name="analysis_delta_under">\u2212%s</string>
+  <string name="analysis_window_title">统计范围</string>
+  <string name="analysis_case_window_title">每种情况的统计范围</string>
+  <string name="analysis_window_chip">%s \u25be</string>
+  <string name="analysis_window_10">最近 10 次</string>
+  <string name="analysis_window_50">最近 50 次</string>
+  <string name="analysis_window_100">最近 100 次</string>
+  <string name="analysis_window_1000">最近 1000 次</string>
+  <string name="analysis_window_all">全部复原</string>
+
+  <string name="analysis_column_case">情况</string>
+  <string name="analysis_shape_title">形状</string>
+  <string name="analysis_shape_all">全部形状</string>
+  <string name="case_filter_group">分组</string>
+  <string name="case_filter_all_groups">全部分组</string>
+  <string name="menu_algorithms">公式</string>
+  <string name="case_set_oll_description">顶层翻色</string>
+  <string name="case_set_pll_description">顶层归位</string>
+  <string name="case_set_f2l_description">前两层</string>
+  <string name="case_set_cmll_description">顶层角块</string>
+  <string name="library_known">已掌握 %d 种</string>
+  <string name="library_review">待复习 %d 种</string>
+  <string name="library_to_learn">待学习 %d 种</string>
+  <string name="library_nothing_picked">点按一个公式集，浏览其中的情况，并为你使用的公式加星标。</string>
+  <string name="case_filter_status">状态</string>
+  <string name="case_filter_all_statuses">全部</string>
+  <string name="case_sort_title">排序</string>
+  <string name="case_sort_order">默认顺序</string>
+  <string name="case_sort_status">掌握状态</string>
+  <string name="case_sort_solve_mean">复原平均</string>
+  <string name="case_sort_drill_mean">专项平均</string>
+  <string name="case_set_no_times">这些情况还没有成绩。</string>
+  <string name="case_set_only_these">仅显示这 %d 项</string>
+  <plurals name="case_set_cases"><item quantity="other">%d 种情况</item></plurals>
+  <string name="analysis_shape_known">已掌握 %1$d/%2$d</string>
+  <string name="analysis_shape_groups_known">%2$d 个形状组中已全部掌握 %1$d 个</string>
+  <string name="analysis_knowledge_of">共 %d 种</string>
+  <string name="analysis_knowledge_unseen">尚未出现</string>
+  <string name="analysis_algorithms_label">标准公式</string>
+  <string name="analysis_algorithms_extra">多余步数</string>
+  <string name="analysis_algorithms_count">%1$d / %2$d</string>
+  <string name="analysis_algorithms_standard">标准</string>
+  <string name="analysis_algorithms_not_standard">非标准</string>
+  <string name="analysis_algorithms_not_seen">尚未出现</string>
+  <string name="analysis_algorithms_reading">正在识别你的复原…</string>
+  <string name="analysis_rest_title">该集合的其他情况</string>
+  <string name="analysis_cases_blind">盲拧没有公式情况，而是按记忆和归位的块来分析。</string>
+  <string name="analysis_cases_method">目前只有 CFOP 和 Roux 复原会识别公式情况，因此这里没有可排名的内容。</string>
+  <string name="analysis_cases_none">该阶段还没有一步公式完成的情况。</string>
+  <string name="analysis_plan_headline">每周一份训练计划</string>
+  <string name="analysis_plan_for_cfop">目前仅支持 CFOP</string>
+  <string name="analysis_plan_cfop_only">教练目前只为 CFOP 复原生成训练计划。</string>
+  <string name="analysis_plan_two_handed_only">教练目前只为双手复原生成训练计划。</string>
+  <string name="analysis_plan_body">根据你的复原找出需要提升的地方，给出对应专项练习，并告诉你上周的练习是否带来了进步。</string>
+  <string name="analysis_plan_point_plans">根据你的复原生成可执行的每周计划</string>
+  <string name="analysis_plan_point_worked">了解上周的练习是否有效</string>
+  <string name="analysis_plan_point_practice">练习最耗时的公式情况</string>
+  <string name="analysis_plan_point_algs">在任何专项练习中发现不常用的公式</string>
+  <string name="analysis_plan_point_learn">优先学习见效最快的公式</string>
+  <string name="analysis_plan_point_f2l">优化 F2L 公式、转体与预判</string>
+  <string name="analysis_plan_point_daily">针对容易出错的情况定制每日练习</string>
+  <string name="analysis_plan_point_support">支持 Cubench 的开发</string>
+  <string name="analysis_plan_private">除非订阅教练或主动发送报告，否则数据不会离开手机。</string>
+  <string name="analysis_plan_cites">计划根据你的复原生成，每条结论都会引用另外两个标签页中可以查到的数据。</string>
+  <string name="analysis_plan_not_yet">还没有训练计划。“复原”和“情况”仍可免费使用。</string>
+  <string name="coach_written">生成于 %1$s</string>
+  <string name="coach_uncited">本计划有 %1$d 条结论无法在你的历史记录中得到印证，因此未显示。</string>
+  <string name="coach_refused_thin">目前数据还不足以分析。请用智能魔方多完成几次复原，然后再试。</string>
+  <string name="coach_refused_cap">本周的训练计划已全部生成。下一份计划将在 %1$s 可用。</string>
+  <string name="coach_refused_cap_undated">本周的训练计划已全部生成。</string>
+  <string name="coach_refused_busy">短时间内请求过多，请过几分钟再试。</string>
+  <string name="coach_refused_unavailable">教练暂时不可用，请稍后再试。</string>
+  <string name="coach_refused_unreachable">无法连接教练服务，请检查网络后重试。</string>
+  <string name="coach_refused_rejected">教练无法生成有数据依据的训练计划，请重试。</string>
+  <string name="coach_refused_update">当前版本的 Cubench 无法连接教练服务，请更新应用后重试。</string>
+  <string name="coach_refused_device">此设备尚未开通教练服务。</string>
+  <string name="coach_subscription_ended">你的教练订阅已到期，不再生成新的训练计划。</string>
+  <string name="coach_channel_plans">教练计划</string>
+  <string name="coach_plan_ready_title">新的训练计划已生成</string>
+  <string name="coach_plan_ready_text">查看本周的练习重点。</string>
+  <string name="coach_channel_reminders">教练提醒</string>
+  <plurals name="coach_reminder_title"><item quantity="other">再完成 %d 次复原即可获得下一份计划</item></plurals>
+  <string name="coach_reminder_text">%1$s 的智能魔方复原。</string>
+  <string name="coach_reminder_due_tomorrow">下一份计划将在明天到期</string>
+  <string name="coach_reminder_due_today">下一份计划将在今天到期</string>
+  <plurals name="coach_reminder_on_time"><item quantity="other">请在 %2$s 再用智能魔方完成 %1$d 次复原，即可按时获得计划。</item></plurals>
+  <string name="coach_reminder_rate_first">请现在评价当前计划，以免推迟下一份计划。</string>
+  <plurals name="coach_reminder_rate_on_time"><item quantity="other">请评价当前计划，并在 %2$s 再用智能魔方完成 %1$d 次复原，即可按时获得下一份计划。</item></plurals>
+  <string name="coach_reminder_held_title">下一份计划正在等待你的评价</string>
+  <plurals name="coach_reminder_rate_and_solve"><item quantity="other">请评价当前计划，并在 %2$s 再用智能魔方完成 %1$d 次复原，即可获得下一份计划。</item></plurals>
+  <string name="coach_reminder_setting">复原提醒</string>
+  <string name="coach_reminder_setting_summary">在下一份计划到期前一天，如果仍缺复原次数或评价，则发送通知</string>
+  <string name="coach_sends_body">Cubench 每周会在后台向教练发送一次你的 %1$s 复原和专项练习摘要，由 AI 模型据此生成专属训练计划。你的单次复原数据会保留在手机上。</string>
+  <string name="coach_next_retry">教练无法生成这份计划，将于 %1$s 再次尝试。</string>
+  <string name="coach_writing">正在生成训练计划，这需要几分钟…</string>
+  <string name="coach_strip_next">下一份计划</string>
+  <string name="coach_strip_first">首份计划</string>
+  <string name="coach_strip_session">本轮结束后</string>
+  <string name="coach_strip_waiting">正在等待教练</string>
+  <string name="coach_retry_unreachable">无法连接教练服务。恢复联网后会自动重试。</string>
+  <string name="coach_retry_unavailable">教练暂时不可用，稍后会自动重试。</string>
+  <string name="coach_gate_title">完成 %1$d 次智能魔方复原后解锁教练</string>
+  <string name="coach_gate_first">完成 %1$d 次智能魔方复原后可获得首份计划</string>
+  <string name="coach_gate_count">%1$d / %2$d</string>
+  <string name="coach_offer_try_free">免费试用教练 %1$s</string>
+  <string name="coach_offer_try">开通教练</string>
+  <string name="coach_offer_then">之后 %1$s 或 %2$s。</string>
+  <string name="coach_offer_then_less">之后 %1$s 或 %2$s，首期优惠 %3$d%%。</string>
+  <string name="coach_offer_prices">%1$s 或 %2$s。</string>
+  <string name="coach_ended_title">你的教练订阅已到期</string>
+  <string name="coach_ended_title_access">你的教练使用权限已到期</string>
+  <string name="coach_ended_body">不再生成新计划，也不会再向教练发送数据。上一份计划仍保留在这里。</string>
+  <string name="coach_ended_button">查看订阅</string>
+  <string name="coach_plan_yearly">按年</string>
+  <string name="coach_plan_monthly">按月</string>
+  <string name="coach_price_yearly">每年 %1$s</string>
+  <string name="coach_price_monthly">每月 %1$s</string>
+  <string name="coach_price_every">每 %2$s %1$s</string>
+  <string name="coach_price_first_year">首年 %1$s</string>
+  <string name="coach_price_first_month">首月 %1$s</string>
+  <string name="coach_price_first">前 %2$s 为 %1$s</string>
+  <string name="coach_price_off">优惠 %1$d%%</string>
+  <plurals name="coach_period_days"><item quantity="other">%d 天</item></plurals>
+  <plurals name="coach_period_weeks"><item quantity="other">%d 周</item></plurals>
+  <plurals name="coach_period_months"><item quantity="other">%d 个月</item></plurals>
+  <plurals name="coach_period_years"><item quantity="other">%d 年</item></plurals>
+  <string name="privacy_policy">隐私政策</string>
+  <string name="coach_sends_label">工作原理</string>
+  <string name="coach_purchase_start_free">免费开始 %1$s</string>
+  <string name="coach_purchase_subscribe_for">订阅，%1$s</string>
+  <string name="coach_purchase_subscribe">订阅</string>
+  <string name="coach_purchase_note">可随时在 Google Play 取消。订阅后即可开启每周计划。</string>
+  <string name="coach_sheet_title">智能魔方教练</string>
+  <string name="coach_sheet_sub">根据你的复原，每周生成一份训练计划</string>
+  <string name="coach_go">前往教练</string>
+  <string name="coach_invite_ready">你已用智能魔方完成 %1$d 次复原，可以生成首份计划了。</string>
+  <string name="coach_purchase_free">免费 %1$s</string>
+  <string name="coach_tile_first_year">首年</string>
+  <string name="coach_tile_first_month">首月</string>
+  <string name="coach_tile_first">前 %1$s</string>
+  <string name="coach_tile_year">每年</string>
+  <string name="coach_tile_month">每月</string>
+  <string name="coach_tile_every">每 %1$s</string>
+  <string name="coach_tile_then">之后 %1$s</string>
+  <string name="coach_purchase_unavailable">暂时无法连接 Google Play，请稍后再试。</string>
+  <string name="coach_manage">管理订阅</string>
+  <plurals name="coach_days"><item quantity="other">%d 天</item></plurals>
+  <plurals name="coach_hours"><item quantity="other">%d 小时</item></plurals>
+  <plurals name="coach_more_solves"><item quantity="other">再完成 %d 次复原</item></plurals>
+  <string name="coach_plans_paused">计划已暂停</string>
+  <string name="coach_plans_paused_body">训练计划只会为一个未使用特殊打乱的 3x3 CFOP 计时类型生成。</string>
+  <string name="coach_plans_paused_none">当前已没有符合条件的计时类型。</string>
+  <string name="coach_plans_resume_here">为 %1$s 生成计划</string>
+  <string name="coach_plans_elsewhere">你的每周计划位于 %1$s</string>
+  <string name="coach_plans_elsewhere_body">此页面的“复原”和“情况”会读取你的 %1$s 复原。</string>
+  <string name="coach_plans_open">打开计划</string>
+  <string name="coach_plans_move_here">改为 %1$s 生成计划</string>
+  <string name="coach_plans_none_here">此计时类型没有每周计划</string>
+  <string name="coach_plans_see_on">在 %1$s 查看教练</string>
+  <string name="coach_first_plan_body">当你的 %1$s 智能魔方复原达到 %2$d 次后，就会生成首份训练计划。</string>
+  <string name="coach_plans_for">训练计划所属类型</string>
+  <string name="coach_plans_for_title">选择计时类型</string>
+  <string name="coach_plans_for_note">训练计划会根据此计时类型的智能魔方复原生成。</string>
+  <string name="coach_settings_title">教练</string>
+  <string name="coach_plans_setting">每周计划</string>
+  <string name="coach_id">教练 ID</string>
+  <string name="coach_id_copied">已复制教练 ID</string>
+  <string name="coach_code">访问码</string>
+  <string name="coach_code_body">输入收到的访问码，即可在此设备上使用教练。</string>
+  <string name="coach_code_refused">访问码无效或已被使用。</string>
+  <string name="coach_code_granted">教练权限已开启。</string>
+  <string name="coach_code_on">权限已开启</string>
+  <string name="coach_code_until">有效期至 %1$s</string>
+  <string name="coach_plans_setting_summary">为 %1$s 生成计划</string>
+  <string name="coach_plans_setting_paused">已暂停，没有可用于生成计划的计时类型</string>
+  <string name="coach_plans_move_title">迁移每周计划？</string>
+  <string name="coach_plans_move_body">计划将改为根据你的 %1$s 复原生成，不再使用 %2$s。下一份计划仍会在上一份之后一周生成。</string>
+  <string name="coach_plans_move_confirm">迁移计划</string>
+  <string name="coach_guard_delete_move">此计时类型承载着你的每周计划，删除时计划也会一并删除。之后可以把计划迁移到其他计时类型。</string>
+  <string name="coach_guard_delete_pause">此计时类型承载着你的每周计划，且没有其他类型可以使用。删除时计划也会一并删除，并暂停生成，直到再次创建 3x3 CFOP 计时类型。</string>
+  <string name="coach_guard_delete_move_confirm">删除并迁移计划</string>
+  <string name="coach_guard_delete_pause_confirm">删除并暂停计划</string>
+  <string name="coach_guard_change_title">修改此计时类型？</string>
+  <string name="coach_guard_change_move">此计时类型承载着你的每周计划；修改后，它不再满足生成计划的条件。上一份计划仍可查看。之后可以把计划迁移到其他计时类型。</string>
+  <string name="coach_guard_change_pause">此计时类型承载着你的每周计划；修改后，它和其他计时类型都不再满足生成计划的条件。上一份计划仍可查看，并暂停生成，直到再次创建 3x3 CFOP 计时类型。</string>
+  <string name="coach_guard_change_move_confirm">修改并迁移计划</string>
+  <string name="coach_guard_change_pause_confirm">修改并暂停计划</string>
+  <string name="coach_guard_method_title">更改首选复原方法？</string>
+  <string name="coach_guard_method_move">%1$s 承载着你的每周计划并跟随首选方法，而训练计划只为 CFOP 复原生成。上一份计划仍可查看。之后可以把计划迁移到其他计时类型。</string>
+  <string name="coach_guard_method_pause">%1$s 承载着你的每周计划并跟随首选方法，而训练计划只为 CFOP 复原生成。上一份计划仍可查看，并暂停生成，直到再次创建 3x3 CFOP 计时类型。</string>
+  <plurals name="coach_plans_move_floor"><item quantity="other">%1$s 还需完成 %2$d 次智能魔方复原，才能生成首份计划。</item></plurals>
+  <plurals name="coach_plans_for_first"><item quantity="other">再完成 %d 次复原后生成首份计划</item></plurals>
+  <plurals name="coach_refused_too_few"><item quantity="other">生成计划需要 %1$d 次智能魔方复原，你目前有 %2$d 次，还差 %3$d 次。</item></plurals>
+  <string name="coach_reason_slow_case">耗时较多的公式情况</string>
+  <string name="coach_reason_slow_under_pressure">已掌握，但复原时较慢</string>
+  <string name="coach_reason_recognition_heavy">观察多于转动</string>
+  <string name="coach_reason_two_look_oll">顶层需要分两步完成</string>
+  <string name="coach_reason_inconsistent_case">容易出错的情况</string>
+  <string name="coach_reason_slow_step">某阶段占比高于平常</string>
+  <string name="coach_reason_stuck_pieces">块卡在其他槽位</string>
+  <string name="coach_reason_slow_first_pair">第一组 F2L 较慢</string>
+  <string name="coach_reason_unknown">其他可提升的地方</string>
+  <string name="coach_update_app">更新 Cubench 以查看全部内容</string>
+  <string name="coach_case_mean">%1$s，对比你最近 %2$s 的平均 %3$s</string>
+  <string name="coach_case_expected">%1$s，预期为 %2$s</string>
+  <string name="coach_case_cost">出现 %1$d 次，损失 %2$s</string>
+  <string name="coach_case_gap">专项用时 %1$s，复原中慢 %2$s</string>
+  <string name="coach_case_both">复原中用 %1$s，专项中用 %2$s</string>
+  <string name="coach_case_rejected">其中 %1$d%% 被排除</string>
+  <string name="coach_recognition_body">%1$s：%2$s（共 %3$s）发生在第一步转动之前。</string>
+  <string name="coach_two_look_body">%1$s：最近 %3$d 次复原中有 %2$d 次分两步完成。</string>
+  <string name="coach_two_look_share">%1$s 占复原用时的 %2$s，而一步完成通常只需 %3$s。</string>
+  <string name="coach_two_look_to_learn">你的复原显示有 %1$d 种情况还不能用一条公式一步完成。</string>
+  <string name="coach_step_share_body">%1$s 占复原用时的 %2$s，通常为 %3$s。</string>
+  <string name="coach_stuck_body">你的棱角对中有 %1$s 在起始时就有块卡在其他槽位。这些棱角对平均需要 %2$s，其余只需 %3$s。</string>
+  <string name="coach_first_pair_body">找到第一组棱角对前，你会观察 %1$s；之后的每组棱角对前观察 %2$s。</string>
+  <string name="coach_reason_long_pair">F2L 棱角对多用了步数</string>
+  <string name="coach_long_pair_body">在最近 %1$d 次复原中，你的 F2L 平均用了 %2$s 步；这些棱角对的常用公式合计只需 %3$s 步。</string>
+  <string name="coach_unplanned_cross_body">在最近 %1$d 个十字中，你平均用了 %2$s 步；同样的打乱存在 %3$s 步的解法。</string>
+  <string name="coach_reason_stalling">转动时停顿</string>
+  <string name="coach_stalling_body">%1$s：每次复原停顿 %2$s，共 %4$s 的复原时间中有 %3$s 没有在转动。</string>
+  <string name="coach_reason_uneven_step">阶段用时波动较大</string>
+  <string name="coach_uneven_body">%1$s 平均为 %2$s，波动约 %3$s，你的最佳为 %4$s。</string>
+  <string name="coach_reason_f2l_rotations">F2L 中有转体</string>
+  <string name="coach_reason_unplanned_cross">十字多用了步数</string>
+  <string name="coach_rotations_body">在最近 %1$d 次复原中，有 %2$s 的 F2L 棱角对包含转体，基础情况中这一比例为 %3$s。</string>
+  <string name="coach_rotations_cost">每次转体会在两次转动之间增加 %1$s&#160;秒。</string>
+  <string name="coach_pair_extra">平均多 %1$s 步</string>
+  <string name="coach_pair_off_list">有 %1$d 次、占 %2$d%% 未使用常用公式</string>
+  <string name="coach_pair_show">显示情况</string>
+  <string name="coach_percent">%1$d%%</string>
+  <string name="coach_plan_title">本周重点</string>
+  <string name="coach_preview_title">你的训练计划会是这个样子</string>
+  <string name="coach_preview_first_title">你的首份训练计划会是这个样子</string>
+  <string name="coach_preview_when">每周根据你的复原生成</string>
+  <string name="coach_fig_seconds_lost">秒损失</string>
+  <plurals name="coach_fig_case_times"><item quantity="other">%1$s，%2$d 次</item></plurals>
+  <plurals name="coach_fig_cases_times"><item quantity="other">%1$d 种情况，%2$d 次</item></plurals>
+  <string name="coach_fig_slower_in_solve">复原时慢的秒数</string>
+  <string name="coach_fig_thrown_out">其中被排除的比例</string>
+  <string name="coach_fig_spent_looking">在 %1$s 中用于观察的比例</string>
+  <string name="coach_fig_of_seconds">%2$s 秒中的 %1$s</string>
+  <string name="coach_fig_solve_share">%1$s 占复原用时的比例</string>
+  <string name="coach_fig_usual_share">通常为 %1$s</string>
+  <string name="coach_fig_two_looks">%1$s 分两步完成</string>
+  <plurals name="coach_fig_in_last_solves"><item quantity="other">最近 %1$d 次复原中</item></plurals>
+  <string name="coach_fig_pairs_stuck">棱角对起始时已卡在其他槽位的比例</string>
+  <string name="coach_fig_takes_longer">每组会多花 %1$s</string>
+  <string name="coach_fig_first_pair">寻找第一组棱角对多用的秒数</string>
+  <string name="coach_fig_first_pair_sub">相比之后的每组棱角对</string>
+  <string name="coach_fig_extra_moves">F2L 多出的步数</string>
+  <string name="coach_fig_extra_cross_moves">每个十字多出的步数</string>
+  <plurals name="coach_fig_over_solves"><item quantity="other">最近 %1$d 次复原中</item></plurals>
+  <string name="coach_fig_freezes">每 %1$s 出现停顿</string>
+  <string name="coach_fig_frozen_of">其 %2$s 中有 %1$s</string>
+  <string name="coach_fig_spread">%1$s 中成绩的波动幅度，单位为秒</string>
+  <string name="coach_fig_average">平均 %1$s</string>
+  <string name="coach_fig_pairs_rotated">棱角对中包含转体的比例</string>
+  <string name="coach_fig_rotation_adds">每次转体增加 %1$s&#160;秒</string>
+  <string name="coach_split_looking">观察 %1$s</string>
+  <string name="coach_split_turning">转动 %1$s</string>
+  <string name="coach_split_stopped">停顿 %1$s</string>
+  <string name="coach_split_rotated">有转体 %1$s</string>
+  <string name="coach_split_unrotated">无转体 %1$s</string>
+  <string name="coach_bar_rest">其余部分</string>
+  <string name="coach_bar_in_solve">复原中</string>
+  <string name="coach_bar_drilled">专项中</string>
+  <string name="coach_bar_you">你的</string>
+  <string name="coach_bar_usual">通常</string>
+  <string name="coach_bar_fewest">最少</string>
+  <string name="coach_bar_stuck">卡住的棱角对</string>
+  <string name="coach_bar_basic">基础棱角对</string>
+  <string name="coach_bar_first_pair">第一组棱角对</string>
+  <string name="coach_bar_later_pairs">之后的棱角对</string>
+  <string name="coach_bar_average">平均</string>
+  <string name="coach_bar_best">最佳</string>
+  <string name="coach_drill_case">练习这种情况</string>
+  <string name="coach_drill_cases">练习这些情况</string>
+  <plurals name="coach_drill_more_cases"><item quantity="other">之后的专项练习再加 %d 种情况</item></plurals>
+  <string name="coach_learn_cases">学习这些情况</string>
+  <string name="coach_drill_lookahead">预判专项练习</string>
+  <string name="coach_drill_first_pair">第一组 F2L 专项练习</string>
+  <string name="drill_first_pair">第一组 F2L</string>
+  <string name="drill_first_pair_cross">十字</string>
+  <string name="drill_first_pair_scramble">打乱</string>
+  <string name="drill_first_pair_next_scramble">下一个打乱</string>
+  <string name="drill_first_pair_finding">正在根据魔方的当前状态寻找打乱…</string>
+  <string name="drill_first_pair_anywhere">不需要先把魔方复原：这个打乱从魔方当前状态开始。</string>
+  <string name="drill_first_pair_plan">规划十字<b>和</b>第一组 F2L</string>
+  <string name="drill_first_pair_take_time">不用着急，从第一次转动开始计时。目标是直到第一组 F2L 入槽之前，停顿时间不超过 %1$s。</string>
+  <string name="drill_first_pair_under">低于目标</string>
+  <string name="drill_first_pair_over">高于目标</string>
+  <string name="drill_first_pair_not_turning">停顿 %1$s</string>
+  <string name="drill_first_pair_turns">%1$d 次转动 · %2$d + %3$d</string>
+  <string name="drill_first_pair_done_after">完成 %1$d 次无失误练习后结束，最多 %2$d 次</string>
+  <string name="drill_first_pair_usual">通常水平</string>
+  <string name="drill_first_pair_no_solves">这项专项练习会与你的智能魔方复原对比，此计时类型至少需要 %1$d 次复原记录。</string>
+  <string name="drill_first_pair_clean_unit">次无失误练习</string>
+  <string name="drill_first_pair_summary_note">从你的第一次转动到第一组 F2L 入槽之间的停顿时间，对比你在复原中通常的 %1$s。</string>
+  <string name="drill_clean_reps_so_far">已完成 %1$d / %2$d 次无失误练习</string>
+  <string name="drill_progress_open">第 %1$d 次</string>
+  <string name="coach_drill_back_slots">不转体完成后侧槽位</string>
+  <string name="coach_drill_slots">不转体完成 F2L</string>
+  <string name="coach_practice_title">随时练习</string>
+  <string name="coach_practice_body">这里始终可用，每天根据你最新的复原更新。</string>
+  <string name="coach_practice_set">最耗时的 %1$s 情况</string>
+  <string name="coach_practice_pairs">你的 F2L 棱角对</string>
+  <string name="coach_learn_next">接下来学习的 OLL</string>
+  <string name="coach_learn_next_pll">接下来学习的 PLL</string>
+  <string name="learn_pick_suggested">推荐</string>
+  <string name="learn_pick_own">你的选择</string>
+  <plurals name="coach_learn_next_count"><item quantity="other">%d 种情况</item></plurals>
+
+  <string name="analysis_sample_subtitle">不是你的复原数据</string>
+  <string name="analysis_sample_chip">示例</string>
+  <string name="analysis_sample_banner">这是基于 %d 次模拟复原的示例数据。连接智能魔方以查看你自己的数据。</string>
+  <string name="analysis_sample_banner_owner">这是基于 %d 次模拟复原的示例数据。用智能魔方在此计时类型下完成一次复原，即可查看你自己的数据。</string>
+  <string name="analysis_sample_cta_title">这就是智能魔方能告诉你的信息</string>
+  <string name="analysis_sample_cta_body">Cubench 会从智能魔方读取每一步转动，将复原拆分为多个阶段，并识别每个阶段对应的公式情况。你可以先浏览完整示例，然后连接魔方查看自己的数据。</string>
+  <string name="analysis_sample_connect">连接魔方</string>
+  <string name="analysis_sample_browse">继续浏览</string>
+
+  <string name="analysis_help_title">关于这些数据</string>
+  <string name="analysis_help_solve_title">用时都花在哪里</string>
+  <string name="analysis_help_solve_body">这些数据来自你用智能魔方完成的复原，统计范围见顶部显示的时间窗口。</string>
+  <string name="analysis_help_bar">平均复原过程</string>
+  <string name="analysis_help_bar_body">每个阶段占一段，宽度对应其用时占比。浅色部分表示观察，实色部分表示转动。</string>
+  <string name="analysis_help_delta">与典型复原相比</string>
+  <string name="analysis_help_delta_body">比较各阶段在你复原中的用时占比与其在典型复原中的占比。各阶段差值之和为零，因此某一阶段更快会让其他阶段显得更慢。</string>
+  <string name="analysis_help_table">阶段数据表</string>
+  <string name="analysis_help_table_body">显示各阶段的平均值、最佳值和波动。点按标题可按该列排序；点按带箭头的阶段可查看其公式情况。</string>
+  <string name="analysis_help_turning">步数、TPS、停顿</string>
+  <string name="analysis_help_turning_body">按每次复原统计。步数的计算方式与单次成绩详情中相同；TPS 是整次复原的每秒转动步数。“停顿”对应下方柱形的浅色部分，即观察而非转动的时间。</string>
+  <string name="analysis_help_spread">波动</string>
+  <string name="analysis_help_spread_body">成绩在不同复原之间的变化幅度。数值越高，稳定性越差。</string>
+  <string name="analysis_help_standard">标准公式</string>
+  <string name="analysis_help_extra">多余步数</string>
+  <string name="analysis_help_standard_body">在一个公式集的情况中，最近三次出现时有超过一半使用了所列公式的情况。此项读取你的全部复原，不受顶部统计范围限制。</string>
+  <string name="analysis_help_extra_body">与最短的标准公式相比，这些情况让你多转的步数。</string>
+  <string name="analysis_help_plan_title">你的训练计划</string>
+  <string name="analysis_help_plan_body">训练计划是 Cubench 教练的功能。教练会分析你的智能魔方复原，找出最耗时的环节，据此生成本周训练计划，并针对薄弱点安排专项练习。</string>
+  <string name="analysis_help_plan_cards">本周重点</string>
+  <string name="analysis_help_plan_cards_body">最多列出三项练习重点，收益最大的一项排在前面。每项都会说明现状、原因和应对方法。</string>
+  <string name="analysis_help_plan_drills">专项练习</string>
+  <string name="analysis_help_plan_drills_body">点按重点上的按钮即可开始定制专项练习。某种情况达到目标若干次后，就会从练习中移出。</string>
+  <string name="analysis_help_plan_practice_body">计划下方会列出最耗时的公式情况，方便在两次计划之间自行练习。</string>
+  <string name="analysis_help_plan_new">新的训练计划</string>
+  <string name="analysis_help_plan_new_body">计划根据你最近 100 次智能魔方复原生成，因此首份计划需要先完成 100 次。之后每周生成一份新计划，条件是再完成 25 次复原，并且当前一轮已经结束。</string>
+  <string name="analysis_help_cases_title">按情况统计</string>
+  <string name="analysis_help_cases_body">显示所选阶段中一步完成的情况。顶部数字表示每种情况取最近多少次复原作为样本；出现次数更少时则全部采用。分两步完成的复原不计入。</string>
+  <string name="analysis_help_standing">掌握状态</string>
+  <string name="analysis_help_standing_body">已掌握：最近一次出现时无需提示且一步完成（允许一次失误）。待复习：曾经一步完成，但最近两次都分两步完成。待学习：从未一步完成。以上均根据你的复原和专项练习判断。</string>
+  <string name="analysis_help_shape">形状</string>
+  <string name="analysis_help_shape_body">在 OLL 中，“形状”按钮可将表格筛选为某一种形状组，并在旁边显示每组数量。</string>
+  <string name="analysis_help_rest_body">表格下方按掌握状态列出该集合的其他情况。你的专项练习和其他计时类型也计入其中。点按一种情况可查看其公式。</string>
+  <string name="analysis_help_sample">示例</string>
+  <string name="analysis_help_sample_body">这里显示的是示例数据，直到你用智能魔方完成第一次复原。</string>
+
+  <string name="news_pill">新功能</string>
+  <string name="news_title">智能魔方来了</string>
+  <string name="news_body">连接蓝牙智能魔方后，Cubench 会读取你的每一步转动。无需再点按屏幕，每次复原都会自动拆解。</string>
+  <string name="news_timing_title">解放双手的自动计时</string>
+  <string name="news_timing_body">第一次转动时自动开始计时，魔方复原的瞬间自动停止。</string>
+  <string name="news_scramble_title">打乱会跟随你的转动</string>
+  <string name="news_scramble_body">每完成一步，对应步骤就会高亮；走错时会识别并纠正。</string>
+  <string name="news_breakdown_title">拆解每次复原</string>
+  <string name="news_breakdown_body">按阶段计时，区分观察与转动，并提供完整还原过程。</string>
+  <string name="news_replay_title">3D 回放</string>
+  <string name="news_replay_body">以自选速度逐转回看任意一次复原的 3D 过程。</string>
+  <string name="news_analysis_title">分析</string>
+  <string name="news_analysis_body">找出最慢的阶段和公式情况，以及你实际使用的公式。</string>
+  <string name="news_drills_title">专项练习</string>
+  <string name="news_drills_body">针对最薄弱的情况进行练习，通过目标成绩逐步提速。</string>
+  <string name="news_learn_title">学习新公式</string>
+  <string name="news_learn_body">选择接下来要学的情况和公式，反复练习直到熟练。“分析”还会指出你使用不常用公式的地方。</string>
+  <string name="news_coach_title">AI 教练</string>
+  <string name="news_coach_body">智能魔方会记录每次转动、停顿和失误，信息量远超人工复盘。教练会分析这些数据，围绕你的习惯和薄弱点生成每周训练计划。</string>
+  <string name="news_cubes">支持 GAN、魔域和奇艺智能魔方。</string>
+  <string name="news_all_notes">全部更新日志</string>
+  <string name="news_later">稍后</string>
+  <string name="news_connect">连接我的魔方</string>
+
+  <string name="coach_beta_tag">测试版</string>
+  <string name="coach_beta_free">免费</string>
+  <string name="coach_beta_free_while">教练测试期间免费</string>
+  <string name="coach_beta_free_nothing">测试结束时不会扣费</string>
+  <string name="coach_beta_loop_plan">获取计划</string>
+  <string name="coach_beta_loop_practise">练习</string>
+  <string name="coach_beta_loop_rate">评价</string>
+  <string name="coach_beta_loop_next">下一份计划</string>
+  <string name="coach_beta_loop_note">评价只需点按几次，完成后即可解锁下一份每周计划。</string>
+  <string name="coach_beta_join">加入测试</string>
+  <string name="coach_beta_join_failed">无法连接教练服务，请稍后再试。</string>
+  <string name="coach_beta_full_title">测试名额暂已满</string>
+  <string name="coach_beta_full_body">免费名额已全部用完。如有余力，我会开放更多名额。</string>
+  <string name="coach_beta_meanwhile_label">在此期间</string>
+  <string name="coach_beta_meanwhile">“复原”“情况”和专项练习仍可免费使用。</string>
+  <string name="coach_beta_point_ratings">你的评价会帮助教练改进</string>
+  <string name="coach_beta_offer_join">免费加入测试</string>
+  <string name="coach_beta_offer_note">教练测试期间免费，测试结束时不会扣费。</string>
+  <string name="coach_beta_private">除非加入测试或主动发送报告，否则数据不会离开手机。</string>
+  <string name="coach_beta_drawer_free">测试期间免费</string>
+  <string name="news_coach_free_tag">测试期间免费</string>
+  <string name="coach_beta_end_title">感谢你参与教练测试</string>
+  <string name="coach_beta_end_sub">测试已经结束</string>
+  <string name="coach_beta_end_body">为表感谢，如果你想继续使用，月度订阅的前两个月可享半价。</string>
+  <string name="coach_beta_end_button" formatted="false">继续使用教练：前 2 个月半价</string>
+  <string name="coach_fb_focus_question">这个建议适合你吗？</string>
+  <string name="coach_fb_yes">是</string>
+  <string name="coach_fb_not_quite">不太准确</string>
+  <string name="coach_fb_a_bit">有一点</string>
+  <string name="coach_fb_not_really">不太适合</string>
+  <string name="coach_fb_whats_off">哪里有问题？</string>
+  <string name="coach_fb_reason_wrong">对我的复原判断有误</string>
+  <string name="coach_fb_reason_already">我已经在这样做了</string>
+  <string name="coach_fb_reason_unclear">不清楚具体该怎么做</string>
+  <string name="coach_fb_reason_too_hard">太难了</string>
+  <string name="coach_fb_reason_too_boring">太枯燥</string>
+  <string name="coach_fb_reason_not_worth">不值得花这些时间</string>
+  <string name="coach_fb_reason_other">其他</string>
+  <string name="coach_fb_tell_more">补充说明（选填）</string>
+  <string name="coach_fb_say_what">请说明哪里有问题</string>
+  <string name="coach_fb_say_what_for">请说明“%1$s”哪里有问题</string>
+  <string name="coach_fb_pick_reason_for">请选择“%1$s”的问题类型</string>
+  <string name="coach_fb_stars_title">这份计划有多大帮助？</string>
+  <string name="coach_fb_stars_held">完成评价即可解锁下一份每周计划。</string>
+  <string name="coach_fb_stars_free">你的回答会帮助我改进教练。</string>
+  <string name="coach_fb_anything_else">还有其他建议吗？（选填）</string>
+  <string name="coach_fb_five_hint">怎样做才能得到 5 星？（选填）</string>
+  <string name="coach_fb_five_title">怎样做才能得到 5 星？</string>
+  <string name="coach_fb_five_body">每条评论我都会看，也会据此改进教练。哪怕只写一句话也很有帮助。</string>
+  <string name="coach_fb_five_field">还缺少什么？</string>
+  <string name="coach_fb_no_thanks">不用了</string>
+  <string name="coach_fb_send">发送</string>
+  <string name="coach_fb_send_failed">发送失败，请稍后再试。</string>
+  <string name="coach_fb_answer_one">请回答“%1$s”</string>
+  <string name="coach_fb_answer_two">请回答“%1$s”和“%2$s”</string>
+  <plurals name="coach_fb_answer_many"><item quantity="other">还有 %d 项重点未回答</item></plurals>
+  <string name="coach_fb_pick_stars">请选择星级</string>
+  <string name="coach_fb_thanks">感谢评价</string>
+  <string name="coach_fb_thanks_sub">在下一份计划生成前，你都可以修改回答。</string>
+  <string name="coach_fb_edit">编辑</string>
+  <string name="coach_fb_thanks_toast">感谢你帮助改进教练</string>
+  <plurals name="coach_fb_next_in"><item quantity="other">%d 天后，完成评价即可生成</item></plurals>
+  <plurals name="coach_fb_next_in_hours"><item quantity="other">%d 小时后，完成评价即可生成</item></plurals>
+  <string name="coach_fb_rate_before">在此之前可以随时评价这份计划。</string>
+  <string name="coach_fb_rate_now">立即评价 ↓</string>
+  <string name="coach_fb_due_held">已到期，正在等待你的评价</string>
+  <string name="coach_fb_due_held_body">评价完当前计划后，教练会立即生成下一份。</string>
+  <string name="coach_menu_feedback_show">显示计划反馈</string>
+  <string name="coach_menu_feedback_hide">隐藏计划反馈</string>
+  <string name="coach_menu_plan_language">计划语言</string>
+  <string name="coach_report_title">举报此计划</string>
+  <string name="coach_report_body">你的举报和该计划会发送给开发者审核。</string>
+  <string name="coach_report_offensive">冒犯性或不当内容</string>
+  <string name="coach_report_harmful">有害或不安全的建议</string>
+  <string name="coach_report_other">其他问题</string>
+  <string name="coach_report_hint">需要补充什么吗？（选填）</string>
+  <string name="coach_report_sent">谢谢，举报已发送</string>
+  <string name="coach_report_gone">这份计划生成时间过久，已无法举报</string>
+  <string name="coach_report_failed">举报发送失败，请稍后再试。</string>
+  <string name="coach_plan_language_app">应用语言（%s）</string>
+  <string name="coach_plan_language_next">从下一份计划开始使用。</string>
+  <string name="coach_fb_last_week">你练习了上周计划中的内容吗？</string>
+  <string name="coach_fb_in_the_way">遇到了什么阻碍？（选填）</string>
+
+  <string name="coach_day_title">今天</string>
+  <plurals name="coach_day_solves"><item quantity="other">次复原</item></plurals>
+  <string name="coach_day_mean">平均</string>
+  <string name="coach_day_best_ao5">最佳 Ao5</string>
+  <string name="coach_day_none_yet">今天还没有复原记录。</string>
+  <string name="coach_day_drills">今天 %1$s · %2$s</string>
+  <string name="coach_day_no_drills">今天还没有专项练习记录。</string>
+  <string name="coach_day_nothing_yet">今天还没有复原或专项练习记录。</string>
+  <string name="coach_day_since">自计划生成以来</string>
+  <plurals name="coach_day_since_solves"><item quantity="other">%d 次复原</item></plurals>
+  <string name="coach_day_looking">%1$s 的观察占比</string>
+  <string name="coach_day_spread">%1$s 的波动</string>
+  <string name="coach_day_freezes">%1$s 中的停顿</string>
+  <string name="coach_day_first_pair">寻找第一组棱角对</string>
+  <string name="coach_day_stuck">起始时卡住的棱角对</string>
+  <string name="coach_day_share">占复原用时的 %1$s</string>
+  <string name="coach_day_two_looks">%1$s 分两步完成</string>
+  <string name="coach_day_seconds">%1$s → %2$s 秒</string>
+  <string name="coach_day_from_to">%1$s → %2$s</string>
+  <plurals name="coach_day_drill_reps"><item quantity="other">%d 次专项练习</item></plurals>
+  <plurals name="coach_day_more_solves"><item quantity="other">再完成 %d 次复原</item></plurals>
+  <string name="coach_channel_recap">教练每日回顾</string>
+  <plurals name="coach_recap_title"><item quantity="other">今天：%1$d 次复原，平均 %2$s</item></plurals>
+  <plurals name="coach_recap_title_no_mean"><item quantity="other">今天：%d 次复原</item></plurals>
+  <string name="coach_recap_moved">%1$s：自计划生成以来为 %2$s。</string>
+  <string name="coach_recap_title_ao5">%1$s，最佳 Ao5 %2$s</string>
+  <string name="coach_recap_faster_mean">你今天比平时快了 %1$s 秒。</string>
+  <string name="coach_recap_faster_step">%1$s：今天比平时快了 %2$s 秒。</string>
+  <string name="coach_recap_drill_waiting">今天的专项练习还在等你：%1$d 次，约 %2$d 分钟。</string>
+  <string name="coach_recap_drill_left">今天的专项练习还剩 %1$d 次，约 %2$d 分钟。</string>
+  <string name="coach_notifications">通知</string>
+  <string name="coach_notifications_summary">计划已生成、复原提醒和每日回顾</string>
+  <string name="coach_notifications_all">教练通知</string>
+  <string name="coach_notifications_all_summary">开启或关闭全部教练通知</string>
+  <string name="coach_plan_ready_setting">计划已生成</string>
+  <string name="coach_plan_ready_setting_summary">新的每周计划生成时通知</string>
+  <string name="coach_recap_setting">每日回顾</string>
+  <string name="coach_recap_setting_summary">在完成复原的当天，回顾今天的成绩和各重点的进展</string>
+  <string name="coach_recap_time">回顾时间</string>
+  <string name="coach_recap_time_summary">从 %1$s 起，且当前一轮结束后发送</string>
+  <string name="coach_daily_title">今日专项练习</string>
+  <string name="coach_daily_reps">%1$d 次 · 约 %2$d 分钟</string>
+  <string name="coach_daily_start">开始</string>
+  <string name="coach_daily_resume">继续</string>
+  <string name="coach_daily_reps_left">还剩 %1$d 次 · 约 %2$d 分钟</string>
+  <string name="coach_daily_done">完成 · %1$d / %2$d 次无失误</string>
+  <string name="coach_daily_none">今天没有待练项：你的 OLL 和 PLL 状态保持稳定。</string>
+  <string name="coach_daily_slip">出现失误</string>
+  <string name="coach_daily_pause">识别较慢</string>
+  <string name="coach_daily_due">尚未出现</string>
+  <string name="coach_daily_focus">计划重点</string>
+  <string name="coach_daily_cost">高耗时</string>
+  <string name="coach_daily_today">今天</string>
+  <string name="coach_daily_yesterday">昨天</string>
+  <string name="coach_daily_days_ago">%d 天前</string>
+  <string name="coach_daily_days">%d 天</string>
+  <string name="coach_daily_progress">%1$s · %2$d / %3$d</string>
+  <string name="coach_daily_next">下一项：%s</string>
+  <string name="coach_daily_summary">共 %1$d 种情况，%3$d 次中有 %2$d 次无失误。</string>
+  <string name="coach_daily_summary_slipped">出现失误，明天再练：%s。</string>
+
+  <!-- CHUNK_END -->
+</resources>
